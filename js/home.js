@@ -2,7 +2,8 @@
    BRIG MAËLLE · home page script
    1. Greeting ("Bonjour, Maëlle"), date and school year
    2. "Aujourd'hui": next test, general average, time studied today
-   3. Logo link (this page): a small message instead of reloading
+   3. 3D tilt of the triangles (mouse only)
+   4. Logo link (this page): a small message instead of reloading
    ============================================================= */
 (function () {
   'use strict';
@@ -87,7 +88,38 @@
   }
 
 
-  /* ---------- 3. LOGO LINK ---------- */
+  /* ---------- 3. 3D TILT OF THE TRIANGLES ----------
+     With a mouse, the triangle under the pointer leans towards it (max 12°).
+     The text floats in front (translateZ in home.css), so you see the depth.
+     Off on touch screens and when animations are reduced. */
+  var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var calm = function () {
+    return document.documentElement.getAttribute('data-motion') === 'reduced' ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  };
+  if (fine) {
+    document.querySelectorAll('.shard__face').forEach(function (face) {
+      face.addEventListener('pointermove', function (e) {
+        if (calm()) return;
+        // Measure the BODY (it does not tilt, so the numbers stay stable)
+        var box = face.parentElement.getBoundingClientRect();
+        var x = (e.clientX - box.left) / box.width - 0.5;   // -0.5 (left) … 0.5 (right)
+        var y = (e.clientY - box.top) / box.height - 0.5;   // -0.5 (top) … 0.5 (bottom)
+        face.style.setProperty('--ry', (x * 24).toFixed(2) + 'deg');
+        face.style.setProperty('--rx', (-y * 20).toFixed(2) + 'deg');
+        face.classList.add('is-tilting-3d');
+      });
+      // Mouse leaves: the triangle comes back flat, slowly (transition in home.css)
+      face.addEventListener('pointerleave', function () {
+        face.classList.remove('is-tilting-3d');
+        face.style.removeProperty('--rx');
+        face.style.removeProperty('--ry');
+      });
+    });
+  }
+
+
+  /* ---------- 4. LOGO LINK ---------- */
   var homeLinks = document.querySelectorAll('a[aria-current="page"]');
   homeLinks.forEach(function (link) {
     link.addEventListener('click', function (event) {

@@ -2,8 +2,9 @@
    BRIG MAËLLE · home page styles
    1. Page layout (top bar + centered content)
    2. Hero (badge, big title, tagline)
-   3. The triangles: 5 rounded pieces that fit together (like the sketch)
-   4. Phone layout (the triangles make a hexagon)
+   3. The triangles: 4 big rounded 3D pieces that fit together, at the top
+   4. "Aujourd'hui": 3 boxes UNDER the triangles
+   5. Tablet and phone
    ============================================================= */
 
 
@@ -27,8 +28,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(28px, 6vh, 60px);
-  padding-block: clamp(18px, 3vh, 32px) clamp(28px, 6vh, 64px);
+  gap: clamp(22px, 4.5vh, 48px);
+  padding-block: clamp(10px, 2vh, 24px) clamp(28px, 6vh, 64px);
 }
 
 
@@ -114,7 +115,7 @@
   padding: 0.08em 0.2em 0.12em;
   background-size: 200% 100%;
   font-family: var(--font-sign);
-  font-size: clamp(4rem, 12cqi, 7.8rem);
+  font-size: clamp(3.4rem, 9cqi, 6.2rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
@@ -128,14 +129,26 @@
   to { clip-path: inset(-30% -10% -30% -10%); }
 }
 
-/* The triangles float very gently, each with its own rhythm */
-.shard__face {
+/* The triangles float very gently, each with its own rhythm.
+   (We move them with "translate", not "transform", so the 3D tilt below
+   can use "transform" at the same time.) */
+.shard__body {
   animation: float 7s ease-in-out infinite;
   animation-delay: calc(var(--i) * -1.7s);
 }
 
 @keyframes float {
-  50% { transform: translateY(-5px); }
+  50% { translate: 0 calc(var(--th) * -0.025); }
+}
+
+/* Their shadow on the "floor" breathes with them: smaller when they rise */
+.shard__shadow {
+  animation: shadow-breathe 7s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.7s);
+}
+
+@keyframes shadow-breathe {
+  50% { opacity: 0.7; transform: translateX(-50%) scale(0.9); }
 }
 
 /* The intro animation: content rises in gently, once */
@@ -143,33 +156,57 @@
   from { opacity: 0; transform: translateY(12px); }
 }
 
+/* The triangles arrive in 3D: they stand up from lying flat */
+@keyframes shard-in {
+  from { opacity: 0; transform: perspective(900px) translateY(40px) rotateX(38deg) scale(0.92); }
+}
 
-/* ---------- 3. THE TRIANGLES ----------
+
+/* ---------- 3. THE TRIANGLES (big, at the top, in 3D) ----------
    4 triangles that fit into each other (up, down, up, down).
-   Each triangle is as wide as --tw; the next one starts half a
-   triangle later, so 4 triangles take exactly 2,5 widths. */
+   Each triangle is as wide as --tw. The next one starts half a triangle
+   later + a small gap (--gap), so 4 triangles take 2,5 widths + 3 gaps.
+   The gap leaves room for the thickness of each triangle. */
 .scene {
+  /* size of one triangle: as big as the width allows, up to 430 px */
+  --tw: clamp(150px, calc((100vw - var(--sidebar-w) - 120px) / 2.66), 430px);
+  --gap: calc(var(--tw) * 0.05);   /* space between two triangles */
+  --th: calc(var(--tw) * 0.87);    /* triangle height */
+  --u: calc(var(--tw) / 100);      /* 1% of a triangle: used for text sizes */
+  position: relative;
   display: flex;
   justify-content: center;
   width: 100%;
-  animation: fade-up 0.6s var(--ease-out) 0.15s backwards;
-}
-
-.strip {
-  --tw: clamp(160px, calc((100vw - var(--sidebar-w) - 120px) / 2.65), 290px);
-  --th: calc(var(--tw) * 0.87);  /* triangle height */
-  --u: calc(var(--tw) / 100);    /* 1% of a triangle: used for text sizes */
-  position: relative;
-  width: calc(var(--tw) * 2.5);
-  height: var(--th);
+  /* room under the triangles for their thickness and shadows */
+  padding-bottom: calc(var(--th) * 0.16);
 }
 
 @supports (width: 1cqi) {
-  .strip { --tw: clamp(160px, calc(100cqi / 2.8), 290px); }
+  .scene { --tw: clamp(150px, calc(100cqi / 2.68), 430px); }
 }
 
-/* One triangle: .shard (position) → .shard__body (hover + shadow)
-   → .shard__face (the link) */
+/* One big soft light on the "floor", under the 4 triangles */
+.scene::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: -1;
+  width: min(100%, 1100px);
+  height: 70%;
+  background: radial-gradient(closest-side, hsl(var(--h1) 90% 55% / 0.22), transparent);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.strip {
+  position: relative;
+  width: calc(var(--tw) * 2.5 + var(--gap) * 3);
+  height: var(--th);
+}
+
+/* One triangle: .shard (position + floor shadow) → .shard__body (float,
+   hover, press) → .shard__face (the link, tilts in 3D) */
 /* Each triangle: a shade of the palette (Réglages → Couleurs) */
 .shard:nth-child(1) { --hue: var(--h1); }
 .shard:nth-child(2) { --hue: calc(var(--h1) - 9); }
@@ -179,19 +216,43 @@
 .shard {
   --c1: hsl(var(--hue) 82% var(--shard-dark));
   --c2: hsl(calc(var(--hue) + 8) 88% var(--shard-light));
+  /* the thickness: same color, much darker */
+  --s1: hsl(var(--hue) 78% calc(var(--shard-dark) - 13%));
+  --s2: hsl(calc(var(--hue) - 6) 82% calc(var(--shard-dark) - 22%));
   position: absolute;
   top: 0;
-  left: calc(var(--i) * var(--tw) / 2);
+  left: calc(var(--i) * (var(--tw) / 2 + var(--gap)));
   width: var(--tw);
   height: var(--th);
   pointer-events: none;          /* only the triangle shape catches the mouse */
+  animation: shard-in 0.9s var(--ease-apple) backwards;
+  animation-delay: calc(0.15s + var(--i) * 0.08s);
+}
+
+/* Contact shadow on the floor (a soft gradient, no blur filter = fast).
+   Up triangle: wide, under its flat base. Down triangle: small, under its tip. */
+.shard__shadow {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 86%;
+  height: calc(var(--th) * 0.16);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, hsl(var(--hue) 70% var(--shadow-l) / calc(var(--shadow-a) + 0.25)), transparent);
+  transform: translateX(-50%);
+  transition: opacity 0.6s ease, transform 0.6s var(--ease-apple);
+}
+
+.shard--b .shard__shadow {
+  width: 34%;
+  top: 98%;
 }
 
 .shard__body {
   position: absolute;
   inset: 0;
-  filter: drop-shadow(0 10px 14px hsl(var(--hue) 70% var(--shadow-l) / var(--shadow-a)));
-  transition: transform 0.6s var(--ease-apple), filter 0.6s ease;
+  perspective: 1100px;             /* how strong the 3D looks (smaller = stronger) */
+  transition: transform 0.6s var(--ease-apple);
 }
 
 /* The link fills the box; the SVG triangle inside it catches the clicks */
@@ -202,7 +263,15 @@
   color: var(--on-shard);
   text-decoration: none;
   outline: none;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;    /* the text can float IN FRONT of the triangle */
+  transition: transform 0.7s var(--ease-apple);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* While the mouse moves on it, the tilt follows quickly */
+.shard__face.is-tilting-3d {
+  transition: transform 0.18s ease-out;
 }
 
 .shard__svg {
@@ -215,38 +284,56 @@
 
 .stop-light { stop-color: var(--c2); }
 .stop-dark  { stop-color: var(--c1); }
+.stop-side-light { stop-color: var(--s1); }
+.stop-side-dark  { stop-color: var(--s2); }
+.stop-gloss { stop-color: #fff; stop-opacity: 0.3; }
+.stop-gloss-end { stop-color: #fff; stop-opacity: 0; }
 
 /* The triangle. A thick stroke with round corners, painted with the
    same gradient, is what makes the corners round. */
-.shard__shape {
+.shard__shape,
+.shard__side {
   stroke-width: 12px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+
+.shard__shape {
   pointer-events: visiblePainted;
   cursor: pointer;
 }
 
-/* Thin white inner line: shows on hover, focus and the current page */
+/* The light on the top face: it must not catch the mouse */
+.shard__gloss {
+  pointer-events: none;
+}
+
+/* Thin light edge, like the bevel of a glass piece.
+   Brighter on hover, focus and the current page. */
 .shard__ring {
   fill: none;
-  stroke: rgb(255 255 255 / 0);
+  stroke: rgb(255 255 255 / 0.22);
   stroke-width: 1.5px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+  pointer-events: none;
   transition: stroke 0.5s ease, stroke-width 0.5s ease;
 }
 
-/* Text inside the triangle, placed in its wide half */
+/* Text inside the triangle, placed in its wide half.
+   translateZ pushes it towards you: it floats in front of the triangle. */
 .shard__content {
   position: absolute;
-  left: 20%;
-  right: 20%;
+  left: 22%;
+  right: 22%;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: calc(var(--u) * 2);
   text-align: center;
+  text-shadow: 0 2px 10px hsl(var(--hue) 80% 15% / 0.35);
   pointer-events: none;
+  transform: translateZ(calc(var(--tw) * 0.05));
 }
 
 /* Up triangle: number near the top point. Down triangle: mirrored. */
@@ -267,8 +354,10 @@
   height: calc(var(--u) * 10.5);
   border-radius: 50%;
   background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 4px 10px -2px hsl(var(--hue) 80% 15% / 0.4);
   color: hsl(var(--hue) 80% 38%);
   font: 600 calc(var(--u) * 6)/1 var(--font-display);
+  text-shadow: none;
 }
 
 .shard__icon {
@@ -277,7 +366,8 @@
 }
 
 .shard__title {
-  font: 600 max(14px, calc(var(--u) * 6.2))/1.1 var(--font-display);
+  font: 650 max(14px, calc(var(--u) * 5.9))/1.1 var(--font-display);
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -300,27 +390,33 @@
   font-weight: 650;
   line-height: 1.2;
   white-space: nowrap;
+  text-shadow: none;
 }
 
 /* "Ouvrir" chip: white, for sections that are ready */
 .chip--ready {
   background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 4px 10px -2px hsl(var(--hue) 80% 15% / 0.4);
   color: hsl(var(--hue) 80% 36%);
 }
 
-/* Hover (only with a mouse): the triangle rises a little */
+/* Hover (only with a mouse): the triangle rises, its floor shadow shrinks */
 @media (hover: hover) {
   .shard:hover {
     z-index: 2;
   }
 
   .shard:hover .shard__body {
-    transform: translateY(-6px) scale(1.03);
-    filter: drop-shadow(0 18px 18px hsl(var(--hue) 70% var(--shadow-l) / var(--shadow-a)));
+    transform: translateY(calc(var(--th) * -0.04)) scale(1.035);
+  }
+
+  .shard:hover .shard__shadow {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(0.8);
   }
 
   .shard:hover .shard__ring {
-    stroke: rgb(255 255 255 / 0.5);
+    stroke: rgb(255 255 255 / 0.6);
   }
 }
 
@@ -339,8 +435,15 @@
   transform: scale(0.98);
 }
 
+/* Less motion asked: no 3D tilt and no floating */
+:root[data-motion="reduced"] .shard__face { transform: none; }
 
-/* ---------- "AUJOURD'HUI": 3 glass boxes under the title ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .shard__face { transform: none; }
+}
+
+
+/* ---------- 4. "AUJOURD'HUI": 3 glass boxes UNDER the triangles ---------- */
 .today {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -464,7 +567,7 @@
 }
 
 
-/* ---------- 4. TABLET AND PHONE ----------
+/* ---------- 5. TABLET AND PHONE ----------
    The 4 triangles stay in ONE row; they just get smaller. */
 @media (max-width: 820px) {
   .stage {
@@ -475,15 +578,13 @@
 
   /* Still ONE row (owner: "not vertical"): the 4 triangles shrink to fit
      the width. 4 triangles take 2,5 widths. */
-  .strip {
-    --tw: calc(min(100cqi, 760px) / 2.55);
-    --th: calc(var(--tw) * 0.866);
-    width: calc(var(--tw) * 2.5);
-    height: var(--th);
+  .scene {
+    --tw: calc(min(100cqi, 760px) / 2.68);
   }
 
   /* Thinner rounded edge, so the smaller triangles keep a gap */
-  .shard__shape {
+  .shard__shape,
+  .shard__side {
     stroke-width: 7px;
   }
 

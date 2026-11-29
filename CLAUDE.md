@@ -74,8 +74,9 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   small hover lifts. All off with Réglages → Animations "Réduites" or prefers-reduced-motion.
 - SEARCH WINDOW (Ctrl K, / or buttons, js/common.js): pages, actions (add grade / test / branch,
   theme, palettes), her branches (notes + révision) and tests. ↑ ↓ Enter, Escape.
-- Home: greeting with her first name, "Aujourd'hui" (next test, general average of the current
-  semester, minutes studied today vs goal; can be hidden in Réglages), the 4 triangles (float gently).
+- Home (owner, 29 Nov): title, then the 4 BIG triangles AT THE TOP, then "Aujourd'hui" UNDER them
+  (next test, general average of the current semester, minutes studied today vs goal; can be hidden
+  in Réglages). Triangles float gently.
 
 ## Réglages (decided)
 - Saved in localStorage `bm-settings` via `BM.settings` (js/common.js: get / set / all / reset).
@@ -190,8 +191,13 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Deleting a branch also deletes its grades, its tests and their notes/photos.
 
 ## Files
-- `index.html` + `css/home.css` + `js/home.js`: home page (title + 4 rounded triangles ▲▼▲▼ in ONE
-  row on every screen; owner disliked the vertical 2-row version. Small phones: number + icon + title).
+- `index.html` + `css/home.css` + `js/home.js`: home page (title + 4 BIG rounded triangles ▲▼▲▼ in ONE
+  row on every screen, up to 430 px wide each; owner disliked the vertical 2-row version. Small phones:
+  number + icon + title). Triangles are 3D SLABS (owner: "more 3D, depth, big"): SVG layers side
+  (thickness = triangle pushed down 7.5 %, darker) + top face + gloss + light edge; a gradient
+  contact shadow on the floor (no blur filter); with a mouse they tilt towards the pointer (max ~12°,
+  js/home.js) and the text floats in front (translateZ). Small gap between triangles (--gap) leaves
+  room for the thickness.
 - `notes.html` + `css/grades.css` + `js/grades.js`: section 1 "Notes et moyennes" (grades, not her written notes).
 - `revision.html` + `css/revision.css` + `js/revision.js`: section 2 "Révision" (+ `js/board.js`).
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: section 3 "Minuteurs".
@@ -231,7 +237,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Colors, fonts and mood are defined once as CSS variables, so the whole site stays consistent.
 - Short, strong titles. Understandable within a few seconds.
 - Respect `prefers-reduced-motion`. Fully responsive (desktop, tablet, phone). Fast loading.
-- 3D stays SUBTLE (owner asked for "a little more 3D"): small mouse tilt, perspective entrances.
+- 3D stays SUBTLE on cards (owner asked for "a little more 3D"): small mouse tilt, perspective entrances.
+  EXCEPTION: the home triangles are clearly 3D (thickness, shadow, bigger tilt), owner asked for it.
 
 ## Code rules
 - Plain HTML, CSS and JavaScript with no build step, so it works as-is on GitHub Pages.
