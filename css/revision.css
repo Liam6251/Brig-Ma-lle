@@ -73,26 +73,36 @@
 
 
 
-/* ---------- 1. BRANCH BUTTONS ---------- */
+/* ---------- 1. BRANCH CARDS ----------
+   All the same height. A colored square with the first letter,
+   the name, and (only if there are tests) a bubble + next test. */
 .rev-branches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-auto-rows: 1fr;           /* every row as tall as the tallest one */
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.rev-branches li {
+  display: flex;                 /* the button fills the whole cell: same heights */
+}
+
 .rev-branch {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  min-height: 68px;
-  padding: 14px 14px 14px 16px;
+  min-height: 78px;
+  padding: 12px 14px 12px 12px;
   border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--panel);
+  border-radius: 22px;
+  background:
+    radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) 80% 50% / 0.12), transparent 65%),
+    var(--panel);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.2s ease, transform 0.2s var(--ease-out), box-shadow 0.2s ease;
@@ -103,39 +113,77 @@
   transform: translateY(-2px);
 }
 
-.rev-branch > .ic {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--faint);
+/* Branches with tests: a little more color */
+.rev-branch.has-items {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.35);
+  background:
+    radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) 80% 50% / 0.22), transparent 65%),
+    var(--panel);
 }
 
-/* The open branch: border + soft glow in its color */
+/* The open branch */
 .rev-branch.is-active {
   border-color: hsl(var(--hue) 80% var(--mark-l));
-  box-shadow: 0 0 0 3px hsl(var(--hue) 80% var(--mark-l) / 0.18);
+  box-shadow: 0 0 0 3px hsl(var(--hue) 80% var(--mark-l) / 0.2), 0 10px 24px hsl(var(--hue) 80% 30% / 0.25);
 }
 
-.rev-branch.is-active > .ic {
-  color: hsl(var(--hue) 80% var(--mark-l));
+/* Colored square with the first letter */
+.rev-branch__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, hsl(var(--hue) 85% 60%), hsl(calc(var(--hue) + 18) 80% 42%));
+  box-shadow: 0 6px 14px hsl(var(--hue) 80% 35% / 0.3);
+  color: #fff;
+  font: 700 1.35rem/1 var(--font-display);
 }
 
 .rev-branch__text {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
 
+/* Long names: 2 lines max, then "…" */
 .rev-branch__name {
-  font: 600 1.1rem/1.2 var(--font-display);
-  overflow-wrap: anywhere;
+  display: -webkit-box;
+  overflow: hidden;
+  font: 600 1.08rem/1.2 var(--font-display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.rev-branch__count {
-  color: var(--muted);
+.rev-branch__info {
+  overflow: hidden;
+  color: hsl(var(--hue) 80% var(--mark-l));
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
+}
+
+/* Number of tests, in a bubble */
+.rev-branch__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: hsl(var(--hue) 80% 50% / 0.2);
+  color: hsl(var(--hue) 80% var(--mark-l));
+  font: 700 14px/1 var(--font-display);
+}
+
+.rev-branch.is-active .rev-branch__badge {
+  background: hsl(var(--hue) 80% var(--mark-l));
+  color: #fff;
 }
 
 

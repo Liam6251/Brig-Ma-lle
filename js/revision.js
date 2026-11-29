@@ -120,24 +120,35 @@
 
 
   /* ---------- 3. VIEW 1: BRANCHES + PANEL ---------- */
+  /* Branch cards: a colored square with the first letter + the name.
+     Only branches that have tests show more: a number bubble and
+     "Test dans 4 jours". Empty branches stay quiet. */
   function renderBranches(activeId) {
     const total = data.branches.length;
     $('[data-count]').textContent = total ? `(${total})` : '';
     $('[data-branches-empty]').hidden = total > 0;
+    const today = D.dayKey(new Date());
 
     $('[data-branches]').innerHTML = data.branches.map((b) => {
-      const count = itemsOf(b).length;
+      const items = itemsOf(b);
       const active = b.id === activeId;
+      // The next dated item (today or later) of this branch
+      const next = items.map(itemDate).filter((d) => d && d >= today).sort()[0];
+      const info = next
+        ? `Test ${D.relativeDay(D.parseDay(next)).text}`
+        : items.length ? `${items.length} test${items.length > 1 ? 's' : ''}` : '';
+      const letter = escapeHtml(b.name.trim().charAt(0).toUpperCase());
       return `
         <li>
-          <button class="rev-branch ${active ? 'is-active' : ''}" type="button" style="--hue: ${b.hue}"
-                  data-branch="${escapeHtml(b.id)}" aria-pressed="${active}" aria-controls="panel-title">
-            ${markSvg}
+          <button class="rev-branch ${active ? 'is-active' : ''} ${items.length ? 'has-items' : ''}" type="button" style="--hue: ${b.hue}"
+                  data-branch="${escapeHtml(b.id)}" aria-pressed="${active}" aria-controls="panel-title"
+                  aria-label="${escapeHtml(b.name)}${items.length ? `, ${items.length} test${items.length > 1 ? 's' : ''}` : ''}">
+            <span class="rev-branch__tile" aria-hidden="true">${letter}</span>
             <span class="rev-branch__text">
               <span class="rev-branch__name">${escapeHtml(b.name)}</span>
-              <span class="rev-branch__count">${count ? `${count} test${count > 1 ? 's' : ''}` : 'Rien pour l’instant'}</span>
+              ${info ? `<span class="rev-branch__info">${info}</span>` : ''}
             </span>
-            ${icon('chev-right')}
+            ${items.length ? `<span class="rev-branch__badge" aria-hidden="true">${items.length}</span>` : ''}
           </button>
         </li>`;
     }).join('');
@@ -178,6 +189,7 @@
     panel.hidden = false;
     panel.style.setProperty('--hue', branch.hue);
     $('[data-panel-title]').textContent = branch.name;
+    $('[data-panel-tile]').textContent = branch.name.trim().charAt(0).toUpperCase();
     $('[data-fiches]').innerHTML = list.map(itemCard).join('');
     $('[data-fiches-empty]').hidden = list.length > 0;
     // "Add a test" opens the Agenda form with this branch already chosen

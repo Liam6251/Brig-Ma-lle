@@ -74,6 +74,9 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Links: `agenda.html#test-ID` opens that test, `agenda.html#nouveau-BRANCHID` = new test for that branch.
 
 ## Révision (decided)
+- Branch cards (owner asked for a nicer look): all the same height, a colored square with the
+  FIRST LETTER of the branch + the name. Only branches with tests show more: a number bubble and
+  "Test dans 4 jours" + a bit more color. Empty branches show only the name.
 - Branches appear by themselves (from `bm-data`). Click a branch → a panel opens ON TOP
   ("Révision · Français") with cards: her tests with "Mettre dans Révision" + Liam's sheets
   that are not linked to a test.
