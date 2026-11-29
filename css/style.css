@@ -670,6 +670,111 @@ kbd {
 }
 
 
+/* ---------- SHARED SMALL PIECES (used on several pages) ---------- */
+/* Color mark of a branch (small rounded triangle) */
+.mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.mark--big {
+  width: 26px;
+  height: 26px;
+}
+
+/* Small rounded labels: date, test, number of parts */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.pill--plain {
+  border-color: transparent;
+  background: var(--line);
+  color: var(--muted);
+}
+
+/* Date within 7 days: warm color so she sees it */
+.pill--soon {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+}
+
+.pill--past {
+  color: var(--faint);
+}
+
+/* Two-button switch: Écrire / À la main */
+.seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.seg__btn .ic {
+  width: 19px;
+  height: 19px;
+}
+
+.seg__btn[aria-checked="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn--sm {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* One gentle fade when something opens (nothing else moves) */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+
 /* ---------- 5. THEME BUTTON, TOAST ---------- */
 .theme-toggle {
   position: relative;

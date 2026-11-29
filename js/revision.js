@@ -1,44 +1,42 @@
 /* =============================================================
    BRIG MAËLLE · "Révision" page script
    1. Setup (data, helpers)
-   2. Matching sheets to branches
-   3. Dates ("jeu. 10 déc." + "dans 3 jours")
-   4. View 1: branches + the panel with the sheets
-   5. View 2: one sheet, block by block
-   6. Navigation (the address #branche-ID / #fiche-ID)
-   The branches come from js/data.js (made in "Mes branches").
-   The sheets come from js/revisions.js (written by Liam).
+   2. The "items" of a branch: her tests (from the Agenda) + Liam's sheets
+   3. View 1: branches + the panel with the cards
+   4. View 2: one test, with 3 tabs
+   5. Tab 1: Liam's revision (block by block)
+   6. Tab 2: her notes (typed or handwritten), saved automatically
+   7. Tab 3: documents and photos
+   8. Navigation (the address #branche-ID / #test-ID / #fiche-ID)
+
+   Where things come from:
+   - branches + tests → js/data.js (made in "Mes branches" and "Agenda")
+   - Liam's sheets    → js/revisions.js
+   - notes + photos   → js/notes-db.js (IndexedDB, on her device)
    ============================================================= */
 (function () {
   'use strict';
 
   const BM = window.BM || {};
   const D = BM.data;
-  if (!D) return;
+  const NDB = BM.notesDB;
+  if (!D || !NDB) return;
 
   /* ---------- 1. SETUP ---------- */
   let data = D.load();
-  let lastBranchId = null;   // the last branch she opened (for the "back" button)
+  let lastBranchId = null;     // last branch opened (for the "back" button)
+  let currentItem = null;      // the test / sheet on screen
+  let summary = {};            // which tests have notes / files (for the cards)
   const sheets = Array.isArray(BM.revisions) ? BM.revisions : [];
-  const example = BM.revisionExample || null;
-  const showExample = !!(example && BM.revisionSettings && BM.revisionSettings.showExample);
 
   const $ = (selector) => document.querySelector(selector);
   const hubView = $('[data-view="hub"]');
-  const ficheView = $('[data-view="fiche"]');
+  const itemView = $('[data-view="item"]');
   const panel = $('[data-panel]');
-  const branchesEl = $('[data-branches]');
-  const fichesEl = $('[data-fiches]');
-  const blocksEl = $('[data-blocks]');
+  const escapeHtml = D.escapeHtml;
 
-  // Smooth scrolling, except if the system asks for less motion
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scrollMode = reduceMotion ? 'auto' : 'smooth';
-
-  // User text must never be read as HTML: "<" becomes "&lt;" etc.
-  function escapeHtml(text) {
-    return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
 
   // Text of a sheet: escape it, then **bold** and ==highlight==
   function rich(text) {
@@ -50,82 +48,85 @@
   const markSvg = '<svg class="mark" aria-hidden="true"><use href="#i-tri"/></svg>';
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
-
-  /* ---------- 2. MATCHING SHEETS TO BRANCHES ----------
-     "Français", "francais" and " FRANÇAIS " all become "francais". */
-  function normalize(name) {
-    return String(name || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  }
-
-  // The sheets of one branch: soonest date first, sheets without a date at the end
-  function sheetsOf(branch) {
-    const key = normalize(branch.name);
-    return sheets
-      .filter((s) => normalize(s.branch) === key)
-      .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-  }
-
-  function findSheet(id) {
-    if (showExample && example && id === example.id) return example;
-    return sheets.find((s) => s.id === id) || null;
-  }
-
-  // The branch (of Maëlle) that a sheet belongs to, or null
-  function branchOfSheet(sheet) {
-    const key = normalize(sheet.branch);
-    return data.branches.find((b) => normalize(b.name) === key) || null;
-  }
-
-  /* The test of a sheet.
-     For now it's the "test" written in js/revisions.js.
-     LATER (Agenda): when she adds a test in the Agenda, look it up here
-     and return its name + date, so the sheet shows it automatically. */
-  function testOf(sheet) {
-    return sheet.test || null;
-  }
-
-
-  /* ---------- 3. DATES ---------- */
-  // "2026-12-10" → a Date at midnight (local time), or null
-  function parseDate(text) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text || '');
-    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
-  }
-
   function formatDate(date, long) {
     return date.toLocaleDateString('fr-CH', long
       ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
       : { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
-  // How far the date is: "aujourd’hui", "demain", "dans 5 jours", "passé"
-  function relative(date) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const days = Math.round((date - today) / 86400000);
-    if (days < 0) return { text: 'passé', state: 'past' };
-    if (days === 0) return { text: 'aujourd’hui', state: 'soon' };
-    if (days === 1) return { text: 'demain', state: 'soon' };
-    return { text: `dans ${days} jours`, state: days <= 7 ? 'soon' : 'later' };
-  }
-
-  // Small date pill used on the sheet cards
-  function datePill(sheet) {
-    const date = parseDate(sheet.date);
+  function datePill(text) {
+    const date = D.parseDay(text);
     if (!date) return '';
-    const rel = relative(date);
+    const rel = D.relativeDay(date);
     return `<span class="pill pill--${rel.state}">${icon('calendar')}${formatDate(date, false)} · ${rel.text}</span>`;
   }
 
 
-  /* ---------- 4. VIEW 1: BRANCHES + PANEL ---------- */
+  /* ---------- 2. ITEMS OF A BRANCH ----------
+     "Français", "francais" and " FRANÇAIS " all become "francais". */
+  function normalize(name) {
+    return String(name || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  }
+
+  const findBranch = (id) => data.branches.find((b) => b.id === id) || null;
+
+  /* Liam's sheet for one of her tests.
+     Same branch (by name) AND one of these is the same:
+       - sheet "test"  = test title   (best: write the title of her test)
+       - sheet "title" = test title
+       - sheet "date"  = test date */
+  function sheetForTest(test) {
+    const branch = findBranch(test.branchId);
+    if (!branch) return null;
+    const key = normalize(branch.name);
+    const title = normalize(test.title);
+    const mine = sheets.filter((s) => normalize(s.branch) === key);
+    return mine.find((s) => normalize(s.test) === title)
+      || mine.find((s) => normalize(s.title) === title)
+      || mine.find((s) => s.date && s.date === test.date)
+      || null;
+  }
+
+  /* Everything to revise in one branch, soonest first:
+     - her tests marked "Mettre dans Révision"
+     - Liam's sheets that are not linked to one of her tests */
+  function itemsOf(branch) {
+    const tests = data.tests.filter((t) => t.branchId === branch.id && t.inRevision !== false);
+    const items = tests.map((t) => ({ kind: 'test', key: `test:${t.id}`, id: t.id, test: t, sheet: sheetForTest(t), branch }));
+    const linked = items.map((i) => i.sheet).filter(Boolean);
+    const branchKey = normalize(branch.name);
+    sheets
+      .filter((s) => normalize(s.branch) === branchKey && !linked.includes(s))
+      .forEach((s) => items.push({ kind: 'fiche', key: `fiche:${s.id}`, id: s.id, test: null, sheet: s, branch }));
+    const dateOf = (i) => (i.test ? i.test.date : i.sheet.date) || '9999';
+    return items.sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+  }
+
+  function findItem(kind, id) {
+    if (kind === 'test') {
+      const t = data.tests.find((x) => x.id === id);
+      if (!t) return null;
+      return { kind, key: `test:${t.id}`, id, test: t, sheet: sheetForTest(t), branch: findBranch(t.branchId) };
+    }
+    const s = sheets.find((x) => x.id === id);
+    if (!s) return null;
+    const branch = data.branches.find((b) => normalize(b.name) === normalize(s.branch)) || null;
+    return { kind, key: `fiche:${s.id}`, id, test: null, sheet: s, branch };
+  }
+
+  const itemTitle = (item) => (item.test ? item.test.title : item.sheet.title);
+  const itemDate = (item) => (item.test ? item.test.date : item.sheet.date);
+  const itemDesc = (item) => (item.test ? item.test.description : item.sheet.description);
+
+
+  /* ---------- 3. VIEW 1: BRANCHES + PANEL ---------- */
   function renderBranches(activeId) {
     const total = data.branches.length;
     $('[data-count]').textContent = total ? `(${total})` : '';
     $('[data-branches-empty]').hidden = total > 0;
 
-    branchesEl.innerHTML = data.branches.map((b) => {
-      const count = sheetsOf(b).length;
+    $('[data-branches]').innerHTML = data.branches.map((b) => {
+      const count = itemsOf(b).length;
       const active = b.id === activeId;
       return `
         <li>
@@ -134,7 +135,7 @@
             ${markSvg}
             <span class="rev-branch__text">
               <span class="rev-branch__name">${escapeHtml(b.name)}</span>
-              <span class="rev-branch__count">${count ? `${count} fiche${count > 1 ? 's' : ''}` : 'Aucune fiche'}</span>
+              <span class="rev-branch__count">${count ? `${count} test${count > 1 ? 's' : ''}` : 'Rien pour l’instant'}</span>
             </span>
             ${icon('chev-right')}
           </button>
@@ -142,20 +143,24 @@
     }).join('');
   }
 
-  function sheetCard(sheet) {
-    const test = testOf(sheet);
-    const parts = (sheet.blocks || []).filter((b) => b.type === 'heading').length;
+  function itemCard(item) {
+    const ready = !!item.sheet;
+    const sum = summary[item.key] || {};
+    const desc = itemDesc(item);
     return `
       <li>
-        <button class="fiche-card" type="button" data-sheet="${escapeHtml(sheet.id)}">
-          <span class="fiche-card__icon">${icon('file')}</span>
+        <button class="fiche-card" type="button" data-open="${item.kind}-${escapeHtml(item.id)}">
+          <span class="fiche-card__icon">${icon(item.kind === 'test' ? 'flag' : 'file')}</span>
           <span class="fiche-card__body">
-            <span class="fiche-card__title">${escapeHtml(sheet.title)}</span>
-            ${sheet.description ? `<span class="fiche-card__desc">${escapeHtml(sheet.description)}</span>` : ''}
+            <span class="fiche-card__title">${escapeHtml(itemTitle(item))}</span>
+            ${desc ? `<span class="fiche-card__desc">${escapeHtml(desc)}</span>` : ''}
             <span class="fiche-card__meta">
-              ${datePill(sheet)}
-              ${test ? `<span class="pill">${icon('flag')}${escapeHtml(test)}</span>` : ''}
-              ${parts ? `<span class="pill pill--plain">${parts} partie${parts > 1 ? 's' : ''}</span>` : ''}
+              ${datePill(itemDate(item))}
+              ${ready
+                ? `<span class="pill pill--ready">${icon('check')}Révision de Liam</span>`
+                : `<span class="pill pill--wait">${icon('lock')}Liam prépare…</span>`}
+              ${sum.notes ? `<span class="pill pill--plain">${icon('pen')}Notes</span>` : ''}
+              ${sum.files ? `<span class="pill pill--plain">${icon('clip')}${sum.files}</span>` : ''}
             </span>
           </span>
           ${icon('chev-right')}
@@ -169,30 +174,120 @@
       panel.hidden = true;
       return;
     }
-    const list = sheetsOf(branch);
+    const list = itemsOf(branch);
     panel.hidden = false;
     panel.style.setProperty('--hue', branch.hue);
     $('[data-panel-title]').textContent = branch.name;
-    fichesEl.innerHTML = list.map(sheetCard).join('');
+    $('[data-fiches]').innerHTML = list.map(itemCard).join('');
     $('[data-fiches-empty]').hidden = list.length > 0;
-    $('[data-open-example]').hidden = !showExample;
+    // "Add a test" opens the Agenda form with this branch already chosen
+    $('[data-add-test]').href = `agenda.html#nouveau-${branch.id}`;
   }
 
   function showHub(branchId) {
-    const branch = data.branches.find((b) => b.id === branchId) || null;
+    const branch = findBranch(branchId);
     if (branch) lastBranchId = branch.id;
-    ficheView.hidden = true;
+    leaveItem();
+    itemView.hidden = true;
     hubView.hidden = false;
     renderBranches(branch ? branch.id : null);
     renderPanel(branch);
     document.title = (branch ? `${branch.name} · ` : '') + 'Révision · Brig Maëlle';
+
+    // Then, quietly, add the "Notes" / "📎" badges on the cards
+    NDB.summary().then((s) => {
+      summary = s;
+      if (!panel.hidden && hubView.hidden === false) renderPanel(findBranch(branchId));
+    });
   }
 
 
-  /* ---------- 5. VIEW 2: ONE SHEET ----------
-     Each block type has its own little drawing function. */
+  /* ---------- 4. VIEW 2: ONE TEST, 3 TABS ---------- */
+  const TABS = ['liam', 'notes', 'docs'];
 
-  // Boxes ("encadrés"): label, icon and color of each kind
+  function selectTab(name, focus) {
+    TABS.forEach((t) => {
+      const tab = $(`[data-tab="${t}"]`);
+      const on = t === name;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      $(`[data-pane="${t}"]`).hidden = !on;
+    });
+    if (focus) $(`[data-tab="${name}"]`).focus();
+    if (name === 'notes' && board) board.resize();   // the board needs its size
+    try { sessionStorage.setItem('bm-rev-tab', name); } catch (e) { /* ignore */ }
+  }
+
+  function showItem(item) {
+    leaveItem();
+    currentItem = item;
+    const branch = item.branch;
+    hubView.hidden = true;
+    itemView.hidden = false;
+    itemView.style.setProperty('--hue', branch ? branch.hue : 334);
+
+    // Back button: to the branch, else the last branch opened, else the hub
+    const backTo = branch || findBranch(lastBranchId);
+    $('[data-back]').dataset.backBranch = backTo ? backTo.id : '';
+    $('[data-back-label]').textContent = backTo ? backTo.name : 'Révision';
+
+    // Link to this test in the Agenda (only for her tests)
+    const edit = $('[data-edit-agenda]');
+    edit.hidden = item.kind !== 'test';
+    if (item.kind === 'test') edit.href = `agenda.html#test-${item.id}`;
+
+    // Header
+    $('[data-item-branch]').innerHTML = branch
+      ? `${markSvg}<span>${escapeHtml(branch.name)}</span>`
+      : `${icon('file')}<span>Fiche</span>`;
+    $('[data-item-title]').textContent = itemTitle(item);
+    const desc = $('[data-item-desc]');
+    desc.textContent = itemDesc(item) || '';
+    desc.hidden = !itemDesc(item);
+
+    const date = D.parseDay(itemDate(item));
+    $('[data-item-date]').innerHTML = date
+      ? `${formatDate(date, true)} <span class="pill pill--${D.relativeDay(date).state}">${D.relativeDay(date).text}</span>`
+      : '<span class="faint">Pas de date</span>';
+    $('[data-item-liam]').innerHTML = item.sheet
+      ? `<span class="pill pill--ready">${icon('check')}Prête</span>`
+      : '<span class="faint">En préparation</span>';
+
+    renderLiam(item.sheet);
+    loadNotes(item);
+    loadDocs(item);
+
+    // First tab: Liam's revision if it's ready, else her notes
+    let tab = item.sheet ? 'liam' : 'notes';
+    try {
+      const saved = sessionStorage.getItem('bm-rev-tab');
+      if (saved && TABS.includes(saved) && (saved !== 'liam' || item.sheet)) tab = saved;
+    } catch (e) { /* ignore */ }
+    selectTab(tab, false);
+
+    document.title = `${itemTitle(item)} · Révision · Brig Maëlle`;
+  }
+
+  // Leaving a test: save what's waiting, free the photos from memory
+  function leaveItem() {
+    if (!currentItem) return;
+    flushSave();
+    if (board && board.isFocus()) board.exitFocus();
+    docUrls.forEach((u) => URL.revokeObjectURL(u));
+    docUrls = [];
+    currentItem = null;
+  }
+
+  // Tabs: click + arrow keys (← →)
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const now = TABS.findIndex((t) => $(`[data-tab="${t}"]`).getAttribute('aria-selected') === 'true');
+    const next = (now + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length;
+    selectTab(TABS[next], true);
+  });
+
+
+  /* ---------- 5. TAB 1: LIAM'S REVISION ---------- */
   const BOXES = {
     definition: { label: 'Définition', icon: 'info', hue: 215 },
     remember:   { label: 'À retenir', icon: 'star', hue: 340 },
@@ -203,17 +298,16 @@
     question:   { label: 'Teste-toi', icon: 'help', hue: 268 }
   };
 
-  // Text or a list of items (used by most boxes)
+  // A line break in the text (\n) starts a new paragraph
+  function paragraphs(text) {
+    return String(text || '').split('\n').filter((t) => t.trim()).map((t) => `<p>${rich(t)}</p>`).join('');
+  }
+
   function textOrItems(block) {
     if (Array.isArray(block.items) && block.items.length) {
       return `<ul class="b-list">${block.items.map((i) => `<li>${rich(i)}</li>`).join('')}</ul>`;
     }
     return paragraphs(block.text);
-  }
-
-  // A line break in the text (\n) starts a new paragraph
-  function paragraphs(text) {
-    return String(text || '').split('\n').filter((t) => t.trim()).map((t) => `<p>${rich(t)}</p>`).join('');
   }
 
   function box(type, inner) {
@@ -262,106 +356,326 @@
     }
   }
 
-  function showSheet(sheet) {
-    const branch = sheet.branch ? branchOfSheet(sheet) : null;
-    hubView.hidden = true;
-    ficheView.hidden = false;
-    ficheView.style.setProperty('--hue', branch ? branch.hue : 334);
+  function renderLiam(sheet) {
+    $('[data-liam-locked]').hidden = !!sheet;
+    $('[data-liam-content]').hidden = !sheet;
+    if (!sheet) return;
 
-    // Back button: to the branch of the sheet, else the last branch opened, else the hub
-    const backTo = branch || data.branches.find((b) => b.id === lastBranchId) || null;
-    $('[data-back]').dataset.backBranch = backTo ? backTo.id : '';
-    $('[data-back-label]').textContent = backTo ? backTo.name : 'Révision';
-
-    // Header
-    $('[data-fiche-branch]').innerHTML = branch
-      ? `${markSvg}<span>${escapeHtml(branch.name)}</span>`
-      : `${icon('file')}<span>Exemple</span>`;
-    $('[data-fiche-title]').textContent = sheet.title;
-    const desc = $('[data-fiche-desc]');
-    desc.textContent = sheet.description || '';
-    desc.hidden = !sheet.description;
-
-    const date = parseDate(sheet.date);
-    $('[data-fiche-date]').innerHTML = date
-      ? `${formatDate(date, true)} <span class="pill pill--${relative(date).state}">${relative(date).text}</span>`
-      : '<span class="faint">Pas de date</span>';
-
-    const test = testOf(sheet);
-    $('[data-fiche-test]').innerHTML = test
-      ? escapeHtml(test)
-      : '<span class="faint">Pas encore lié à un test</span>';
-
-    // Blocks (headings are numbered 1, 2, 3...)
     let n = 0;
     const headings = [];
-    blocksEl.innerHTML = (sheet.blocks || []).map((block) => {
+    $('[data-blocks]').innerHTML = (sheet.blocks || []).map((block) => {
       if (block.type === 'heading') {
         n += 1;
         headings.push(block.text);
       }
       return blockHtml(block, n);
-    }).join('') || '<p class="empty">Cette fiche est encore vide.</p>';
+    }).join('') || '<p class="empty">Cette révision est encore vide.</p>';
 
     // Sommaire: buttons that scroll to each part
-    const toc = $('[data-toc]');
-    toc.hidden = headings.length < 2;
+    $('[data-toc]').hidden = headings.length < 2;
     $('[data-toc-list]').innerHTML = headings.map((h, i) =>
       `<li><button class="toc__link" type="button" data-part="${i + 1}"><span class="toc__num">${i + 1}</span>${rich(h)}</button></li>`
     ).join('');
-
-    // Previous / next sheet of the same branch
-    const nav = $('[data-fiche-nav]');
-    const list = branch ? sheetsOf(branch) : [];
-    const index = list.findIndex((s) => s.id === sheet.id);
-    const prev = index > 0 ? list[index - 1] : null;
-    const next = index >= 0 && index < list.length - 1 ? list[index + 1] : null;
-    nav.innerHTML =
-      (prev ? `<button class="fiche-nav__btn" type="button" data-sheet="${escapeHtml(prev.id)}">${icon('chev-left')}<span><small>Fiche précédente</small>${escapeHtml(prev.title)}</span></button>` : '<span></span>') +
-      (next ? `<button class="fiche-nav__btn fiche-nav__btn--next" type="button" data-sheet="${escapeHtml(next.id)}"><span><small>Fiche suivante</small>${escapeHtml(next.title)}</span>${icon('chev-right')}</button>` : '');
-    nav.hidden = !prev && !next;
-
-    document.title = `${sheet.title} · Révision · Brig Maëlle`;
   }
 
 
-  /* ---------- 6. NAVIGATION ----------
-     The address remembers where she is:
-       revision.html#branche-ID  → the panel of a branch is open
-       revision.html#fiche-ID    → one sheet is open
-     So the browser's back button and page reloads work. */
+  /* ---------- 6. TAB 2: HER NOTES ----------
+     Two ways: "Écrire" (keyboard) or "À la main" (finger / stylus).
+     Everything is saved by itself, a moment after she stops. */
+  const textEl = $('[data-note-text]');
+  const stateEl = $('[data-save-state]');
+  let notes = null;            // the notes of the test on screen
+  let saveTimer = 0;
+  let saveKey = null;          // which test the waiting save belongs to
+
+  // The board is created once, then reused for every test
+  const board = BM.createBoard ? BM.createBoard($('[data-board]'), {
+    onChange: (boardData) => {
+      if (!notes) return;
+      notes.board = boardData;
+      scheduleSave();
+    }
+  }) : null;
+
+  function showState(text, state) {
+    stateEl.innerHTML = text ? `${state === 'ok' ? icon('check') : ''}${text}` : '';
+    stateEl.dataset.state = state || '';
+  }
+
+  function setMode(mode) {
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
+    document.querySelectorAll('[data-mode-pane]').forEach((p) => { p.hidden = p.dataset.modePane !== mode; });
+    if (mode === 'hand' && board) board.resize();
+    if (notes && notes.mode !== mode) {
+      notes.mode = mode;
+      scheduleSave();
+    }
+  }
+
+  function loadNotes(item) {
+    notes = null;
+    textEl.value = '';
+    textEl.disabled = true;
+    showState('Chargement…', 'wait');
+    const key = item.key;
+    NDB.getNotes(key).then((saved) => {
+      if (!currentItem || currentItem.key !== key) return;   // she already left
+      // Tablet (touch screen) → start "À la main"; computer → "Écrire"
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      notes = saved || { text: '', board: null, mode: touch ? 'hand' : 'type' };
+      textEl.value = notes.text || '';
+      textEl.disabled = false;
+      if (board) board.load(notes.board);
+      setMode(notes.mode || 'type');
+      showState(saved ? 'Enregistré' : '', 'ok');
+    }).catch(() => {
+      notes = { text: '', board: null, mode: 'type' };
+      textEl.disabled = false;
+      if (board) board.load(null);
+      setMode('type');
+      showState('Ce navigateur ne peut pas enregistrer les notes.', 'error');
+    });
+  }
+
+  function scheduleSave() {
+    if (!currentItem) return;
+    saveKey = currentItem.key;
+    showState('Enregistrement…', 'wait');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 700);
+  }
+
+  // Save now (also called when she leaves the test or the page)
+  function flushSave() {
+    clearTimeout(saveTimer);
+    if (!saveKey || !notes) return;
+    const key = saveKey;
+    saveKey = null;
+    NDB.saveNotes(key, { text: notes.text, board: notes.board, mode: notes.mode })
+      .then(() => {
+        if (currentItem && currentItem.key === key) showState('Enregistré', 'ok');
+        summary[key] = Object.assign({}, summary[key], { notes: true });
+      })
+      .catch(() => showState('Pas enregistré : la mémoire du navigateur est pleine ?', 'error'));
+  }
+
+  textEl.addEventListener('input', () => {
+    if (!notes) return;
+    notes.text = textEl.value;
+    scheduleSave();
+  });
+
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  // Leaving the page or hiding the app: save right away
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+
+
+  /* ---------- 7. TAB 3: DOCUMENTS AND PHOTOS ---------- */
+  const docsEl = $('[data-docs]');
+  const docInput = $('[data-doc-input]');
+  let docs = [];
+  let docUrls = [];            // temporary addresses of the pictures (freed when leaving)
+  let confirmDocId = null;     // the document waiting for "Supprimer ?"
+
+  function sizeText(bytes) {
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+    return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
+  }
+
+  function renderDocs() {
+    const count = docs.length;
+    $('[data-docs-count]').textContent = count ? count : '';
+    $('[data-docs-empty]').hidden = count > 0;
+    docsEl.innerHTML = docs.map((d) => {
+      const isImage = d.type.startsWith('image/');
+      const name = escapeHtml(d.name);
+      const preview = isImage
+        ? `<button class="doc__thumb" type="button" data-doc-view="${d.id}" aria-label="Agrandir ${name}"><img src="${d.url}" alt="" loading="lazy"></button>`
+        : `<a class="doc__thumb doc__thumb--file" href="${d.url}" target="_blank" rel="noopener">${icon('file')}<span>PDF</span></a>`;
+      const asking = confirmDocId === d.id;
+      return `
+        <li class="doc">
+          ${preview}
+          <div class="doc__info">
+            <span class="doc__name" title="${name}">${name}</span>
+            <span class="doc__meta">${sizeText(d.size)}</span>
+          </div>
+          ${asking
+            ? `<div class="doc__confirm"><span>Supprimer ?</span>
+                 <button class="btn btn--ghost btn--sm" type="button" data-doc-cancel>Non</button>
+                 <button class="btn btn--danger btn--sm" type="button" data-doc-delete="${d.id}">Oui</button></div>`
+            : `<button class="icon-btn doc__del" type="button" data-doc-ask="${d.id}" aria-label="Supprimer ${name}">${icon('trash')}</button>`}
+        </li>`;
+    }).join('');
+  }
+
+  function loadDocs(item) {
+    docs = [];
+    confirmDocId = null;
+    renderDocs();
+    const key = item.key;
+    NDB.listFiles(key).then((files) => {
+      if (!currentItem || currentItem.key !== key) return;
+      docs = files.map((f) => {
+        const url = URL.createObjectURL(f.blob);
+        docUrls.push(url);
+        return Object.assign({}, f, { url });
+      });
+      renderDocs();
+    }).catch(() => {});
+  }
+
+  /* Big photos (tablet camera: 4000 px!) are made smaller before saving:
+     max 2000 px, JPEG. It saves a lot of space and stays readable. */
+  function shrinkImage(file) {
+    if (!file.type.startsWith('image/') || file.type === 'image/gif' || !window.createImageBitmap) return Promise.resolve(file);
+    return createImageBitmap(file).then((img) => {
+      const max = 2000;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      return new Promise((resolve) => canvas.toBlob((blob) => {
+        if (!blob) { resolve(file); return; }
+        const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+        resolve(new File([blob], name, { type: 'image/jpeg' }));
+      }, 'image/jpeg', 0.85));
+    }).catch(() => file);
+  }
+
+  $('[data-add-doc]').addEventListener('click', () => docInput.click());
+
+  docInput.addEventListener('change', () => {
+    const files = Array.from(docInput.files || []);
+    docInput.value = '';
+    if (!files.length || !currentItem) return;
+    const key = currentItem.key;
+    BM.toast(files.length > 1 ? `Ajout de ${files.length} documents…` : 'Ajout du document…');
+    files.reduce((chain, file) => chain
+      .then(() => shrinkImage(file))
+      .then((small) => NDB.addFile(key, small))
+      .then((record) => {
+        if (!currentItem || currentItem.key !== key) return;
+        const url = URL.createObjectURL(record.blob);
+        docUrls.push(url);
+        docs.push(Object.assign({}, record, { url }));
+        renderDocs();
+      }), Promise.resolve())
+      .then(() => {
+        BM.toast(files.length > 1 ? 'Documents ajoutés !' : 'Document ajouté !');
+        summary[key] = Object.assign({ notes: false }, summary[key], { files: docs.length });
+      })
+      .catch(() => BM.toast('Impossible d’ajouter : la mémoire du navigateur est pleine ?'));
+  });
+
+  docsEl.addEventListener('click', (e) => {
+    const ask = e.target.closest('[data-doc-ask]');
+    const del = e.target.closest('[data-doc-delete]');
+    const view = e.target.closest('[data-doc-view]');
+    if (ask) {
+      confirmDocId = ask.dataset.docAsk;
+      renderDocs();
+      docsEl.querySelector('[data-doc-cancel]').focus();
+    } else if (e.target.closest('[data-doc-cancel]')) {
+      confirmDocId = null;
+      renderDocs();
+    } else if (del) {
+      const id = del.dataset.docDelete;
+      NDB.deleteFile(id).then(() => {
+        docs = docs.filter((d) => d.id !== id);
+        confirmDocId = null;
+        renderDocs();
+        BM.toast('Document supprimé.');
+      });
+    } else if (view) {
+      openLightbox(view.dataset.docView);
+    }
+  });
+
+  // Lightbox: a photo in big, with ← → to see the others
+  const lightbox = $('[data-lightbox]');
+  let lightIndex = 0;
+
+  function images() {
+    return docs.filter((d) => d.type.startsWith('image/'));
+  }
+
+  function showLight() {
+    const list = images();
+    const d = list[lightIndex];
+    if (!d) return;
+    $('[data-lightbox-img]').src = d.url;
+    $('[data-lightbox-img]').alt = d.name;
+    $('[data-lightbox-caption]').textContent = `${d.name} · ${lightIndex + 1} / ${list.length}`;
+    $('[data-lightbox-prev]').hidden = list.length < 2;
+    $('[data-lightbox-next]').hidden = list.length < 2;
+  }
+
+  function openLightbox(id) {
+    lightIndex = Math.max(0, images().findIndex((d) => d.id === id));
+    lightbox.hidden = false;
+    document.body.classList.add('board-open');
+    showLight();
+    $('[data-lightbox-close]').focus();
+  }
+
+  function closeLightbox() {
+    lightbox.hidden = true;
+    document.body.classList.remove('board-open');
+  }
+
+  function stepLight(delta) {
+    const n = images().length;
+    lightIndex = (lightIndex + delta + n) % n;
+    showLight();
+  }
+
+  $('[data-lightbox-close]').addEventListener('click', closeLightbox);
+  $('[data-lightbox-prev]').addEventListener('click', () => stepLight(-1));
+  $('[data-lightbox-next]').addEventListener('click', () => stepLight(1));
+  lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+
+  /* ---------- 8. NAVIGATION ----------
+     revision.html#branche-ID → the panel of a branch is open
+     revision.html#test-ID    → one of her tests is open
+     revision.html#fiche-ID   → one of Liam's sheets (without test) is open */
   function go(hash) {
     if (location.hash !== hash) {
       try {
-        // Change the address without reloading (no "hashchange" here)
         history.pushState(null, '', location.pathname + location.search + hash);
       } catch (e) {
         location.hash = hash;   // fallback: fires "hashchange" → route()
         return;
       }
     }
-    route();   // draw the page right away
+    route();
   }
 
   function route() {
     const hash = decodeURIComponent(location.hash.slice(1));
-    if (hash.startsWith('fiche-')) {
-      const sheet = findSheet(hash.slice(6));
-      if (sheet) {
-        showSheet(sheet);
+    const m = /^(test|fiche)-(.+)$/.exec(hash);
+    if (m) {
+      const item = findItem(m[1], m[2]);
+      if (item) {
+        showItem(item);
         window.scrollTo({ top: 0, behavior: 'auto' });
-        $('[data-fiche-title]').focus({ preventScroll: true });
+        $('[data-item-title]').focus({ preventScroll: true });
         return;
       }
     }
-    const branchId = hash.startsWith('branche-') ? hash.slice(8) : null;
-    showHub(branchId);
+    showHub(hash.startsWith('branche-') ? hash.slice(8) : null);
   }
 
-  // Clicks: branch buttons, sheet cards, close, back, sommaire, example
   document.addEventListener('click', (event) => {
     const branchBtn = event.target.closest('[data-branch]');
-    const sheetBtn = event.target.closest('[data-sheet]');
+    const openBtn = event.target.closest('[data-open]');
+    const tabBtn = event.target.closest('[data-tab]');
+    const gotoTab = event.target.closest('[data-goto-tab]');
     const partBtn = event.target.closest('[data-part]');
 
     if (branchBtn) {
@@ -373,42 +687,50 @@
         window.scrollTo({ top: 0, behavior: scrollMode });   // the panel is on top
         $('[data-panel-title]').focus({ preventScroll: true });
       }
-    } else if (sheetBtn) {
-      go(`#fiche-${sheetBtn.dataset.sheet}`);
+    } else if (openBtn) {
+      go(`#${openBtn.dataset.open}`);
+    } else if (tabBtn) {
+      selectTab(tabBtn.dataset.tab, false);
+    } else if (gotoTab) {
+      selectTab(gotoTab.dataset.gotoTab, true);
     } else if (event.target.closest('[data-close-panel]')) {
       go('');
     } else if (event.target.closest('[data-back]')) {
       const id = $('[data-back]').dataset.backBranch;
       go(id ? `#branche-${id}` : '');
-    } else if (event.target.closest('[data-open-example]')) {
-      go(`#fiche-${example.id}`);
     } else if (partBtn) {
       const target = document.getElementById(`part-${partBtn.dataset.part}`);
       if (target) target.scrollIntoView({ behavior: scrollMode, block: 'start' });
     }
   });
 
-  // Escape = go back one level (sheet → branch → nothing open)
+  // Escape = close the photo / the big board, else go back one level
   document.addEventListener('keydown', (event) => {
+    if (!lightbox.hidden) {
+      if (event.key === 'Escape') closeLightbox();
+      else if (event.key === 'ArrowRight') stepLight(1);
+      else if (event.key === 'ArrowLeft') stepLight(-1);
+      return;
+    }
     if (event.key !== 'Escape') return;
-    if (!ficheView.hidden) $('[data-back]').click();
+    if (event.target === textEl) return;                       // typing: keep the text
+    if (board && board.isFocus()) { board.exitFocus(); return; }
+    if (!itemView.hidden) $('[data-back]').click();
     else if (!panel.hidden) go('');
   });
 
-  // Browser back / forward buttons
   window.addEventListener('popstate', route);
   window.addEventListener('hashchange', route);
 
-  // Another tab changed the branches (for example "Mes branches"): refresh
+  // Another tab changed the branches or tests: refresh (not while she writes)
   window.addEventListener('storage', (event) => {
     if (event.key !== 'bm-data') return;
     data = D.load();
-    route();
+    if (itemView.hidden) route();
   });
 
-  // Titles that get the focus must accept it
   $('[data-panel-title]').setAttribute('tabindex', '-1');
-  $('[data-fiche-title]').setAttribute('tabindex', '-1');
+  $('[data-item-title]').setAttribute('tabindex', '-1');
 
   route();
 })();

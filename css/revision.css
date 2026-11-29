@@ -3,23 +3,37 @@
    1. Branch buttons
    2. The panel on top (sheets of one branch)
    3. Sheet cards + pills
-   4. One sheet: header, sommaire
+   4. One test: header, tabs, sommaire
    5. Blocks: text, lists, steps, boxes, table, question
-   6. Previous / next
+   6. Tab "Mes notes": typed notes + the handwriting board
+   7. Tab "Docs et photos" + the big photo view
    (Layout, buttons and fields come from style.css)
    ============================================================= */
 
-/* Color mark of a branch (small rounded triangle) */
-.mark {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: hsl(var(--hue) 80% var(--mark-l));
+/* Colors of the handwriting board. Dark board in dark mode,
+   white paper in light mode. Inks are lighter on the dark board. */
+:root {
+  --board-bg: #1d0f1a;
+  --board-line: rgb(255 140 175 / 0.1);
+  --ink-ink: #fff1f5;
+  --ink-red: #ff6b81;
+  --ink-blue: #6eaaff;
+  --ink-green: #5fd39a;
+  --ink-orange: #ffa552;
+  --ink-purple: #bd92ff;
+  --ok: #5fd39a;                       /* "Enregistré" / "Révision prête" */
 }
 
-.mark--big {
-  width: 26px;
-  height: 26px;
+:root[data-theme="light"] {
+  --board-bg: #ffffff;
+  --board-line: rgb(40 90 190 / 0.13);
+  --ink-ink: #24101b;
+  --ink-red: #d7263d;
+  --ink-blue: #1f5fd1;
+  --ink-green: #12864b;
+  --ink-orange: #d26600;
+  --ink-purple: #7b3fe4;
+  --ok: #12864b;
 }
 
 .view {
@@ -59,11 +73,6 @@
   margin: 0;
 }
 
-/* One gentle fade when something opens (nothing else moves) */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
 
 
 /* ---------- 1. BRANCH BUTTONS ---------- */
@@ -258,46 +267,21 @@
   display: none;
 }
 
-/* Small rounded labels: date, test, number of parts */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.pill .ic {
-  width: 14px;
-  height: 14px;
-}
-
-.pill--plain {
+/* "Révision de Liam" ready / waiting */
+.pill--ready {
   border-color: transparent;
-  background: var(--line);
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+.pill--wait {
+  border-style: dashed;
   color: var(--muted);
 }
 
-/* Date within 7 days: warm color so she sees it */
-.pill--soon {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--hot), var(--magenta));
-  color: #fff;
-}
 
-.pill--past {
-  color: var(--faint);
-}
-
-
-/* ---------- 4. ONE SHEET ---------- */
-.fiche {
+/* ---------- 4. ONE TEST ---------- */
+.item {
   max-width: 800px;
   width: 100%;
   margin-inline: auto;
@@ -305,8 +289,125 @@
 }
 
 .back-link--btn {
-  align-self: flex-start;
   cursor: pointer;
+}
+
+.item-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* THE 3 TABS: one row, the chosen one is filled */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tab:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.tab[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+  box-shadow: 0 6px 16px var(--glow);
+}
+
+.tab .ic {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+
+.tab__count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.tab__count:empty {
+  display: none;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: rise 0.3s var(--ease-out);
+}
+
+/* Tab 1 locked: Liam hasn't written the revision yet */
+.locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(24px, 5vw, 44px) 20px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 24px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.locked p {
+  max-width: 42ch;
+  margin: 0 0 6px;
+}
+
+.locked__icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: hsl(var(--hue) 80% 50% / 0.16);
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.locked__icon .ic {
+  width: 26px;
+  height: 26px;
+}
+
+.locked__title {
+  margin: 0;
+  color: var(--text);
+  font: 600 1.35rem/1.2 var(--font-display);
+}
+
+.liam {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 /* Header card, in the branch color */
@@ -700,61 +801,483 @@
 }
 
 
-/* ---------- 6. PREVIOUS / NEXT ---------- */
-.fiche-nav {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding-top: 8px;
+/* ---------- 6. TAB "MES NOTES" ---------- */
+.notes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.fiche-nav__btn {
+/* "Enregistré ✓" */
+.save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.save-state[data-state="ok"] {
+  color: var(--ok);
+}
+
+.save-state[data-state="error"] {
+  color: var(--hot);
+}
+
+.save-state .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.mode-pane {
+  min-width: 0;
+}
+
+/* Typed notes: looks like a lined notebook page */
+.note-text {
+  display: block;
+  width: 100%;
+  min-height: 60vh;
+  padding: 16px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background-color: var(--board-bg);
+  background-image: linear-gradient(to bottom, transparent 31px, var(--board-line) 31px);
+  background-size: 100% 32px;
+  background-position: 0 16px;
+  background-attachment: local;
+  color: var(--text);
+  font: 600 17px/32px var(--font-body);
+  resize: vertical;
+}
+
+.note-text:focus {
+  border-color: var(--hot);
+  outline: none;
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+.note-text::placeholder {
+  color: var(--faint);
+}
+
+/* THE BOARD (js/board.js builds it) */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.board__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.board__group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
+  padding-right: 8px;
+  border-right: 1px solid var(--line);
+}
+
+.board__group--end {
+  margin-left: auto;
+  padding-right: 0;
+  border-right: 0;
+}
+
+/* Tool buttons (44 px: easy to hit with a finger) */
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.tool--icon {
+  padding: 0;
+}
+
+.tool .ic {
+  width: 20px;
+  height: 20px;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.tool[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+}
+
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tool--danger {
+  color: var(--hot);
+}
+
+/* Color dots */
+.ink-dot {
+  width: 30px;
+  height: 30px;
+  margin: 0 2px;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+.ink-dot--ink { background: var(--ink-ink); }
+.ink-dot--red { background: var(--ink-red); }
+.ink-dot--blue { background: var(--ink-blue); }
+.ink-dot--green { background: var(--ink-green); }
+.ink-dot--orange { background: var(--ink-orange); }
+.ink-dot--purple { background: var(--ink-purple); }
+
+.ink-dot[aria-checked="true"] {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text);
+}
+
+/* Thickness dots */
+.size-dot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.size-dot span {
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.size-dot[aria-checked="true"] {
+  background: var(--line);
+}
+
+.size-dot[aria-checked="true"] span {
+  background: var(--text);
+}
+
+.board__select {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--text);
+  font: 700 14px var(--font-body);
+}
+
+/* The paper: always 4:3. touch-action: none = the finger draws
+   instead of scrolling the page. */
+.board__paper {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background-color: var(--board-bg);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Background: lines every 1/20 of the height, squares the same size */
+.board__paper[data-bg="lines"] {
+  background-image: linear-gradient(to bottom, var(--board-line) 1px, transparent 1px);
+  background-size: 100% 5%;
+}
+
+.board__paper[data-bg="grid"] {
+  background-image:
+    linear-gradient(to bottom, var(--board-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--board-line) 1px, transparent 1px);
+  background-size: 3.75% 5%;
+}
+
+.board__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.board__canvas--live {
+  cursor: crosshair;
+}
+
+.board__paper[data-active-tool="eraser"] .board__canvas--live {
+  cursor: cell;
+}
+
+.board__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.board__page-num {
+  min-width: 7em;
+  color: var(--muted);
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Agrandir": the board fills the whole screen */
+.board.is-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  justify-content: center;
+  padding-block: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+}
+
+.board.is-focus .board__paper {
+  width: min(100%, calc((100dvh - 150px) * 4 / 3));
+  margin-inline: auto;
+}
+
+/* While the big board or a photo is open, the page doesn't scroll */
+body.board-open {
+  overflow: hidden;
+}
+
+/* <main> has its own layer (z-index 1), under the menu (20):
+   lift it so the big board covers the menu too */
+body.board-open .main {
+  z-index: 30;
+}
+
+
+/* ---------- 7. TAB "DOCS ET PHOTOS" ---------- */
+.docs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-grid:empty {
+  display: none;
+}
+
+.doc {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 8px;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--panel);
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
 }
 
-.fiche-nav__btn:hover {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
-}
-
-.fiche-nav__btn--next {
-  justify-content: flex-end;
-  text-align: right;
-}
-
-.fiche-nav__btn .ic {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-
-.fiche-nav__btn span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.fiche-nav__btn small {
-  display: block;
+.doc__thumb {
+  display: grid;
+  grid-column: 1 / -1;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
   color: var(--muted);
-  font-size: 12px;
   font-weight: 800;
+  text-decoration: none;
+  cursor: zoom-in;
+}
+
+.doc__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.doc__thumb--file {
+  gap: 4px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.doc__thumb--file .ic {
+  width: 34px;
+  height: 34px;
+}
+
+.doc__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.doc__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc__meta {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.doc__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+
+/* Big photo view */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: rgb(10 4 8 / 0.9);
+  animation: rise 0.25s var(--ease-out);
+}
+
+.lightbox .icon-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.lightbox__close {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  z-index: 1;
+}
+
+.lightbox__nav--prev { grid-column: 1; }
+.lightbox__nav--next { grid-column: 3; }
+
+.lightbox__figure {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.lightbox__figure img {
+  max-width: 100%;
+  max-height: 80vh;
+  border-radius: 14px;
+  object-fit: contain;
+}
+
+.lightbox__figure figcaption {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 
 /* ---------- SMALLER SCREENS ---------- */
+/* Tablet and smaller: tool names hidden (icons stay), so the toolbar fits on one line */
+@container (max-width: 900px) {
+  .board .tool__label {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .tab__long {
+    display: none;
+  }
+
+  .tab {
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  .board__group {
+    padding-right: 4px;
+  }
+}
+
 @container (max-width: 520px) {
-  .fiche-meta,
-  .fiche-nav {
+  .fiche-meta {
     grid-template-columns: 1fr;
   }
 

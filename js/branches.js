@@ -145,10 +145,14 @@
     // b) Delete mode: ask before deleting
     if (branch.id === deletingId) {
       const count = D.branchStats(data, branch.id).count;
+      const tests = (data.tests || []).filter((t) => t.branchId === branch.id).length;
+      const parts = [];
+      if (count) parts.push(`${count} note${count > 1 ? 's' : ''}`);
+      if (tests) parts.push(`${tests} test${tests > 1 ? 's' : ''}`);
       return `
         <li class="branch" style="--hue: ${branch.hue}" data-id="${id}">
           <div class="branch__top">${markSvg}<h3 class="branch__name">${name}</h3></div>
-          <p class="branch__confirm">Supprimer cette branche${count ? ` et ses ${count} note${count > 1 ? 's' : ''}` : ''}&nbsp;?</p>
+          <p class="branch__confirm">Supprimer cette branche${parts.length ? ` et ses ${parts.join(' et ')}` : ''}&nbsp;?</p>
           <div class="form-actions">
             <button class="btn btn--ghost" type="button" data-action="cancel">Annuler</button>
             <button class="btn btn--danger" type="button" data-action="confirm-delete">Supprimer</button>
@@ -292,6 +296,11 @@
       const branch = findBranch(id);
       data.branches = data.branches.filter((b) => b.id !== id);
       data.grades = data.grades.filter((g) => g.branchId !== id);   // its grades go too
+      // ...and its tests, with their notes and photos
+      (data.tests || []).filter((t) => t.branchId === id).forEach((t) => {
+        if (BM.notesDB) BM.notesDB.deleteKey(`test:${t.id}`);
+      });
+      data.tests = (data.tests || []).filter((t) => t.branchId !== id);
       deletingId = null;
       save();
       renderAll();

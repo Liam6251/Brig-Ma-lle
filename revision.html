@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Révision · Brig Maëlle</title>
-  <meta name="description" content="Tes fiches de révision, rangées par branche.">
+  <meta name="description" content="Tes tests et tes révisions, rangés par branche : la révision de Liam, tes notes et tes photos.">
   <meta name="theme-color" content="#160a13">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff4f74'/%3E%3Cstop offset='1' stop-color='%23e5489f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='16,4 29,27 3,27' fill='url(%23g)' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 
@@ -25,6 +25,8 @@
   <link rel="stylesheet" href="css/revision.css">
   <script src="js/common.js" defer></script>
   <script src="js/data.js" defer></script>
+  <script src="js/notes-db.js" defer></script>
+  <script src="js/board.js" defer></script>
   <script src="js/revisions.js" defer></script>
   <script src="js/revision.js" defer></script>
 </head>
@@ -56,6 +58,20 @@
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17v.5"/></symbol>
     <symbol id="i-lang" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 3.5 6.5 6 7.5"/><path d="M11 5c-.5 3.5-3 6.5-6.5 8"/><path d="m12 21 4-9 4 9M13.5 18h5"/></symbol>
+    <!-- notes, board and documents -->
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.5 4.5a2.1 2.1 0 0 1 3 3L8 18l-4.5 1.5L5 15z"/><path d="M13.5 6.5l3 3"/></symbol>
+    <symbol id="i-marker" viewBox="0 0 24 24"><path d="m9 15 7.5-10.5a2 2 0 0 1 3 2.5L12 17"/><path d="m9 15 3 2-2.5 2.5H5.5z"/><path d="M4 21.5h16" opacity=".5"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8.5 20.5 3.6 15.6a2 2 0 0 1 0-2.8l9.2-9.2a2 2 0 0 1 2.8 0l4.9 4.9a2 2 0 0 1 0 2.8L12 19.8"/><path d="M8.5 20.5H20"/><path d="m8.8 8.6 6.6 6.6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 16-5-5-9 9"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20.5 11.5-8.4 8.4a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M3 17c3-1 4-4 6-4s1.5 3 4 3 3-6 5.5-6S21 14 21 14"/><path d="M3 21h18" opacity=".5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <!-- small rounded triangle = the color mark of a branch -->
     <symbol id="i-tri" viewBox="0 0 24 24"><polygon points="12,5 20.5,19 3.5,19" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
   </svg>
@@ -117,7 +133,7 @@
           </a>
         </li>
         <li>
-          <a class="nav__link" href="agenda.html" data-soon data-name="Agenda" data-key="5" style="--hue: 318">
+          <a class="nav__link" href="agenda.html" data-key="5" style="--hue: 318">
             <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
             <span class="nav__label">Agenda</span>
             <span class="nav__short" aria-hidden="true">Agenda</span>
@@ -138,9 +154,9 @@
 
   <!-- MAIN CONTENT
        Two views on the same page (only one is shown at a time):
-       1. "hub"   = the branches + the list of sheets of the chosen branch
-       2. "fiche" = one revision sheet, built block by block
-       The address ends with #branche-ID or #fiche-ID, so the back button
+       1. "hub"  = the branches + the list of tests of the chosen branch
+       2. "item" = one test: Liam's revision, her notes, her documents
+       The address ends with #branche-ID, #test-ID or #fiche-ID, so the back button
        of the browser works. All of it is drawn by js/revision.js. -->
   <main id="main" class="main">
     <div class="topbar">
@@ -157,7 +173,7 @@
       <div class="view" data-view="hub">
         <header class="page-head">
           <h1 class="page-title">Révision</h1>
-          <p class="page-sub">Choisis une branche pour voir tes fiches.</p>
+          <p class="page-sub">Choisis une branche pour voir tes tests et réviser.</p>
         </header>
 
         <!-- The area that opens on top when a branch is chosen -->
@@ -172,8 +188,8 @@
           </div>
           <ul class="fiche-list" data-fiches></ul>
           <div class="empty empty--panel" data-fiches-empty hidden>
-            <p>Pas encore de fiche pour cette branche.</p>
-            <button class="btn btn--ghost" type="button" data-open-example hidden><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Voir un exemple de fiche</button>
+            <p>Pas encore de test dans cette branche.</p>
+            <a class="btn btn--ghost" href="agenda.html" data-add-test><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Ajouter un test dans l’agenda</a>
           </div>
         </section>
 
@@ -190,43 +206,111 @@
         </section>
       </div>
 
-      <!-- ===== VIEW 2: ONE SHEET ===== -->
-      <article class="view fiche" data-view="fiche" hidden aria-labelledby="fiche-title">
-        <button class="back-link back-link--btn" type="button" data-back>
-          <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-back-label>Révision</span>
-        </button>
+      <!-- ===== VIEW 2: ONE TEST (or one sheet) =====
+           3 tabs: the revision written by Liam, her notes, her documents -->
+      <article class="view item" data-view="item" hidden aria-labelledby="item-title">
+        <div class="item-top">
+          <button class="back-link back-link--btn" type="button" data-back>
+            <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-back-label>Révision</span>
+          </button>
+          <a class="back-link" href="agenda.html" data-edit-agenda>
+            <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Voir dans l’agenda
+          </a>
+        </div>
 
-        <!-- Header card: branch, title, description, date, test -->
-        <header class="fiche-head" data-fiche-head>
-          <p class="fiche-head__branch" data-fiche-branch></p>
-          <h1 class="fiche-head__title" id="fiche-title" data-fiche-title></h1>
-          <p class="fiche-head__desc" data-fiche-desc></p>
+        <!-- Header card: branch, title, description, date, Liam's revision -->
+        <header class="fiche-head">
+          <p class="fiche-head__branch" data-item-branch></p>
+          <h1 class="fiche-head__title" id="item-title" data-item-title></h1>
+          <p class="fiche-head__desc" data-item-desc></p>
           <dl class="fiche-meta">
             <div class="fiche-meta__item">
-              <dt><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Date</dt>
-              <dd data-fiche-date></dd>
+              <dt><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Date du test</dt>
+              <dd data-item-date></dd>
             </div>
             <div class="fiche-meta__item">
-              <dt><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Test</dt>
-              <dd data-fiche-test></dd>
+              <dt><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Révision de Liam</dt>
+              <dd data-item-liam></dd>
             </div>
           </dl>
         </header>
 
-        <!-- Sommaire: the numbered parts (only if there are 2 or more) -->
-        <nav class="toc" data-toc hidden aria-labelledby="toc-title">
-          <h2 class="toc__title" id="toc-title"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Sommaire</h2>
-          <ol class="toc__list" data-toc-list></ol>
-        </nav>
+        <!-- The 3 tabs -->
+        <div class="tabs" role="tablist" aria-label="Contenu du test">
+          <button class="tab" type="button" role="tab" id="tab-liam" aria-controls="pane-liam" data-tab="liam">
+            <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Révision <span class="tab__long">par Liam</span></span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-notes" aria-controls="pane-notes" data-tab="notes">
+            <svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>Mes notes</span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-docs" aria-controls="pane-docs" data-tab="docs">
+            <svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>Docs <span class="tab__long">et photos</span></span><span class="tab__count" data-docs-count></span>
+          </button>
+        </div>
 
-        <!-- The blocks of the sheet -->
-        <div class="blocks" data-blocks></div>
+        <!-- TAB 1: Liam's revision (locked until Liam writes it) -->
+        <section class="pane" role="tabpanel" id="pane-liam" aria-labelledby="tab-liam" data-pane="liam" hidden>
+          <div class="locked" data-liam-locked>
+            <span class="locked__icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
+            <h2 class="locked__title">Liam prépare ta révision</h2>
+            <p>Elle apparaîtra ici dès qu’elle sera prête. En attendant, prends tes notes&nbsp;!</p>
+            <button class="btn btn--primary" type="button" data-goto-tab="notes"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Prendre des notes</button>
+          </div>
+          <div class="liam" data-liam-content>
+            <nav class="toc" data-toc hidden aria-labelledby="toc-title">
+              <h2 class="toc__title" id="toc-title"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Sommaire</h2>
+              <ol class="toc__list" data-toc-list></ol>
+            </nav>
+            <div class="blocks" data-blocks></div>
+          </div>
+        </section>
 
-        <!-- Previous / next sheet of the same branch -->
-        <nav class="fiche-nav" data-fiche-nav aria-label="Autres fiches"></nav>
+        <!-- TAB 2: her notes, typed or handwritten -->
+        <section class="pane" role="tabpanel" id="pane-notes" aria-labelledby="tab-notes" data-pane="notes" hidden>
+          <div class="notes-head">
+            <div class="seg" role="radiogroup" aria-label="Façon d’écrire">
+              <button class="seg__btn" type="button" role="radio" data-mode="type" aria-checked="false">
+                <svg class="ic" aria-hidden="true"><use href="#i-type"/></svg>Écrire
+              </button>
+              <button class="seg__btn" type="button" role="radio" data-mode="hand" aria-checked="false">
+                <svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>À la main
+              </button>
+            </div>
+            <p class="save-state" data-save-state aria-live="polite"></p>
+          </div>
+          <div class="mode-pane" data-mode-pane="type">
+            <label class="sr-only" for="note-text">Mes notes</label>
+            <textarea class="note-text" id="note-text" data-note-text spellcheck="true" placeholder="Écris tes notes ici… Tout s’enregistre tout seul."></textarea>
+          </div>
+          <div class="mode-pane" data-mode-pane="hand">
+            <div data-board></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: photos and documents -->
+        <section class="pane" role="tabpanel" id="pane-docs" aria-labelledby="tab-docs" data-pane="docs" hidden>
+          <div class="docs-head">
+            <button class="btn btn--primary" type="button" data-add-doc><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter des photos ou documents</button>
+            <input class="sr-only" type="file" id="doc-input" data-doc-input multiple accept="image/*,application/pdf" tabindex="-1" aria-hidden="true">
+            <p class="hint">Sur la tablette, tu peux aussi prendre une photo de ton cours.</p>
+          </div>
+          <ul class="docs-grid" data-docs></ul>
+          <p class="empty" data-docs-empty>Pas encore de document. Ajoute une photo de ton cours, une fiche ou un exercice.</p>
+        </section>
       </article>
     </div>
   </main>
+
+  <!-- Big view of a photo -->
+  <div class="lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="Photo">
+    <button class="lightbox__close icon-btn" type="button" data-lightbox-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <button class="lightbox__nav lightbox__nav--prev icon-btn" type="button" data-lightbox-prev aria-label="Photo précédente"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
+    <figure class="lightbox__figure">
+      <img data-lightbox-img alt="">
+      <figcaption data-lightbox-caption></figcaption>
+    </figure>
+    <button class="lightbox__nav lightbox__nav--next icon-btn" type="button" data-lightbox-next aria-label="Photo suivante"><svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+  </div>
 
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 </body>

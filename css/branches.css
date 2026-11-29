@@ -7,13 +7,6 @@
    (Layout, buttons, fields and the switch come from style.css)
    ============================================================= */
 
-/* The colored mark of a branch (small rounded triangle) */
-.mark {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: hsl(var(--hue) 80% var(--mark-l));
-}
 
 
 /* ---------- 1. STATS ---------- */

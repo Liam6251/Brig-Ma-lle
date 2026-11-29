@@ -2,14 +2,19 @@
    BRIG MAËLLE · shared data: branches and grades
    -------------------------------------------------------------
    Everything is saved in the browser (localStorage), under one key.
-   Pages that use it: Mes branches (now), Notes et moyennes (later).
+   Pages that use it: Mes branches, Révision, Agenda (Notes et moyennes later).
 
    What is saved looks like this:
    {
      version: 1,
      branches: [ { id: "k3x9", name: "Français", hue: 350, counts: true } ],
-     grades:   [ { id: "p2m1", branchId: "k3x9", semester: 1, value: 5.5, weight: 1 } ]
+     grades:   [ { id: "p2m1", branchId: "k3x9", semester: 1, value: 5.5, weight: 1 } ],
+     tests:    [ { id: "t8q2", branchId: "k3x9", title: "Le passé composé",
+                   description: "", date: "2026-12-10", inRevision: true } ]
    }
+   - tests come from the Agenda. inRevision = true → it shows in Révision.
+   (Her written notes, drawings and photos are bigger: they live in
+    js/notes-db.js, in another browser storage called IndexedDB.)
    - hue    = the branch color (a number from the color wheel, 0–360)
    - counts = true if the branch counts in the general average
    - grades are out of 6, semester is 1 or 2, weight = how much a grade counts
@@ -21,7 +26,7 @@
   const BM = (window.BM = window.BM || {});
 
   function emptyData() {
-    return { version: 1, branches: [], grades: [] };
+    return { version: 1, branches: [], grades: [], tests: [] };
   }
 
   // Read the saved data. If nothing is saved (or it's broken), start empty.
@@ -32,7 +37,8 @@
       return {
         version: 1,
         branches: Array.isArray(saved.branches) ? saved.branches : [],
-        grades: Array.isArray(saved.grades) ? saved.grades : []
+        grades: Array.isArray(saved.grades) ? saved.grades : [],
+        tests: Array.isArray(saved.tests) ? saved.tests : []
       };
     } catch (e) {
       return emptyData();
@@ -100,5 +106,34 @@
     return n === null || n === undefined ? '—' : n.toFixed(2).replace('.', ',');
   }
 
-  BM.data = { load, save, makeId, branchStats, generalAverage, format };
+  // A date as text "2026-12-10" (local time, not UTC)
+  function dayKey(date) {
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${m}-${d}`;
+  }
+
+  // "2026-12-10" → a Date at midnight (local time), or null
+  function parseDay(text) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text || '');
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  }
+
+  // How far a day is: "aujourd’hui", "demain", "dans 5 jours", "passé"
+  function relativeDay(date) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((date - today) / 86400000);
+    if (days < 0) return { text: 'passé', state: 'past', days };
+    if (days === 0) return { text: 'aujourd’hui', state: 'soon', days };
+    if (days === 1) return { text: 'demain', state: 'soon', days };
+    return { text: `dans ${days} jours`, state: days <= 7 ? 'soon' : 'later', days };
+  }
+
+  // User text must never be read as HTML: "<" becomes "&lt;" etc.
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  BM.data = { load, save, makeId, branchStats, generalAverage, format, dayKey, parseDay, relativeDay, escapeHtml };
 })();
