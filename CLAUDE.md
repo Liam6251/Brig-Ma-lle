@@ -62,8 +62,14 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   .gview-head / .fiche-head / .rev-panel.
 - SIGNATURE: "Brig Maëlle" (home title + menu name) uses Corinthia (Google Fonts, `--font-sign`);
   on the home page it is "written" from left to right (clip-path animation `sign`).
-- 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
-  Lavande (266 / 316). Every color in style.css is built from --h1 / --h2, in dark AND light.
+- 7 PALETTES (Réglages → Couleurs, list in `BM.PALETTES` js/common.js + rules in style.css):
+  Framboise (--h1 348 / --h2 322), Océan (205 / 172), Lavande (266 / 316), Menthe (160 / 190),
+  Coucher de soleil `soleil` (22 / 336), Minuit (230 / 262), Noir et blanc `mono` (--sat 0, gray
+  accents darkened so white text stays readable, own light-theme rule).
+  Every color is built from --h1 / --h2, in dark AND light. COLOR STRENGTH: every
+  hsl(var(--h1|--h2) S% …) is written hsl(… calc(S% * var(--sat, 1)) …); hsl(var(--hue) S% …) uses
+  var(--hs, 1), and rules that set a palette-derived --hue also set `--hs: var(--sat, 1)` (branch
+  colors keep --hs 1 = always in color). Write NEW colors the same way, or "Noir et blanc" breaks.
   `--bad` = always red (bad grades), `--ok` = green. Never hard-code the accent: use the tokens.
 - Shell: floating glass side menu (desktop) with a highlight that slides to the hovered / active
   section (`.nav__indicator`, js/common.js), "Rechercher" button, "Réglages" link; thin floating

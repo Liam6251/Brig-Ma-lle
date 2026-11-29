@@ -196,7 +196,7 @@
   z-index: -1;
   width: min(100%, 1100px);
   height: 70%;
-  background: radial-gradient(closest-side, hsl(var(--h1) 90% 55% / 0.22), transparent);
+  background: radial-gradient(closest-side, hsl(var(--h1) calc(90% * var(--sat, 1)) 55% / 0.22), transparent);
   pointer-events: none;
   transform: translateX(-50%);
 }
@@ -210,17 +210,17 @@
 /* One triangle: .shard (position + floor shadow) → .shard__body (float,
    hover, press) → .shard__face (the link, tilts in 3D) */
 /* Each triangle: a shade of the palette (Réglages → Couleurs) */
-.shard:nth-child(1) { --hue: var(--h1); }
-.shard:nth-child(2) { --hue: calc(var(--h1) - 9); }
-.shard:nth-child(3) { --hue: calc(var(--h1) - 18); }
-.shard:nth-child(4) { --hue: calc(var(--h1) - 27); }
+.shard:nth-child(1) { --hue: var(--h1); --hs: var(--sat, 1); }
+.shard:nth-child(2) { --hue: calc(var(--h1) - 9); --hs: var(--sat, 1); }
+.shard:nth-child(3) { --hue: calc(var(--h1) - 18); --hs: var(--sat, 1); }
+.shard:nth-child(4) { --hue: calc(var(--h1) - 27); --hs: var(--sat, 1); }
 
 .shard {
-  --c1: hsl(var(--hue) 82% var(--shard-dark));
-  --c2: hsl(calc(var(--hue) + 8) 88% var(--shard-light));
+  --c1: hsl(var(--hue) calc(82% * var(--hs, 1)) var(--shard-dark));
+  --c2: hsl(calc(var(--hue) + 8) calc(88% * var(--hs, 1)) var(--shard-light));
   /* the thickness: same color, much darker */
-  --s1: hsl(var(--hue) 78% calc(var(--shard-dark) - 13%));
-  --s2: hsl(calc(var(--hue) - 6) 82% calc(var(--shard-dark) - 22%));
+  --s1: hsl(var(--hue) calc(78% * var(--hs, 1)) calc(var(--shard-dark) - 13%));
+  --s2: hsl(calc(var(--hue) - 6) calc(82% * var(--hs, 1)) calc(var(--shard-dark) - 22%));
   position: absolute;
   top: 0;
   left: calc(var(--i) * (var(--tw) / 2 + var(--gap)));
@@ -240,7 +240,7 @@
   width: 86%;
   height: calc(var(--th) * 0.16);
   border-radius: 50%;
-  background: radial-gradient(closest-side, hsl(var(--hue) 70% var(--shadow-l) / calc(var(--shadow-a) + 0.25)), transparent);
+  background: radial-gradient(closest-side, hsl(var(--hue) calc(70% * var(--hs, 1)) var(--shadow-l) / calc(var(--shadow-a) + 0.25)), transparent);
   transform: translateX(-50%);
   transition: opacity 0.6s ease, transform 0.6s var(--ease-apple);
 }
@@ -333,7 +333,7 @@
   justify-content: center;
   gap: calc(var(--u) * 2);
   text-align: center;
-  text-shadow: 0 2px 10px hsl(var(--hue) 80% 15% / 0.35);
+  text-shadow: 0 2px 10px hsl(var(--hue) calc(80% * var(--hs, 1)) 15% / 0.35);
   pointer-events: none;
   transform: translateZ(calc(var(--tw) * 0.05));
 }
@@ -356,8 +356,8 @@
   height: calc(var(--u) * 10.5);
   border-radius: 50%;
   background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 4px 10px -2px hsl(var(--hue) 80% 15% / 0.4);
-  color: hsl(var(--hue) 80% 38%);
+  box-shadow: 0 4px 10px -2px hsl(var(--hue) calc(80% * var(--hs, 1)) 15% / 0.4);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) 38%);
   font: 600 calc(var(--u) * 6)/1 var(--font-display);
   text-shadow: none;
 }
@@ -398,8 +398,8 @@
 /* "Ouvrir" chip: white, for sections that are ready */
 .chip--ready {
   background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 4px 10px -2px hsl(var(--hue) 80% 15% / 0.4);
-  color: hsl(var(--hue) 80% 36%);
+  box-shadow: 0 4px 10px -2px hsl(var(--hue) calc(80% * var(--hs, 1)) 15% / 0.4);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) 36%);
 }
 
 /* Hover (only with a mouse): the triangle rises, its floor shadow shrinks */
@@ -457,6 +457,7 @@
 
 .today__card {
   --hue: var(--h1);
+  --hs: var(--sat, 1);                 /* follows the palette (0 in "Noir et blanc") */
   position: relative;
   display: flex;
   align-items: center;
@@ -473,7 +474,7 @@
 }
 
 .today__card:hover {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.6);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.6);
   transform: translateY(-3px);
 }
 
@@ -484,8 +485,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: hsl(var(--hue) 85% 55% / 0.16);
-  color: hsl(var(--hue) 90% var(--accent-l));
+  background: hsl(var(--hue) calc(85% * var(--hs, 1)) 55% / 0.16);
+  color: hsl(var(--hue) calc(90% * var(--hs, 1)) var(--accent-l));
 }
 
 .today__icon .ic {
@@ -536,8 +537,8 @@
   margin-left: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: hsl(var(--hue) 80% 50% / 0.18);
-  color: hsl(var(--hue) 85% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
+  color: hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l));
   font-size: 12.5px;
   font-weight: 650;
 }
@@ -676,11 +677,11 @@
   top: calc(var(--cy, 50%) - var(--ry, 100px));
   width: calc(var(--rx, 300px) * 2);
   height: calc(var(--ry, 100px) * 2);
-  border: 1.5px solid hsl(var(--h1) 100% 78% / 0.22);
+  border: 1.5px solid hsl(var(--h1) calc(100% * var(--sat, 1)) 78% / 0.22);
   border-radius: 50%;
   box-shadow:
-    0 0 24px hsl(var(--h1) 100% 65% / 0.14),
-    inset 0 0 24px hsl(var(--h1) 100% 65% / 0.1);
+    0 0 24px hsl(var(--h1) calc(100% * var(--sat, 1)) 65% / 0.14),
+    inset 0 0 24px hsl(var(--h1) calc(100% * var(--sat, 1)) 65% / 0.1);
   pointer-events: none;
   animation: fade-in 1.4s ease 0.3s backwards;
 }
@@ -690,7 +691,7 @@
   top: calc(var(--cy, 50%) - var(--ry, 100px) * 1.1);
   width: calc(var(--rx, 300px) * 2.2);
   height: calc(var(--ry, 100px) * 2.2);
-  border-color: hsl(var(--h2) 100% 78% / 0.08);
+  border-color: hsl(var(--h2) calc(100% * var(--sat, 1)) 78% / 0.08);
   border-style: dashed;
   box-shadow: none;
 }
@@ -703,7 +704,7 @@
   width: calc(var(--orb) * 1.4);
   height: calc(var(--orb) * 1.4);
   border-radius: 50%;
-  background: radial-gradient(closest-side, hsl(var(--h1) 100% 62% / 0.35), hsl(var(--h2) 90% 50% / 0.12) 60%, transparent);
+  background: radial-gradient(closest-side, hsl(var(--h1) calc(100% * var(--sat, 1)) 62% / 0.35), hsl(var(--h2) calc(90% * var(--sat, 1)) 50% / 0.12) 60%, transparent);
   pointer-events: none;
   transform: translate(-50%, -50%);
   animation: core-pulse 5s ease-in-out infinite;
@@ -712,7 +713,7 @@
 .stage.is-around .orbit__core {
   width: calc(var(--rx, 300px) * 1.3);
   height: calc(var(--ry, 100px) * 1.6);
-  background: radial-gradient(closest-side, hsl(var(--h1) 100% 62% / 0.2), transparent);
+  background: radial-gradient(closest-side, hsl(var(--h1) calc(100% * var(--sat, 1)) 62% / 0.2), transparent);
 }
 
 @keyframes core-pulse {
@@ -729,7 +730,7 @@
   margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 10px 2px hsl(var(--h1) 100% 70% / 0.8);
+  box-shadow: 0 0 10px 2px hsl(var(--h1) calc(100% * var(--sat, 1)) 70% / 0.8);
   pointer-events: none;
   will-change: transform;
 }
@@ -750,10 +751,10 @@
   will-change: transform;
 }
 
-.orbit__item:nth-child(1) { --hue: var(--h1); }
-.orbit__item:nth-child(2) { --hue: calc(var(--h1) - 14); }
-.orbit__item:nth-child(3) { --hue: calc(var(--h1) - 28); }
-.orbit__item:nth-child(4) { --hue: var(--h2); }
+.orbit__item:nth-child(1) { --hue: var(--h1); --hs: var(--sat, 1); }
+.orbit__item:nth-child(2) { --hue: calc(var(--h1) - 14); --hs: var(--sat, 1); }
+.orbit__item:nth-child(3) { --hue: calc(var(--h1) - 28); --hs: var(--sat, 1); }
+.orbit__item:nth-child(4) { --hue: var(--h2); --hs: var(--sat, 1); }
 
 .orb {
   display: flex;
@@ -780,12 +781,12 @@
   height: var(--orb);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 26%, hsl(var(--hue) 100% 92% / 0.95) 0, hsl(var(--hue) 100% 80% / 0.5) 12%, transparent 30%),
-    radial-gradient(circle at 40% 35%, hsl(var(--hue) 90% 62%) 0%, hsl(var(--hue) 82% 44%) 45%, hsl(calc(var(--hue) - 10) 80% 22%) 85%, hsl(calc(var(--hue) - 10) 80% 14%) 100%);
+    radial-gradient(circle at 32% 26%, hsl(var(--hue) calc(100% * var(--hs, 1)) 92% / 0.95) 0, hsl(var(--hue) calc(100% * var(--hs, 1)) 80% / 0.5) 12%, transparent 30%),
+    radial-gradient(circle at 40% 35%, hsl(var(--hue) calc(90% * var(--hs, 1)) 62%) 0%, hsl(var(--hue) calc(82% * var(--hs, 1)) 44%) 45%, hsl(calc(var(--hue) - 10) calc(80% * var(--hs, 1)) 22%) 85%, hsl(calc(var(--hue) - 10) calc(80% * var(--hs, 1)) 14%) 100%);
   box-shadow:
-    inset -10px -14px 28px hsl(calc(var(--hue) - 10) 80% 8% / 0.55),
-    inset 4px 6px 14px hsl(var(--hue) 100% 90% / 0.25),
-    0 0 calc(var(--orb) * 0.35) hsl(var(--hue) 100% 60% / 0.45),
+    inset -10px -14px 28px hsl(calc(var(--hue) - 10) calc(80% * var(--hs, 1)) 8% / 0.55),
+    inset 4px 6px 14px hsl(var(--hue) calc(100% * var(--hs, 1)) 90% / 0.25),
+    0 0 calc(var(--orb) * 0.35) hsl(var(--hue) calc(100% * var(--hs, 1)) 60% / 0.45),
     0 calc(var(--orb) * 0.18) calc(var(--orb) * 0.3) -8px rgb(0 0 0 / 0.45);
   color: #fff;
   transition: transform 0.5s var(--ease-apple), box-shadow 0.5s ease;
@@ -810,7 +811,7 @@
   right: -14%;
   top: 44%;
   height: 16%;
-  border: 1.5px solid hsl(var(--hue) 100% 85% / 0.45);
+  border: 1.5px solid hsl(var(--hue) calc(100% * var(--hs, 1)) 85% / 0.45);
   border-radius: 50%;
   transform: rotate(-14deg);
   pointer-events: none;
@@ -836,7 +837,7 @@
   height: 26%;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.92);
-  color: hsl(var(--hue) 80% 34%);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) 34%);
   font: 700 calc(var(--orb) * 0.13)/1 var(--font-display);
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
 }
@@ -851,10 +852,10 @@
 /* Live info under the title ("Moyenne 4,59", "Test dans 3 jours"...) */
 .orb__info {
   padding: 3px 10px;
-  border: 1px solid hsl(var(--hue) 90% 70% / 0.3);
+  border: 1px solid hsl(var(--hue) calc(90% * var(--hs, 1)) 70% / 0.3);
   border-radius: 999px;
   background: color-mix(in srgb, var(--panel-solid) 80%, transparent);
-  color: hsl(var(--hue) 90% var(--accent-l));
+  color: hsl(var(--hue) calc(90% * var(--hs, 1)) var(--accent-l));
   font-size: 12.5px;
   font-weight: 650;
   white-space: nowrap;
@@ -866,10 +867,10 @@
 .orb:focus-visible .orb__sphere {
   transform: scale(1.14);
   box-shadow:
-    inset -10px -14px 28px hsl(calc(var(--hue) - 10) 80% 8% / 0.5),
-    inset 4px 6px 14px hsl(var(--hue) 100% 90% / 0.3),
-    0 0 calc(var(--orb) * 0.6) hsl(var(--hue) 100% 62% / 0.75),
-    0 0 0 3px hsl(var(--hue) 100% 85% / 0.7);
+    inset -10px -14px 28px hsl(calc(var(--hue) - 10) calc(80% * var(--hs, 1)) 8% / 0.5),
+    inset 4px 6px 14px hsl(var(--hue) calc(100% * var(--hs, 1)) 90% / 0.3),
+    0 0 calc(var(--orb) * 0.6) hsl(var(--hue) calc(100% * var(--hs, 1)) 62% / 0.75),
+    0 0 0 3px hsl(var(--hue) calc(100% * var(--hs, 1)) 85% / 0.7);
 }
 
 .orbit__item.is-hot .orb__title,
@@ -882,14 +883,14 @@
 /* Light theme: softer glow, the far side gets lighter (not darker) */
 :root[data-theme="light"] .orb__sphere {
   box-shadow:
-    inset -10px -14px 28px hsl(calc(var(--hue) - 10) 80% 12% / 0.45),
-    inset 4px 6px 14px hsl(var(--hue) 100% 92% / 0.35),
-    0 0 calc(var(--orb) * 0.3) hsl(var(--hue) 100% 60% / 0.3),
-    0 calc(var(--orb) * 0.18) calc(var(--orb) * 0.3) -8px hsl(var(--hue) 60% 30% / 0.35);
+    inset -10px -14px 28px hsl(calc(var(--hue) - 10) calc(80% * var(--hs, 1)) 12% / 0.45),
+    inset 4px 6px 14px hsl(var(--hue) calc(100% * var(--hs, 1)) 92% / 0.35),
+    0 0 calc(var(--orb) * 0.3) hsl(var(--hue) calc(100% * var(--hs, 1)) 60% / 0.3),
+    0 calc(var(--orb) * 0.18) calc(var(--orb) * 0.3) -8px hsl(var(--hue) calc(60% * var(--hs, 1)) 30% / 0.35);
 }
 
 :root[data-theme="light"] .orbit__ring {
-  border-color: hsl(var(--h1) 70% 50% / 0.25);
+  border-color: hsl(var(--h1) calc(70% * var(--sat, 1)) 50% / 0.25);
 }
 
 /* Phones: smaller spheres, shorter info */

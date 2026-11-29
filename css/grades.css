@@ -113,7 +113,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 6px 22px 22px 22px;   /* the top-left corner meets the tab */
   background:
-    radial-gradient(80% 90% at 0% 0%, hsl(var(--hue) 80% 50% / 0.22), transparent 70%),
+    radial-gradient(80% 90% at 0% 0%, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.22), transparent 70%),
     var(--panel);
   color: var(--text);
   text-align: left;
@@ -122,7 +122,7 @@
 }
 
 .gcard:hover {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.7);
   transform: translateY(-2px);
 }
 
@@ -134,7 +134,7 @@
   width: min(150px, 45%);
   height: 14px;
   border-radius: 16px 16px 0 0;
-  background: hsl(var(--hue) 75% var(--mark-l));
+  background: hsl(var(--hue) calc(75% * var(--hs, 1)) var(--mark-l));
 }
 
 .gcard.is-off {
@@ -246,7 +246,7 @@
 
 .gring__bar {
   fill: none;
-  stroke: hsl(var(--hue) 80% var(--mark-l));
+  stroke: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   stroke-width: 6;
   stroke-linecap: round;
   stroke-dasharray: 100;
@@ -347,8 +347,8 @@
 }
 
 .gstat[aria-checked="true"] {
-  border-color: hsl(var(--hue) 80% var(--mark-l));
-  box-shadow: 0 0 0 3px hsl(var(--hue) 80% var(--mark-l) / 0.18);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  box-shadow: 0 0 0 3px hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.18);
 }
 
 .gstat__label {
@@ -441,18 +441,18 @@
 }
 
 .gchart__fill-top {
-  stop-color: hsl(var(--hue) 80% 55%);
+  stop-color: hsl(var(--hue) calc(80% * var(--hs, 1)) 55%);
   stop-opacity: 0.28;
 }
 
 .gchart__fill-bottom {
-  stop-color: hsl(var(--hue) 80% 55%);
+  stop-color: hsl(var(--hue) calc(80% * var(--hs, 1)) 55%);
   stop-opacity: 0;
 }
 
 .gchart__line {
   fill: none;
-  stroke: hsl(var(--hue) 80% var(--mark-l));
+  stroke: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -469,7 +469,7 @@
 }
 
 .gchart__end {
-  fill: hsl(var(--hue) 80% var(--mark-l));
+  fill: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   stroke: var(--bg);
   stroke-width: 3;
 }
@@ -493,7 +493,7 @@
   width: 18px;
   height: 3px;
   border-radius: 2px;
-  background: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .chart-legend__dot {
@@ -572,7 +572,7 @@
   width: 100%;
   min-width: 0;
   height: 32px;
-  accent-color: hsl(var(--hue) 80% var(--mark-l));
+  accent-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   cursor: pointer;
 }
 
@@ -686,10 +686,10 @@
   align-items: center;
   gap: 6px;
   padding: 24px 20px;
-  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
+  border: 1px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.45);
   border-radius: 22px;
   background:
-    radial-gradient(70% 90% at 50% 0%, hsl(var(--hue) 80% 50% / 0.18), transparent 70%),
+    radial-gradient(70% 90% at 50% 0%, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18), transparent 70%),
     var(--panel);
   text-align: center;
 }
@@ -792,7 +792,7 @@
   width: 48px;
   height: 42px;
   border-radius: 16px;
-  background: hsl(var(--hue) 80% 50% / 0.14);
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.14);
   font: 600 1.2rem/1 var(--font-display);
 }
 
@@ -951,7 +951,7 @@
 /* The big one: general average, on a red → magenta card */
 .stat--main {
   border-color: transparent;
-  background: linear-gradient(135deg, hsl(var(--h1) 80% 42%), hsl(var(--h2) 75% 40%));
+  background: linear-gradient(135deg, hsl(var(--h1) calc(80% * var(--sat, 1)) 42%), hsl(var(--h2) calc(75% * var(--sat, 1)) 40%));
   color: #fff;
 }
 
@@ -989,7 +989,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   cursor: pointer;
   transition: box-shadow 0.2s ease;
 }
@@ -1002,7 +1002,7 @@
 }
 
 .swatch:has(input:checked) {
-  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px hsl(var(--hue) 80% var(--mark-l));
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .swatch:has(input:focus-visible) {
@@ -1063,7 +1063,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .chart__value {
@@ -1391,8 +1391,8 @@
 .sheet__cell:hover,
 .sheet__cell:focus-visible {
   outline: none;
-  background: hsl(var(--hue) 80% 55% / 0.12);
-  box-shadow: inset 0 0 0 2px hsl(var(--hue) 85% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 55% / 0.12);
+  box-shadow: inset 0 0 0 2px hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l));
 }
 
 .sheet__value {
@@ -1418,13 +1418,13 @@
 }
 
 .sheet__weight.w-2 {
-  background: hsl(var(--hue) 80% 55% / 0.2);
-  color: hsl(var(--hue) 85% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 55% / 0.2);
+  color: hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l));
 }
 
 /* The whole row lights up a little under the mouse */
 .sheet__tr:hover > * {
-  background-image: linear-gradient(hsl(var(--hue) 80% 55% / 0.06), hsl(var(--hue) 80% 55% / 0.06));
+  background-image: linear-gradient(hsl(var(--hue) calc(80% * var(--hs, 1)) 55% / 0.06), hsl(var(--hue) calc(80% * var(--hs, 1)) 55% / 0.06));
 }
 
 /* LAST COLUMN: the average (sticky on the right) */

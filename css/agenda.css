@@ -157,7 +157,7 @@
   padding: 4px 7px;
   border: 0;
   border-radius: 9px;
-  background: hsl(var(--hue) 80% 50% / 0.18);
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
   color: var(--text);
   font-size: 12.5px;
   font-weight: 650;
@@ -166,7 +166,7 @@
 }
 
 .chip-test:hover {
-  background: hsl(var(--hue) 80% 50% / 0.3);
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.3);
 }
 
 .chip-test .mark {
@@ -203,7 +203,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 
@@ -339,7 +339,7 @@
 }
 
 .test-card:hover {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.7);
   transform: translateY(-1px);
 }
 
@@ -353,8 +353,8 @@
   width: 50px;
   height: 50px;
   border-radius: 12px;
-  background: hsl(var(--hue) 80% 50% / 0.16);
-  color: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.16);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   font-size: 12px;
   font-weight: 650;
   line-height: 1.1;

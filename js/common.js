@@ -40,7 +40,7 @@
   var SETTINGS_KEY = 'bm-settings';
   var DEFAULTS = {
     theme: 'dark',          // 'dark' | 'light' | 'auto'
-    palette: 'framboise',   // 'framboise' | 'ocean' | 'lavande'
+    palette: 'framboise',   // see BM.PALETTES below (framboise, ocean, lavande, menthe, soleil, minuit, mono)
     text: 'normal',         // 'small' | 'normal' | 'large'
     motion: 'full',         // 'full' | 'reduced'
     bg: true,               // animated background
@@ -85,6 +85,18 @@
     root.setAttribute('data-home', settings.home === 'triangles' ? 'triangles' : 'orbit');
     syncThemeButton();
   }
+
+  /* The color palettes (Réglages → Couleurs). The colors themselves are in
+     css/style.css (:root[data-palette="..."]). Add a new one in both places. */
+  BM.PALETTES = [
+    { key: 'framboise', name: 'Framboise', sub: 'Rouge et magenta' },
+    { key: 'ocean', name: 'Océan', sub: 'Bleu et turquoise' },
+    { key: 'lavande', name: 'Lavande', sub: 'Violet et rose' },
+    { key: 'menthe', name: 'Menthe', sub: 'Vert et cyan' },
+    { key: 'soleil', name: 'Coucher de soleil', sub: 'Orange et rose' },
+    { key: 'minuit', name: 'Minuit', sub: 'Bleu nuit et violet' },
+    { key: 'mono', name: 'Noir et blanc', sub: 'Sans couleur, très sobre' }
+  ];
 
   BM.settings = {
     get: function (key) { return settings[key]; },
@@ -267,10 +279,14 @@
       { group: 'Actions', title: 'Ajouter un test', sub: 'Agenda', icon: 'plus', href: 'agenda.html#nouveau-' },
       { group: 'Actions', title: 'Ajouter une branche', sub: 'Notes et moyennes', icon: 'plus', href: 'notes.html#nouvelle-branche' },
       { group: 'Actions', title: 'Changer de thème (clair / sombre)', sub: 'Touche T', icon: 'sparkle', run: toggleTheme },
-      { group: 'Actions', title: 'Couleurs : Framboise', sub: 'Rouge et magenta', icon: 'sparkle', run: function () { BM.settings.set('palette', 'framboise'); } },
-      { group: 'Actions', title: 'Couleurs : Océan', sub: 'Bleu et turquoise', icon: 'sparkle', run: function () { BM.settings.set('palette', 'ocean'); } },
-      { group: 'Actions', title: 'Couleurs : Lavande', sub: 'Violet et rose', icon: 'sparkle', run: function () { BM.settings.set('palette', 'lavande'); } }
-    ];
+      { group: 'Actions', title: 'Accueil : Orbite / Triangles', sub: 'Changer la page d’accueil', icon: 'sparkle', run: function () {
+        BM.settings.set('home', BM.settings.get('home') === 'triangles' ? 'orbit' : 'triangles');
+        if (document.querySelector('[data-orbit]')) location.reload();
+      } }
+    ].concat(BM.PALETTES.map(function (p) {
+      // One action per palette: "Couleurs : Menthe"
+      return { group: 'Actions', title: 'Couleurs : ' + p.name, sub: p.sub, icon: 'sparkle', run: function () { BM.settings.set('palette', p.key); } };
+    }));
     // Her branches and tests (read straight from the saved data)
     var data = {};
     try { data = JSON.parse(store.get('bm-data')) || {}; } catch (e) { data = {}; }

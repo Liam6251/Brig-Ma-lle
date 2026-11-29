@@ -181,7 +181,8 @@
    little preview shows its real colors. */
 .pals {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* As many columns as fit (7 palettes: 4 + 3 on a computer) */
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
 }
 
@@ -205,8 +206,8 @@
 }
 
 .pal[aria-checked="true"] {
-  border-color: hsl(var(--h1) 90% 62%);
-  box-shadow: 0 0 0 4px hsl(var(--h1) 90% 62% / 0.25), 0 18px 36px -18px hsl(var(--h1) 90% 50% / 0.6);
+  border-color: hsl(var(--h1) calc(90% * var(--sat, 1)) 62%);
+  box-shadow: 0 0 0 4px hsl(var(--h1) calc(90% * var(--sat, 1)) 62% / 0.25), 0 18px 36px -18px hsl(var(--h1) calc(90% * var(--sat, 1)) 50% / 0.6);
 }
 
 /* A tiny fake screen in the palette colors */
@@ -219,11 +220,11 @@
   padding: 14px;
   overflow: hidden;
   border-radius: 12px;
-  background: hsl(var(--h1) 40% 8%);
+  background: hsl(var(--h1) calc(40% * var(--sat, 1)) 8%);
 }
 
 :root[data-theme="light"] .pal__preview {
-  background: hsl(var(--h1) 70% 96%);
+  background: hsl(var(--h1) calc(70% * var(--sat, 1)) 96%);
 }
 
 .pal__blob {
@@ -233,7 +234,7 @@
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: radial-gradient(circle, hsl(var(--h1) 100% 62% / 0.7), hsl(var(--h2) 90% 58% / 0.25) 55%, transparent 72%);
+  background: radial-gradient(circle, hsl(var(--h1) calc(100% * var(--sat, 1)) 62% / 0.7), hsl(var(--h2) calc(90% * var(--sat, 1)) 58% / 0.25) 55%, transparent 72%);
   filter: blur(6px);
 }
 
@@ -242,7 +243,7 @@
   width: 62%;
   height: 14px;
   border-radius: 999px;
-  background: linear-gradient(90deg, hsl(var(--h1) 100% 64%), hsl(var(--h2) 80% 60%));
+  background: linear-gradient(90deg, hsl(var(--h1) calc(100% * var(--sat, 1)) 64%), hsl(var(--h2) calc(80% * var(--sat, 1)) 60%));
 }
 
 .pal__line {
@@ -250,7 +251,7 @@
   width: 80%;
   height: 7px;
   border-radius: 999px;
-  background: hsl(var(--h1) 40% 60% / 0.35);
+  background: hsl(var(--h1) calc(40% * var(--sat, 1)) 60% / 0.35);
 }
 
 .pal__line--short {
@@ -268,11 +269,11 @@
   width: 18px;
   height: 18px;
   border-radius: 6px;
-  background: hsl(var(--h1) 100% 64%);
+  background: hsl(var(--h1) calc(100% * var(--sat, 1)) 64%);
 }
 
 .pal__dots i:nth-child(2) { background: hsl(calc((var(--h1) + var(--h2)) / 2) 90% 62%); }
-.pal__dots i:nth-child(3) { background: hsl(var(--h2) 80% 60%); }
+.pal__dots i:nth-child(3) { background: hsl(var(--h2) calc(80% * var(--sat, 1)) 60%); }
 
 .pal__name {
   display: flex;
@@ -296,7 +297,7 @@
   height: 28px;
   border-radius: 50%;
   background: #fff;
-  color: hsl(var(--h1) 80% 45%);
+  color: hsl(var(--h1) calc(80% * var(--sat, 1)) 45%);
   opacity: 0;
   transform: scale(0.5);
   transition: opacity 0.25s ease, transform 0.35s var(--ease-spring);

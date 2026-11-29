@@ -101,7 +101,7 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   background:
-    radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) 80% 50% / 0.12), transparent 65%),
+    radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.12), transparent 65%),
     var(--panel);
   text-align: left;
   cursor: pointer;
@@ -109,22 +109,22 @@
 }
 
 .rev-branch:hover {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.6);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.6);
   transform: translateY(-2px);
 }
 
 /* Branches with tests: a little more color */
 .rev-branch.has-items {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.35);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.35);
   background:
-    radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) 80% 50% / 0.22), transparent 65%),
+    radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.22), transparent 65%),
     var(--panel);
 }
 
 /* The open branch */
 .rev-branch.is-active {
-  border-color: hsl(var(--hue) 80% var(--mark-l));
-  box-shadow: 0 0 0 3px hsl(var(--hue) 80% var(--mark-l) / 0.2), 0 10px 24px hsl(var(--hue) 80% 30% / 0.25);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  box-shadow: 0 0 0 3px hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.2), 0 10px 24px hsl(var(--hue) calc(80% * var(--hs, 1)) 30% / 0.25);
 }
 
 /* Colored square with the first letter */
@@ -135,8 +135,8 @@
   width: 50px;
   height: 50px;
   border-radius: 16px;
-  background: linear-gradient(135deg, hsl(var(--hue) 85% 60%), hsl(calc(var(--hue) + 18) 80% 42%));
-  box-shadow: 0 6px 14px hsl(var(--hue) 80% 35% / 0.3);
+  background: linear-gradient(135deg, hsl(var(--hue) calc(85% * var(--hs, 1)) 60%), hsl(calc(var(--hue) + 18) calc(80% * var(--hs, 1)) 42%));
+  box-shadow: 0 6px 14px hsl(var(--hue) calc(80% * var(--hs, 1)) 35% / 0.3);
   color: #fff;
   font: 650 1.05rem/1 var(--font-display);
 }
@@ -160,7 +160,7 @@
 
 .rev-branch__info {
   overflow: hidden;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
@@ -176,13 +176,13 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 999px;
-  background: hsl(var(--hue) 80% 50% / 0.2);
-  color: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.2);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   font: 600 14px/1 var(--font-display);
 }
 
 .rev-branch.is-active .rev-branch__badge {
-  background: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   color: #fff;
 }
 
@@ -193,10 +193,10 @@
   flex-direction: column;
   gap: 16px;
   padding: clamp(16px, 2.5vw, 24px);
-  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
+  border: 1px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.45);
   border-radius: 22px;
   background:
-    linear-gradient(160deg, hsl(var(--hue) 80% 50% / 0.12), transparent 60%),
+    linear-gradient(160deg, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.12), transparent 60%),
     var(--panel);
   animation: panel-open 0.7s var(--ease-apple);
 }
@@ -223,7 +223,7 @@
 }
 
 .empty--panel {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.35);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.35);
 }
 
 
@@ -251,7 +251,7 @@
 }
 
 .fiche-card:hover {
-  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.7);
   transform: translateY(-2px);
 }
 
@@ -269,8 +269,8 @@
   width: 42px;
   height: 42px;
   border-radius: 16px;
-  background: hsl(var(--hue) 80% 50% / 0.16);
-  color: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.16);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .fiche-card__icon .ic {
@@ -377,8 +377,8 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: hsl(var(--hue) 80% 50% / 0.16);
-  color: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.16);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .locked__icon .ic {
@@ -404,10 +404,10 @@
   flex-direction: column;
   gap: 10px;
   padding: clamp(18px, 3vw, 28px);
-  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
+  border: 1px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.45);
   border-radius: 22px;
   background:
-    linear-gradient(150deg, hsl(var(--hue) 80% 50% / 0.16), transparent 65%),
+    linear-gradient(150deg, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.16), transparent 65%),
     var(--panel);
 }
 
@@ -416,7 +416,7 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   font-size: 14px;
   font-weight: 650;
 }
@@ -509,7 +509,7 @@
 .toc__title .ic {
   width: 18px;
   height: 18px;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .toc__list {
@@ -545,8 +545,8 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: hsl(var(--hue) 80% 50% / 0.18);
-  color: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   font-family: var(--font-display);
   font-weight: 600;
 }
@@ -615,7 +615,7 @@
 }
 
 .b-list li::marker {
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .b-list--solo {
@@ -648,9 +648,9 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1.5px solid hsl(var(--hue) 80% var(--mark-l) / 0.6);
+  border: 1.5px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.6);
   border-radius: 50%;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   font: 600 14px/1 var(--font-display);
 }
 
@@ -1383,12 +1383,12 @@ body.board-open .main {
   min-height: 190px;
   padding: 18px;
   overflow: hidden;
-  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.35);
+  border: 1px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.35);
   border-radius: 26px;
   background:
-    radial-gradient(120% 90% at 100% 0%, hsl(var(--hue) 85% 55% / 0.35), transparent 60%),
+    radial-gradient(120% 90% at 100% 0%, hsl(var(--hue) calc(85% * var(--hs, 1)) 55% / 0.35), transparent 60%),
     linear-gradient(180deg, var(--panel-hi), var(--panel));
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 18px 40px -22px hsl(var(--hue) 80% 30% / 0.6);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 18px 40px -22px hsl(var(--hue) calc(80% * var(--hs, 1)) 30% / 0.6);
   color: var(--text);
   text-align: left;
   cursor: pointer;
@@ -1416,8 +1416,8 @@ body.board-open .main {
   width: 58px;
   height: 58px;
   border-radius: 18px;
-  background: hsl(var(--hue) 85% 55% / 0.22);
-  color: hsl(var(--hue) 90% var(--accent-l));
+  background: hsl(var(--hue) calc(85% * var(--hs, 1)) 55% / 0.22);
+  color: hsl(var(--hue) calc(90% * var(--hs, 1)) var(--accent-l));
   font-size: 12px;
   font-weight: 650;
   line-height: 1.1;
@@ -1445,7 +1445,7 @@ body.board-open .main {
 
 .up-card__branch {
   margin-top: 14px;
-  color: hsl(var(--hue) 85% var(--mark-l));
+  color: hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l));
   font-size: 13px;
   font-weight: 650;
 }
@@ -1490,7 +1490,7 @@ body.board-open .main {
   width: 46px;
   height: 46px;
   border-radius: 15px;
-  box-shadow: 0 8px 18px -6px hsl(var(--hue) 80% 40% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.35);
+  box-shadow: 0 8px 18px -6px hsl(var(--hue) calc(80% * var(--hs, 1)) 40% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.35);
   font-size: 1.15rem;
 }
 
@@ -1502,7 +1502,7 @@ body.board-open .main {
 /* ---------- The area that opens on top ---------- */
 .rev-panel {
   border-radius: 30px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 30px 60px -30px hsl(var(--hue) 80% 25% / 0.7);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 30px 60px -30px hsl(var(--hue) calc(80% * var(--hs, 1)) 25% / 0.7);
 }
 
 .rev-panel__title {
@@ -1519,9 +1519,9 @@ body.board-open .main {
 
 .fiche-card__icon {
   border-radius: 16px;
-  background: linear-gradient(135deg, hsl(var(--hue) 85% 60%), hsl(calc(var(--hue) + 18) 80% 42%));
+  background: linear-gradient(135deg, hsl(var(--hue) calc(85% * var(--hs, 1)) 60%), hsl(calc(var(--hue) + 18) calc(80% * var(--hs, 1)) 42%));
   color: #fff;
-  box-shadow: 0 8px 18px -8px hsl(var(--hue) 80% 40% / 0.7);
+  box-shadow: 0 8px 18px -8px hsl(var(--hue) calc(80% * var(--hs, 1)) 40% / 0.7);
 }
 
 .fiche-card__title {
@@ -1536,10 +1536,10 @@ body.board-open .main {
   padding: clamp(22px, 4vw, 34px);
   border-radius: 30px;
   background:
-    radial-gradient(90% 120% at 100% 0%, hsl(var(--hue) 85% 55% / 0.45), transparent 60%),
-    radial-gradient(70% 90% at 0% 100%, hsl(calc(var(--hue) + 30) 85% 55% / 0.18), transparent 60%),
+    radial-gradient(90% 120% at 100% 0%, hsl(var(--hue) calc(85% * var(--hs, 1)) 55% / 0.45), transparent 60%),
+    radial-gradient(70% 90% at 0% 100%, hsl(calc(var(--hue) + 30) calc(85% * var(--hs, 1)) 55% / 0.18), transparent 60%),
     linear-gradient(180deg, var(--panel-hi), var(--panel));
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 30px 60px -32px hsl(var(--hue) 80% 25% / 0.7);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 30px 60px -32px hsl(var(--hue) calc(80% * var(--hs, 1)) 25% / 0.7);
 }
 
 /* A big soft letter in the background (the branch's first letter feel) */
@@ -1551,8 +1551,8 @@ body.board-open .main {
   width: 220px;
   height: 220px;
   border-radius: 50%;
-  border: 1px solid hsl(var(--hue) 90% 75% / 0.25);
-  box-shadow: 0 0 0 30px hsl(var(--hue) 90% 75% / 0.05), 0 0 0 60px hsl(var(--hue) 90% 75% / 0.03);
+  border: 1px solid hsl(var(--hue) calc(90% * var(--hs, 1)) 75% / 0.25);
+  box-shadow: 0 0 0 30px hsl(var(--hue) calc(90% * var(--hs, 1)) 75% / 0.05), 0 0 0 60px hsl(var(--hue) calc(90% * var(--hs, 1)) 75% / 0.03);
   pointer-events: none;
 }
 

@@ -28,8 +28,8 @@
   border: 1px solid var(--line-strong);
   border-radius: 26px;
   background:
-    radial-gradient(70% 80% at 0% 0%, hsl(var(--hue) 85% 52% / 0.42), transparent 70%),
-    radial-gradient(60% 70% at 100% 100%, hsl(var(--h2) 80% 55% / 0.16), transparent 70%),
+    radial-gradient(70% 80% at 0% 0%, hsl(var(--hue) calc(85% * var(--hs, 1)) 52% / 0.42), transparent 70%),
+    radial-gradient(60% 70% at 100% 100%, hsl(var(--h2) calc(80% * var(--sat, 1)) 55% / 0.16), transparent 70%),
     var(--panel);
   transition: --hue 0.6s ease;
 }
@@ -179,7 +179,7 @@
 }
 
 .chip-b:hover:not(:disabled) {
-  border-color: hsl(var(--hue) 80% var(--mark-l));
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .chip-b[aria-checked="true"] {
@@ -196,7 +196,7 @@
 .chip-b--test .ic {
   width: 16px;
   height: 16px;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .chip-b--test[aria-checked="true"] .ic {
@@ -330,7 +330,7 @@
   gap: 12px;
   width: 100%;
   padding: 12px 14px;
-  border: 1.5px dashed hsl(var(--hue) 80% var(--mark-l) / 0.55);
+  border: 1.5px dashed hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.55);
   border-radius: 16px;
   background: none;
   text-align: left;
@@ -340,14 +340,14 @@
 }
 
 .next-test:hover {
-  background: hsl(var(--hue) 80% 50% / 0.1);
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.1);
 }
 
 .next-test > .ic {
   flex: none;
   width: 20px;
   height: 20px;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .next-test__text {
@@ -375,8 +375,8 @@
   flex: none;
   padding: 5px 12px;
   border-radius: 999px;
-  background: hsl(var(--hue) 80% 50% / 0.18);
-  color: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
   font-size: 13px;
 }
 
@@ -450,7 +450,7 @@
   height: 100%;
   min-width: 12px;
   border-radius: 999px;
-  background: hsl(var(--hue) 80% var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .wbar__value {

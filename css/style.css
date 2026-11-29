@@ -22,30 +22,31 @@
 :root {
   --h1: 348;                           /* Framboise: raspberry red */
   --h2: 322;                           /* ... towards magenta */
+  --sat: 1;                            /* color strength: 1 = full color, 0 = black and white */
 
   /* Surfaces */
-  --bg: hsl(var(--h1) 40% 5%);         /* page: very dark, slightly tinted */
-  --panel: hsl(var(--h1) 30% 12% / 0.55);   /* glass panels */
-  --panel-hi: hsl(var(--h1) 40% 18% / 0.55);/* top of a panel (soft light) */
-  --panel-solid: hsl(var(--h1) 28% 11%);    /* opaque panels (windows, toast) */
-  --line: hsl(var(--h1) 100% 85% / 0.1);    /* thin borders */
-  --line-strong: hsl(var(--h1) 100% 85% / 0.2);
+  --bg: hsl(var(--h1) calc(40% * var(--sat, 1)) 5%);         /* page: very dark, slightly tinted */
+  --panel: hsl(var(--h1) calc(30% * var(--sat, 1)) 12% / 0.55);   /* glass panels */
+  --panel-hi: hsl(var(--h1) calc(40% * var(--sat, 1)) 18% / 0.55);/* top of a panel (soft light) */
+  --panel-solid: hsl(var(--h1) calc(28% * var(--sat, 1)) 11%);    /* opaque panels (windows, toast) */
+  --line: hsl(var(--h1) calc(100% * var(--sat, 1)) 85% / 0.1);    /* thin borders */
+  --line-strong: hsl(var(--h1) calc(100% * var(--sat, 1)) 85% / 0.2);
 
   /* Text */
-  --text: hsl(var(--h1) 100% 97%);
-  --muted: hsl(var(--h1) 16% 72%);
-  --faint: hsl(var(--h1) 10% 50%);
+  --text: hsl(var(--h1) calc(100% * var(--sat, 1)) 97%);
+  --muted: hsl(var(--h1) calc(16% * var(--sat, 1)) 72%);
+  --faint: hsl(var(--h1) calc(10% * var(--sat, 1)) 50%);
   --on-shard: #ffffff;                 /* text on the colorful triangles */
 
   /* Accents */
-  --hot: hsl(var(--h1) 100% 66%);
-  --magenta: hsl(var(--h2) 80% 62%);
-  --glow: hsl(var(--h1) 100% 66% / 0.28);
+  --hot: hsl(var(--h1) calc(100% * var(--sat, 1)) 66%);
+  --magenta: hsl(var(--h2) calc(80% * var(--sat, 1)) 62%);
+  --glow: hsl(var(--h1) calc(100% * var(--sat, 1)) 66% / 0.28);
   --shadow: rgb(0 0 0 / 0.45);
   --danger: #d62839;                   /* delete buttons (every palette) */
   --bad: hsl(355 90% 66%);             /* bad grade: always red, whatever the palette */
   --ok: #5fd39a;                       /* good news: "Enregistré", grade ≥ 4, going up */
-  --field: hsl(var(--h1) 30% 7% / 0.85);    /* text fields */
+  --field: hsl(var(--h1) calc(30% * var(--sat, 1)) 7% / 0.85);    /* text fields */
   --mark-l: 64%;                       /* lightness of branch colors (dots, bars) */
 
   /* Triangles of the home page and menu icons (hue set on each item) */
@@ -56,14 +57,14 @@
   --accent-l: 72%;
 
   /* Background clouds */
-  --aura-1: hsl(var(--h1) 100% 60% / 0.26);
-  --aura-2: hsl(var(--h2) 90% 58% / 0.2);
-  --aura-3: hsl(calc(var(--h1) + 40) 90% 55% / 0.14);
-  --dots: hsl(var(--h1) 100% 90% / 0.07);
+  --aura-1: hsl(var(--h1) calc(100% * var(--sat, 1)) 60% / 0.26);
+  --aura-2: hsl(var(--h2) calc(90% * var(--sat, 1)) 58% / 0.2);
+  --aura-3: hsl(calc(var(--h1) + 40) calc(90% * var(--sat, 1)) 55% / 0.14);
+  --dots: hsl(var(--h1) calc(100% * var(--sat, 1)) 90% / 0.07);
   --grain: 0.06;
 
   /* Big title gradient */
-  --title-grad: linear-gradient(95deg, hsl(var(--h1) 100% 96%) 0%, hsl(var(--h1) 100% 84%) 30%, var(--hot) 62%, var(--magenta) 96%);
+  --title-grad: linear-gradient(95deg, hsl(var(--h1) calc(100% * var(--sat, 1)) 96%) 0%, hsl(var(--h1) calc(100% * var(--sat, 1)) 84%) 30%, var(--hot) 62%, var(--magenta) 96%);
   --brand-grad: linear-gradient(135deg, var(--hot), var(--magenta));
 
   /* Font, Apple style: San Francisco on Apple devices (-apple-system),
@@ -95,21 +96,52 @@
   --h2: 316;                           /* ... towards pink */
 }
 
+/* New palettes (owner asked for more, and a black and white one) */
+:root[data-palette="menthe"] {
+  --h1: 160;                           /* Menthe: fresh green */
+  --h2: 190;                           /* ... towards cyan */
+}
+
+:root[data-palette="soleil"] {
+  --h1: 22;                            /* Coucher de soleil: orange */
+  --h2: 336;                           /* ... towards pink */
+}
+
+:root[data-palette="minuit"] {
+  --h1: 230;                           /* Minuit: deep blue */
+  --h2: 262;                           /* ... towards violet */
+}
+
+/* Noir et blanc: every palette color loses its color (--sat: 0).
+   Only the meaningful colors stay: red = bad grade, green = good news,
+   and the colors of her branches. The accents are a bit darker grays,
+   so the white text on buttons stays easy to read. */
+:root[data-palette="mono"] {
+  --h1: 0;
+  --h2: 0;
+  --sat: 0;
+  --hot: hsl(0 0% 56%);
+  --magenta: hsl(0 0% 36%);
+  --glow: hsl(0 0% 100% / 0.14);
+  --bg: hsl(0 0% 4%);
+  --title-grad: linear-gradient(95deg, #ffffff 0%, #e2e2e2 40%, #9a9a9a 100%);
+}
+
 /* Light theme: same names, new values (works with the 3 palettes) */
 :root[data-theme="light"] {
-  --bg: hsl(var(--h1) 70% 97%);
+  --bg: hsl(var(--h1) calc(70% * var(--sat, 1)) 97%);
   --panel: hsl(0 0% 100% / 0.66);
   --panel-hi: hsl(0 0% 100% / 0.9);
   --panel-solid: #ffffff;
-  --line: hsl(var(--h1) 60% 35% / 0.12);
-  --line-strong: hsl(var(--h1) 60% 35% / 0.24);
-  --text: hsl(var(--h1) 50% 12%);
-  --muted: hsl(var(--h1) 16% 38%);
-  --faint: hsl(var(--h1) 10% 62%);
-  --hot: hsl(var(--h1) 80% 50%);
-  --magenta: hsl(var(--h2) 70% 44%);
-  --glow: hsl(var(--h1) 80% 50% / 0.2);
-  --shadow: hsl(var(--h1) 60% 30% / 0.16);
+  --line: hsl(var(--h1) calc(60% * var(--sat, 1)) 35% / 0.12);
+  --line-strong: hsl(var(--h1) calc(60% * var(--sat, 1)) 35% / 0.24);
+  --text: hsl(var(--h1) calc(50% * var(--sat, 1)) 12%);
+  --muted: hsl(var(--h1) calc(16% * var(--sat, 1)) 38%);
+  --faint: hsl(var(--h1) calc(10% * var(--sat, 1)) 62%);
+  --hot: hsl(var(--h1) calc(80% * var(--sat, 1)) 50%);
+  --magenta: hsl(var(--h2) calc(70% * var(--sat, 1)) 44%);
+  --glow: hsl(var(--h1) calc(80% * var(--sat, 1)) 50% / 0.2);
+  --shadow: hsl(var(--h1) calc(60% * var(--sat, 1)) 30% / 0.16);
   --bad: hsl(355 75% 46%);
   --ok: #12864b;
   --field: hsl(0 0% 100% / 0.9);
@@ -119,13 +151,22 @@
   --shadow-l: 40%;
   --shadow-a: 0.32;
   --accent-l: 45%;
-  --aura-1: hsl(var(--h1) 100% 70% / 0.32);
-  --aura-2: hsl(var(--h2) 90% 72% / 0.28);
-  --aura-3: hsl(calc(var(--h1) + 40) 90% 75% / 0.26);
-  --dots: hsl(var(--h1) 60% 30% / 0.08);
+  --aura-1: hsl(var(--h1) calc(100% * var(--sat, 1)) 70% / 0.32);
+  --aura-2: hsl(var(--h2) calc(90% * var(--sat, 1)) 72% / 0.28);
+  --aura-3: hsl(calc(var(--h1) + 40) calc(90% * var(--sat, 1)) 75% / 0.26);
+  --dots: hsl(var(--h1) calc(60% * var(--sat, 1)) 30% / 0.08);
   --grain: 0.035;
-  --title-grad: linear-gradient(95deg, hsl(var(--h1) 75% 30%) 0%, var(--hot) 50%, var(--magenta) 96%);
+  --title-grad: linear-gradient(95deg, hsl(var(--h1) calc(75% * var(--sat, 1)) 30%) 0%, var(--hot) 50%, var(--magenta) 96%);
   color-scheme: light;
+}
+
+/* Noir et blanc, light theme: black accents on white */
+:root[data-theme="light"][data-palette="mono"] {
+  --hot: hsl(0 0% 24%);
+  --magenta: hsl(0 0% 6%);
+  --glow: hsl(0 0% 0% / 0.12);
+  --bg: hsl(0 0% 98%);
+  --title-grad: linear-gradient(95deg, #000000 0%, #3a3a3a 55%, #7a7a7a 100%);
 }
 
 /* Text size (Réglages → Apparence) */
@@ -265,11 +306,11 @@ kbd {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(120% 80% at 50% -10%, hsl(var(--h1) 60% 20% / 0.35), transparent 60%);
+  background: radial-gradient(120% 80% at 50% -10%, hsl(var(--h1) calc(60% * var(--sat, 1)) 20% / 0.35), transparent 60%);
 }
 
 :root[data-theme="light"] .backdrop {
-  background: radial-gradient(120% 80% at 50% -10%, hsl(var(--h1) 100% 90% / 0.7), transparent 60%);
+  background: radial-gradient(120% 80% at 50% -10%, hsl(var(--h1) calc(100% * var(--sat, 1)) 90% / 0.7), transparent 60%);
 }
 
 /* Dots: a radial-gradient repeated every 22 px, faded with a mask */
@@ -450,10 +491,10 @@ kbd {
 }
 
 /* Each section has its own shade of the palette */
-.nav__list > li:nth-child(1) .nav__link { --hue: var(--h1); }
-.nav__list > li:nth-child(2) .nav__link { --hue: calc(var(--h1) - 9); }
-.nav__list > li:nth-child(3) .nav__link { --hue: calc(var(--h1) - 18); }
-.nav__list > li:nth-child(4) .nav__link { --hue: calc(var(--h1) - 27); }
+.nav__list > li:nth-child(1) .nav__link { --hue: var(--h1); --hs: var(--sat, 1); }
+.nav__list > li:nth-child(2) .nav__link { --hue: calc(var(--h1) - 9); --hs: var(--sat, 1); }
+.nav__list > li:nth-child(3) .nav__link { --hue: calc(var(--h1) - 18); --hs: var(--sat, 1); }
+.nav__list > li:nth-child(4) .nav__link { --hue: calc(var(--h1) - 27); --hs: var(--sat, 1); }
 
 /* The sliding highlight behind the active section */
 .nav__indicator {
@@ -465,7 +506,7 @@ kbd {
   height: 48px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: linear-gradient(90deg, hsl(var(--h1) 90% 60% / 0.24), hsl(var(--h2) 90% 60% / 0.06));
+  background: linear-gradient(90deg, hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.24), hsl(var(--h2) calc(90% * var(--sat, 1)) 60% / 0.06));
   box-shadow: 0 10px 24px -12px var(--glow);
   opacity: 0;
   transform: translateY(var(--y, 0));
@@ -584,6 +625,7 @@ kbd {
 
 .side__link .nav__bubble {
   --hue: var(--h2);
+  --hs: var(--sat, 1);
 }
 
 .side__link kbd {
@@ -1063,7 +1105,7 @@ kbd {
   flex: none;
   width: 16px;
   height: 16px;
-  color: hsl(var(--hue) 80% var(--mark-l));
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
 }
 
 .mark--big {
@@ -1291,8 +1333,8 @@ kbd {
 }
 
 .bpick input:checked + .bpick__ui {
-  border-color: hsl(var(--hue) 80% var(--mark-l));
-  background: hsl(var(--hue) 80% 50% / 0.18);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
 }
 
 .bpick input:focus-visible + .bpick__ui {
@@ -1598,7 +1640,7 @@ kbd {
 }
 
 .search__item[aria-selected="true"] {
-  background: linear-gradient(90deg, hsl(var(--h1) 90% 60% / 0.2), hsl(var(--h2) 90% 60% / 0.06));
+  background: linear-gradient(90deg, hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.2), hsl(var(--h2) calc(90% * var(--sat, 1)) 60% / 0.06));
 }
 
 .search__icon {
@@ -1608,8 +1650,8 @@ kbd {
   width: 36px;
   height: 36px;
   border-radius: 14px;
-  background: hsl(var(--hue, var(--h1)) 80% 55% / 0.16);
-  color: hsl(var(--hue, var(--h1)) 85% var(--accent-l));
+  background: hsl(var(--hue, var(--h1)) calc(80% * var(--hs, 1)) 55% / 0.16);
+  color: hsl(var(--hue, var(--h1)) calc(85% * var(--hs, 1)) var(--accent-l));
   font: 600 15px/1 var(--font-display);
 }
 
@@ -1794,7 +1836,7 @@ kbd {
   }
 
   .nav__link.is-active {
-    background: hsl(var(--h1) 90% 60% / 0.14);
+    background: hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.14);
   }
 
   .nav__bubble {
