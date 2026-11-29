@@ -25,6 +25,15 @@ A website for revision and school. One hub with a home page and one section per 
 - The owner also views the page as a claude.ai Artifact. To update it, inline the CSS and JS
   into one file without `<html>/<head>/<body>` tags and republish to the same Artifact.
 
+## Decided for "Notes et moyennes" (section 2, not built yet)
+- Grades are out of 6.
+- The school year has 2 semesters (an average per semester + the year average).
+- Subjects: the owner adds them on the page ("Ajouter une matière"), saved in the browser.
+
+## Button 1 "Brig Maëlle"
+- The owner finds it useless as a plain "you are here" home tile. Ideas were proposed;
+  wait for the owner's choice before building anything for it.
+
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)
 - Quizzes (multiple choice and type-the-answer, with a score)
