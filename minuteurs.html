@@ -209,6 +209,13 @@
             <p class="hint" data-no-branch hidden>Ajoute tes branches dans <a href="branches.html">Mes branches</a> pour les voir ici.</p>
           </fieldset>
 
+          <!-- Test: the coming tests of the chosen branch (from the Agenda) -->
+          <fieldset class="field timer__field" data-setup data-tests-field hidden>
+            <legend>Test</legend>
+            <div class="chips" role="radiogroup" aria-label="Test" data-test-chips></div>
+            <p class="hint" data-no-test hidden>Pas de test prévu dans cette branche. <a href="agenda.html" data-add-test-link>Ajouter un test</a></p>
+          </fieldset>
+
           <!-- Time: presets or her own number of minutes -->
           <fieldset class="field timer__field" data-setup>
             <legend>Temps</legend>

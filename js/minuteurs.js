@@ -18,8 +18,9 @@
      goal: 60,                    // daily goal, in minutes
      minutes: 25,                 // last time chosen (0 = Libre)
      branchId: "k3x9",            // last branch chosen
-     sessions: [ { id, branchId, start, minutes } ],
-     run: { kind, branchId, planned, startedAt, before, status }   // the timer on screen
+     testId: "t8q2",              // last test chosen (null = "Révision libre")
+     sessions: [ { id, branchId, testId, start, minutes } ],
+     run: { kind, branchId, testId, planned, startedAt, before, status }   // the timer on screen
    }
    ============================================================= */
 (function () {
@@ -54,6 +55,7 @@
       goal: Number(saved.goal) > 0 ? Number(saved.goal) : 60,
       minutes: Number.isFinite(saved.minutes) ? saved.minutes : 25,
       branchId: saved.branchId || null,
+      testId: saved.testId || null,
       sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
       run: saved.run || null
     };
@@ -64,6 +66,18 @@
   }
 
   const findBranch = (id) => data.branches.find((b) => b.id === id) || null;
+  const findTest = (id) => (data.tests || []).find((t) => t.id === id) || null;
+
+  // The coming tests of one branch (today or later), soonest first
+  function comingTests(branchId) {
+    const today = D.dayKey(new Date());
+    return (data.tests || [])
+      .filter((t) => t.branchId === branchId && t.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // "jeu. 3 déc."
+  const shortDate = (key) => D.parseDay(key).toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' });
 
 
   /* ---------- 2. TIME HELPERS ---------- */
@@ -122,6 +136,7 @@
     timer.run = {
       kind: isBreak ? 'break' : 'study',
       branchId: isBreak ? null : timer.branchId,
+      testId: isBreak ? null : timer.testId,
       planned: (isBreak ? BREAK_MIN : timer.minutes) * MIN,   // 0 = Libre (counts up)
       startedAt: Date.now(),
       before: 0,
@@ -202,6 +217,7 @@
     timer.sessions.push({
       id: D.makeId(),
       branchId: r.branchId,
+      testId: r.testId || null,
       start: Date.now() - minutes * MIN,
       minutes
     });
@@ -294,7 +310,9 @@
     $('[data-ring-time]').textContent = time;
     $('[data-ring-sub]').textContent = sub;
     // The ring has a length of 100: dashoffset 100 = empty, 0 = full
-    $('[data-ring]').style.strokeDashoffset = String(100 - progress * 100);
+    const bar = $('[data-ring]');
+    bar.style.strokeDashoffset = String(100 - progress * 100);
+    bar.style.opacity = progress > 0.001 ? '1' : '0';   // empty: no dot at the top
 
     // The browser tab shows the time while it runs
     document.title = r && r.status !== 'done' ? `${time} · Minuteurs` : 'Minuteurs · Brig Maëlle';
@@ -313,7 +331,8 @@
     const todayMin = minutesSince(startOfToday());
     const leftToGoal = Math.max(0, timer.goal - todayMin);
     const goalText = leftToGoal ? `Encore ${duration(leftToGoal)} pour ton objectif du jour.` : 'Objectif du jour atteint. Super !';
-    const name = branch ? branch.name : 'ta révision';
+    const runTest = findTest(r && r.kind === 'study' ? r.testId : timer.testId);
+    const name = branch ? branch.name + (runTest ? ` · ${runTest.title}` : '') : 'ta révision';
     const titles = {
       idle: ['Prête quand tu l’es', goalText],
       running: r && r.kind === 'break' ? ['Petite pause', 'Bois un verre d’eau, bouge un peu.'] : [`Concentre-toi : ${name}`, goalText],
@@ -344,6 +363,7 @@
     $('[data-after]').hidden = status !== 'done' || r.kind !== 'study';
 
     renderChips();
+    renderTests();
     renderDurations();
     renderNextTest();
     renderStats();
@@ -359,6 +379,26 @@
     $('[data-chips]').innerHTML = data.branches.map((b) => `
       <button class="chip-b" type="button" role="radio" style="--hue: ${b.hue}" data-branch="${esc(b.id)}"
               aria-checked="${b.id === timer.branchId}">${markSvg}${esc(b.name)}</button>`).join('');
+  }
+
+  // The tests of the chosen branch, as pills ("Révision libre" = no test)
+  function renderTests() {
+    const field = $('[data-tests-field]');
+    field.hidden = !timer.branchId;
+    if (!timer.branchId) return;
+    const tests = comingTests(timer.branchId);
+    // The saved test must still exist, be coming, and belong to this branch
+    if (timer.testId && !tests.some((t) => t.id === timer.testId)) timer.testId = null;
+    $('[data-no-test]').hidden = tests.length > 0;
+    $('[data-add-test-link]').href = `agenda.html#nouveau-${timer.branchId}`;
+    const pill = (id, label, date) => `
+      <button class="chip-b chip-b--test" type="button" role="radio" data-test-pick="${esc(id)}"
+              aria-checked="${(id || null) === (timer.testId || null)}">
+        ${id ? icon('flag') : ''}<span>${label}</span>${date ? `<small>${date}</small>` : ''}
+      </button>`;
+    $('[data-test-chips]').innerHTML = tests.length
+      ? pill('', 'Révision libre', '') + tests.map((t) => pill(t.id, esc(t.title), shortDate(t.date))).join('')
+      : '';
   }
 
   function renderDurations() {
@@ -387,6 +427,7 @@
     const rel = D.relativeDay(D.parseDay(next.date));
     btn.style.setProperty('--hue', b.hue);
     btn.dataset.branchPick = b.id;
+    btn.dataset.testId = next.id;
     btn.innerHTML = `${icon('flag')}
       <span class="next-test__text">
         <small>Prochain test · ${rel.text}</small>
@@ -421,11 +462,12 @@
     $('[data-sessions-empty]').hidden = today.length > 0;
     $('[data-sessions]').innerHTML = today.map((s) => {
       const b = findBranch(s.branchId);
+      const t = findTest(s.testId);
       const at = new Date(s.start).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' });
       return `
         <li class="session" style="--hue: ${b ? b.hue : 326}">
           <span class="session__time">${at}</span>
-          <span class="session__name">${markSvg}${b ? esc(b.name) : 'Autre'}</span>
+          <span class="session__name">${markSvg}<span>${b ? esc(b.name) : 'Autre'}${t ? `<small>${esc(t.title)}</small>` : ''}</span></span>
           <span class="session__min">${duration(s.minutes)}</span>
         </li>`;
     }).join('');
@@ -446,8 +488,15 @@
     const preset = e.target.closest('[data-preset]');
     const add = e.target.closest('[data-add]');
     const pick = e.target.closest('[data-branch-pick]');
+    const testPick = e.target.closest('[data-test-pick]');
 
-    if (chip) {
+    if (testPick) {
+      timer.testId = testPick.dataset.testPick || null;
+      if (timer.run && timer.run.status === 'done') timer.run = null;
+      saveTimer();
+      render();
+    } else if (chip) {
+      if (timer.branchId !== chip.dataset.branch) timer.testId = null;   // new branch = choose its test again
       timer.branchId = chip.dataset.branch;
       if (timer.run && timer.run.status === 'done') timer.run = null;
       saveTimer();
@@ -462,10 +511,12 @@
     } else if (pick) {
       if (timer.run && timer.run.status !== 'done') { BM.toast('Termine d’abord la session en cours.'); return; }
       timer.branchId = pick.dataset.branchPick;
+      timer.testId = pick.dataset.testId || null;
       timer.run = null;
       saveTimer();
       render();
-      BM.toast(`Branche choisie : ${findBranch(timer.branchId).name}`);
+      const picked = findTest(timer.testId);
+      BM.toast(`Choisi : ${findBranch(timer.branchId).name}${picked ? ` · ${picked.title}` : ''}`);
     } else if (e.target.closest('[data-start]')) {
       mainButton();
     } else if (e.target.closest('[data-stop]')) {

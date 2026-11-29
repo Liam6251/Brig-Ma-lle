@@ -33,12 +33,14 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 ## Minuteurs (decided)
 - Design inspired by a study-timer card the owner liked (NOT a copy): ring on the left, eyebrow + title,
   branch pills, time presets, big Start button, +5 / +15. Warm glow in the chosen branch color.
-- Branch = one of HER branches (pills). Time = Libre (counts up) / 25 / 45 / 60, or she TYPES minutes (1–240).
+- Branch = one of HER branches (pills). Then "Test" = the COMING tests of that branch (from the Agenda)
+  as pills, or "Révision libre" (no test). Changing branch resets the test. No test → link to add one.
+- Time = Libre (counts up) / 25 / 45 / 60, or she TYPES minutes (1–240).
 - Start / Pause / Reprendre, stop button (saves the time if ≥ 1 min), +5 / +15, "Pause 5 min" after a session.
 - Exact time: saves the start moment (Date.now), so it survives reloads and background tabs.
 - Idle ring = today's total vs daily goal (default 60 min, editable). Stats: this week per branch, today's sessions.
-- "Prochain test" shortcut from the Agenda picks that branch. Space = start/pause. Sound + vibration at the end.
-- Saved in localStorage `bm-timer`: `{ goal, minutes, branchId, sessions: [{id, branchId, start, minutes}], run }`.
+- "Prochain test" shortcut from the Agenda picks that branch AND that test. Space = start/pause. Sound + vibration at the end.
+- Saved in localStorage `bm-timer`: `{ goal, minutes, branchId, testId, sessions: [{id, branchId, testId, start, minutes}], run }`.
 
 ## Agenda (decided)
 - Month view and week view (choice saved in `bm-agenda-view`). Weeks start on Monday.
