@@ -301,44 +301,470 @@
 }
 
 
-/* ---------- 4. WINDOW 1: GRADES OF A BRANCH ---------- */
-.bd-title {
+/* ---------- 4. ONE BRANCH (view 2) ---------- */
+.view {
   display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.gview {
+  gap: 20px;
+}
+
+.back-link--btn {
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+.gview-head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 8px 14px;
+}
+
+.gview-head__mark {
+  width: 30px;
+  height: 30px;
+}
+
+.gview-head__title {
+  margin: 0;
+  font: 700 clamp(2rem, 5cqi, 2.8rem)/1.1 var(--font-display);
   overflow-wrap: anywhere;
 }
 
-.bd-title .mark {
-  width: 22px;
-  height: 22px;
+.gview-head__title:focus {
+  outline: none;
 }
 
-.bd-avgs {
+/* The 3 boxes: Semestre 1 / Semestre 2 / Année (they choose the period) */
+.gstats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.gstat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gstat:hover {
+  border-color: var(--line-strong);
+}
+
+.gstat[aria-checked="true"] {
+  border-color: hsl(var(--hue) 80% var(--mark-l));
+  box-shadow: 0 0 0 3px hsl(var(--hue) 80% var(--mark-l) / 0.18);
+}
+
+.gstat__label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gstat__value {
+  font: 700 2rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.gstat__empty {
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tabs--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.gpane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: rise 0.3s var(--ease-out);
+}
+
+/* Wide "+ Ajouter une note" */
+.btn-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-height: 56px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+  box-shadow: 0 8px 22px var(--glow);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.btn-add:hover {
+  transform: translateY(-2px);
+}
+
+.btn-add .ic {
+  width: 20px;
+  height: 20px;
+}
+
+/* The chart (drawn by js/grades.js) */
+.gchart {
+  overflow-x: auto;
+}
+
+.gchart__svg {
+  display: block;
+  max-width: none;
+}
+
+.gchart__empty {
+  padding: 30px 0;
+  text-align: center;
+}
+
+.gchart__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.gchart__four {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.gchart__axis {
+  fill: var(--muted);
+  font: 700 12px var(--font-body);
+}
+
+.gchart__fill-top {
+  stop-color: hsl(var(--hue) 80% 55%);
+  stop-opacity: 0.28;
+}
+
+.gchart__fill-bottom {
+  stop-color: hsl(var(--hue) 80% 55%);
+  stop-opacity: 0;
+}
+
+.gchart__line {
+  fill: none;
+  stroke: hsl(var(--hue) 80% var(--mark-l));
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gchart__grade {
+  fill: var(--bg);
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.gchart__grade.is-low {
+  stroke: var(--hot);
+}
+
+.gchart__end {
+  fill: hsl(var(--hue) 80% var(--mark-l));
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.gchart__end-label {
+  fill: var(--text);
+  font: 700 15px var(--font-display);
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chart-legend__line {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.chart-legend__dot {
+  width: 10px;
+  height: 10px;
+  margin-left: 6px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+/* 4 small facts under the chart */
+.gfacts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
   margin: 0;
 }
 
-.bd-avgs div {
-  padding: 10px 12px;
+.gfacts div {
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--field);
+  border-radius: 16px;
+  background: var(--panel);
 }
 
-.bd-avgs dt {
+.gfacts dt {
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 800;
 }
 
-.bd-avgs dd {
+.gfacts dd {
   margin: 0;
   font: 700 1.3rem/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
+}
+
+/* "Et si…" and "Objectif" */
+.sim {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sim__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sim__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sim-row {
+  display: grid;
+  grid-template-columns: auto 1fr 4.2em auto auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.sim-row__label {
+  font-weight: 800;
+}
+
+.sim-row__value {
+  font: 700 1.5rem/1 var(--font-display);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The slider, in the branch color */
+.slider {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  accent-color: hsl(var(--hue) 80% var(--mark-l));
+  cursor: pointer;
+}
+
+.seg--small .seg__btn {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13.5px;
+}
+
+.results {
+  display: grid;
+  gap: 8px;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.result__label {
+  font-weight: 800;
+}
+
+.result__values {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.result__values .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--faint);
+}
+
+.result__before {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.result__values strong {
+  font: 700 1.2rem/1 var(--font-display);
+}
+
+/* Bulletin targets: big buttons 4 / 4,5 / 5 / 5,5 / 6 */
+.goal-targets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.goal-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--field);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.goal-target b {
+  font: 700 1.4rem/1 var(--font-display);
+}
+
+.goal-target small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.goal-target:hover {
+  border-color: var(--hot);
+}
+
+.goal-target[aria-checked="true"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+}
+
+.goal-target[aria-checked="true"] small {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.goal-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+
+.field__label {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* The answer: one big number */
+.goal-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 20px;
+  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
+  border-radius: 24px;
+  background:
+    radial-gradient(70% 90% at 50% 0%, hsl(var(--hue) 80% 50% / 0.18), transparent 70%),
+    var(--panel);
+  text-align: center;
+}
+
+.goal-result p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.goal-result p b {
+  color: var(--text);
+}
+
+.goal-result__label {
+  font-weight: 800;
+}
+
+.goal-result .goal-result__big {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 700 clamp(2.6rem, 9cqi, 3.6rem)/1.05 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A sentence instead of a number: smaller */
+.goal-result .goal-result__big.is-msg {
+  font-size: 1.7rem;
+}
+
+.goal-result .goal-result__big.is-ok {
+  color: var(--ok);
+}
+
+.goal-result .goal-result__big.is-low {
+  color: var(--hot);
+}
+
+.goal-result__big .ic {
+  width: 30px;
+  height: 30px;
+}
+
+.goal-result .goal-result__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.goal-result__next .ic {
+  width: 16px;
+  height: 16px;
 }
 
 .bd-sem {
@@ -492,6 +918,57 @@
 @container (max-width: 640px) {
   .btn-test {
     width: 100%;
+  }
+
+  .gstats {
+    gap: 8px;
+  }
+
+  .gstat {
+    padding: 12px;
+  }
+
+  .gstat__value {
+    font-size: 1.5rem;
+  }
+
+  .gstat .pill {
+    padding: 2px 7px;
+    font-size: 11.5px;
+  }
+
+  .tab__long {
+    display: none;
+  }
+
+  .tabs--4 .tab {
+    padding: 0 4px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .gfacts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .sim-row {
+    grid-template-columns: 1fr 4.2em auto;
+  }
+
+  .sim-row__label {
+    display: none;
+  }
+
+  .sim-row .seg {
+    grid-column: 1 / -1;
+  }
+
+  .goal-targets {
+    gap: 6px;
+  }
+
+  .goal-target small {
+    font-size: 10.5px;
   }
 
   .gring {

@@ -156,7 +156,8 @@
        1. Title + big "Note" button
        2. Period (S1 / S2 / Année) + general average
        3. Filters + one card per branch
-       Two form windows: a branch's grades, and add / change a grade.
+       4. One branch (when she clicks a card): 3 boxes + 4 tabs
+       A form window adds / changes a grade.
        Everything is drawn by js/grades.js -->
   <main id="main" class="main">
     <div class="topbar">
@@ -168,6 +169,8 @@
     </div>
 
     <div class="content">
+      <!-- ===== VIEW 1: ALL BRANCHES ===== -->
+      <div class="view" data-view="hub">
       <header class="page-head grades-head">
         <div>
           <h1 class="page-title">Notes et moyennes</h1>
@@ -204,21 +207,86 @@
         <p data-empty-text></p>
         <a class="btn btn--primary" href="branches.html" data-empty-link hidden><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Ajouter mes branches</a>
       </div>
+      </div>
+
+      <!-- ===== VIEW 2: ONE BRANCH (address: notes.html#branche-ID) ===== -->
+      <div class="view gview" data-view="branch" hidden>
+        <button class="back-link back-link--btn" type="button" data-back>
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Toutes les branches
+        </button>
+
+        <header class="gview-head">
+          <svg class="mark gview-head__mark" aria-hidden="true"><use href="#i-tri"/></svg>
+          <h1 class="gview-head__title" id="gv-title" data-gv-title tabindex="-1"></h1>
+          <span class="pill pill--plain" data-gv-off hidden>Hors moyenne générale</span>
+        </header>
+
+        <!-- 3 boxes: Semestre 1 / Semestre 2 / Année (click = choose the period) -->
+        <div class="gstats" role="radiogroup" aria-label="Période" data-gv-stats></div>
+
+        <!-- 4 tabs -->
+        <div class="tabs tabs--4" role="tablist" aria-label="Notes de la branche">
+          <button class="tab" type="button" role="tab" id="gtab-overview" aria-controls="gpane-overview" data-gtab="overview">Mes notes</button>
+          <button class="tab" type="button" role="tab" id="gtab-list" aria-controls="gpane-list" data-gtab="list"><span>Toutes <span class="tab__long">les notes</span></span></button>
+          <button class="tab" type="button" role="tab" id="gtab-whatif" aria-controls="gpane-whatif" data-gtab="whatif">Et si…</button>
+          <button class="tab" type="button" role="tab" id="gtab-goal" aria-controls="gpane-goal" data-gtab="goal">Objectif</button>
+        </div>
+
+        <!-- TAB 1: add + chart -->
+        <section class="gpane" role="tabpanel" id="gpane-overview" aria-labelledby="gtab-overview" data-gpane="overview" hidden>
+          <button class="btn-add" type="button" data-gv-add><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une note</button>
+          <div class="panel">
+            <div class="section-head">
+              <h2 class="section-title">Progression</h2>
+              <p class="chart-legend"><span class="chart-legend__line"></span>Moyenne <span class="chart-legend__dot"></span>Notes</p>
+            </div>
+            <div class="gchart" data-gv-chart></div>
+          </div>
+          <dl class="gfacts" data-gv-facts></dl>
+        </section>
+
+        <!-- TAB 2: every grade -->
+        <section class="gpane" role="tabpanel" id="gpane-list" aria-labelledby="gtab-list" data-gpane="list" hidden>
+          <div data-gv-list></div>
+        </section>
+
+        <!-- TAB 3: "Et si…": imaginary grades, nothing is saved -->
+        <section class="gpane" role="tabpanel" id="gpane-whatif" aria-labelledby="gtab-whatif" data-gpane="whatif" hidden>
+          <div class="panel sim">
+            <div class="sim__head">
+              <h2 class="section-title">Et si j’avais…</h2>
+              <p class="hint">Essaie des notes imaginaires. Rien n’est enregistré. <span data-wi-sem></span></p>
+            </div>
+            <div class="sim__rows" data-wi-rows></div>
+            <button class="btn btn--ghost btn--sm" type="button" data-wi-addrow><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Une autre note</button>
+          </div>
+          <div class="results" data-wi-results></div>
+        </section>
+
+        <!-- TAB 4: which grade do I need? -->
+        <section class="gpane" role="tabpanel" id="gpane-goal" aria-labelledby="gtab-goal" data-gpane="goal" hidden>
+          <div class="panel sim">
+            <div class="sim__head">
+              <h2 class="section-title">Quelle note au bulletin ?</h2>
+              <p class="hint" data-goal-sem></p>
+            </div>
+            <div class="goal-targets" role="radiogroup" aria-label="Bulletin voulu" data-goal-targets></div>
+            <div class="goal-opts">
+              <div class="field">
+                <span class="field__label">En combien de tests ?</span>
+                <div class="seg" role="radiogroup" aria-label="Nombre de tests" data-goal-count></div>
+              </div>
+              <div class="field">
+                <span class="field__label">Type</span>
+                <div class="seg" role="radiogroup" aria-label="Type de test" data-goal-weight></div>
+              </div>
+            </div>
+          </div>
+          <div class="goal-result" data-goal-result aria-live="polite"></div>
+        </section>
+      </div>
     </div>
   </main>
-
-  <!-- WINDOW 1: the grades of one branch -->
-  <dialog class="test-dialog branch-dialog" data-branch-dialog aria-labelledby="bd-title">
-    <div class="test-form">
-      <div class="test-form__head">
-        <h2 class="test-form__title bd-title" id="bd-title" data-bd-title></h2>
-        <button class="icon-btn" type="button" data-bd-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-      </div>
-      <dl class="bd-avgs" data-bd-avgs></dl>
-      <div data-bd-list></div>
-      <button class="btn btn--primary" type="button" data-bd-add><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une note</button>
-    </div>
-  </dialog>
 
   <!-- WINDOW 2: add or change a grade -->
   <dialog class="test-dialog" data-grade-dialog aria-labelledby="gd-title">

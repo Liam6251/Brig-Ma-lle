@@ -986,6 +986,64 @@ kbd {
 }
 
 
+/* TABS (Révision, Notes et moyennes): one row, the chosen one is filled */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tab:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.tab[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+  box-shadow: 0 6px 16px var(--glow);
+}
+
+.tab .ic {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+
+.tab__count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.tab__count:empty {
+  display: none;
+}
+
 /* ---------- 5. THEME BUTTON, TOAST ---------- */
 .theme-toggle {
   position: relative;

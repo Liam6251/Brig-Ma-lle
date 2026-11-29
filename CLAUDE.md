@@ -26,6 +26,9 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Numbers are shown with a comma: 4,75.
 - Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
   best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
+- "Mes branches" cards are KEPT SIMPLE (owner asked): name, year average, one line
+  "S1 · S2 · n notes" (or "Pas encore de note"). The whole card links to notes.html#branche-ID.
+  ✎ opens the edit form: name, color, switch "Compte dans la moyenne générale", Supprimer.
 
 ## Notes et moyennes (decided)
 - Design inspired by a grades screen the owner liked (NOT a copy): filter pills with counts
@@ -37,7 +40,17 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Semester 1 = August → January, semester 2 = February → July (auto from the date, can be changed).
 - Big "Note" button → form: branch, grade (typed, comma OK, or quick buttons 3…6), type
   Petit test ×½ / Test ×1 / Examen ×2 (= weight), optional link to a past Agenda test (fills title
-  + date), title, date, semester. Click a card → window with all its grades (click one = change / delete).
+  + date), title, date, semester.
+- Click a card → BRANCH PAGE (`notes.html#branche-ID`, Escape / back button = all branches):
+  3 boxes S1 / S2 / Année (average + bulletin; clicking one = choose the period) and 4 TABS:
+  1. "Mes notes": wide "+ Ajouter une note" + "Progression" chart (SVG: line = average after each
+     grade, dots = grades, dashed = 4) + 4 facts (best, lowest, count, small tests).
+  2. "Toutes les notes": list by semester, click one = change / delete.
+  3. "Et si…": up to 4 imaginary grades (slider + type), shows before → after for semester average,
+     bulletin, year and general average. Nothing is saved (computed on a copy of the data).
+  4. "Objectif": choose the bulletin wanted (4 … 6 → average ≥ target − 0,25), 1/2/3 tests, type →
+     grade needed = (need × (weights + new) − points) ÷ new. Saved per branch in `bm-grade-goals`.
+  "Et si…" and "Objectif" use the chosen semester (Année → the current semester).
 - Grade: `{ id, branchId, semester, value, weight, date, title, testId, createdAt }`. Averages use
   `BM.data.branchStats` / `generalAverage`, so "Mes branches" shows the same numbers. N = new grade.
 

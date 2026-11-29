@@ -133,8 +133,15 @@
               <legend>Couleur</legend>
               <div class="swatches">${swatchesHtml('edit', branch.hue)}</div>
             </fieldset>
+            <label class="switch">
+              <input type="checkbox" id="edit-counts" name="counts" ${branch.counts !== false ? 'checked' : ''}>
+              <span class="switch__ui" aria-hidden="true"></span>
+              Compte dans la moyenne générale
+            </label>
             <p class="form-error" data-error aria-live="polite"></p>
             <div class="form-actions">
+              <button class="btn btn--ghost btn--danger-text" type="button" data-action="delete">Supprimer</button>
+              <span class="spacer"></span>
               <button class="btn btn--ghost" type="button" data-action="cancel">Annuler</button>
               <button class="btn btn--primary" type="submit">Enregistrer</button>
             </div>
@@ -160,30 +167,23 @@
         </li>`;
     }
 
-    // c) Normal card: averages + switch
+    // c) Normal card, kept simple: name, average, one short line.
+    //    The whole card opens the grades of the branch (Notes et moyennes).
+    //    ✎ opens the edit form (name, color, average switch, delete).
     const s = D.branchStats(data, branch.id);
     const counts = branch.counts !== false;
+    const meta = s.count
+      ? `S1 ${D.format(s.s1)} · S2 ${D.format(s.s2)} · ${s.count} note${s.count > 1 ? 's' : ''}`
+      : 'Pas encore de note';
     return `
-      <li class="branch ${counts ? '' : 'is-off'}" style="--hue: ${branch.hue}" data-id="${id}">
+      <li class="branch ${counts ? '' : 'is-off'} ${s.year === null ? 'is-empty' : ''}" style="--hue: ${branch.hue}" data-id="${id}">
         <div class="branch__top">
           ${markSvg}
-          <h3 class="branch__name">${name}</h3>
-          <div class="branch__actions">
-            <button class="icon-btn" type="button" data-action="edit" aria-label="Modifier ${name}"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-            <button class="icon-btn" type="button" data-action="delete" aria-label="Supprimer ${name}"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
-          </div>
+          <h3 class="branch__name"><a class="branch__link" href="notes.html#branche-${id}">${name}</a></h3>
+          <button class="icon-btn branch__edit" type="button" data-action="edit" aria-label="Modifier ${name}"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
         </div>
-        <p class="branch__avg ${s.year === null ? 'is-empty' : ''}">${D.format(s.year)}<small>/6</small></p>
-        <dl class="branch__details">
-          <div><dt>Semestre 1</dt><dd>${D.format(s.s1)}</dd></div>
-          <div><dt>Semestre 2</dt><dd>${D.format(s.s2)}</dd></div>
-          <div><dt>Notes</dt><dd>${s.count}</dd></div>
-        </dl>
-        <label class="switch">
-          <input type="checkbox" id="counts-${id}" data-action="toggle" ${counts ? 'checked' : ''}>
-          <span class="switch__ui" aria-hidden="true"></span>
-          Compte dans la moyenne
-        </label>
+        ${s.year === null ? '' : `<p class="branch__avg">${D.format(s.year)}<small>/6</small></p>`}
+        <p class="branch__meta">${meta}${counts ? '' : ' · <span class="branch__off">hors moyenne</span>'}</p>
       </li>`;
   }
 
@@ -291,7 +291,8 @@
       editingId = null;
       deletingId = null;
       renderList();
-      listEl.querySelector(`[data-id="${id}"] [data-action="edit"]`).focus();
+      const back = listEl.querySelector(`[data-id="${id}"] [data-action="edit"]`);
+      if (back) back.focus();
     } else if (action === 'confirm-delete') {
       const branch = findBranch(id);
       data.branches = data.branches.filter((b) => b.id !== id);
@@ -323,20 +324,11 @@
     branch.name = name;
     const checked = form.querySelector('input[name="edit-hue"]:checked');
     if (checked) branch.hue = Number(checked.value);
+    branch.counts = form.querySelector('#edit-counts').checked;
     editingId = null;
     save();
     renderAll();
     listEl.querySelector(`[data-id="${id}"] [data-action="edit"]`).focus();
-  });
-
-  // The "Compte dans la moyenne" switch
-  listEl.addEventListener('change', (event) => {
-    if (event.target.dataset.action !== 'toggle') return;
-    const id = event.target.closest('[data-id]').dataset.id;
-    findBranch(id).counts = event.target.checked;
-    save();
-    renderAll();
-    $(`#counts-${CSS.escape(id)}`).focus();   // keep the keyboard focus on the switch
   });
 
   // Escape closes the form that is open
