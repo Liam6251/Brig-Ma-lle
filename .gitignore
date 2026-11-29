@@ -1,0 +1,12 @@
+# Secrets: never upload these to GitHub
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Computer-specific junk files
+.DS_Store
+Thumbs.db
