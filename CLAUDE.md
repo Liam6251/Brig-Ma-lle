@@ -140,8 +140,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Semester 1 = August → January, semester 2 = February → July (auto from the date, can be changed).
 - Top: period + 3 boxes (Moyenne générale with bulletin, Meilleure branche, À travailler), all for the period.
   Bottom: "Comparaison" (one bar per branch, 1 → 6, dashed line at 4).
+- BRANCH COLORS (owner asked for more): a branch color is only a hue (0–359). The window shows
+  17 dots (the 8 first colors kept with the same numbers + 9 new), a "custom" rainbow dot and a
+  rainbow SLIDER for any hue, a small ring on colors already used (or within 8° of one), and a live
+  PREVIEW (name + pill + ring). New branches get the first free color (classic 8 first).
 - Branches: dashed card "+ Ajouter une branche" at the end of the grid (filter "Toutes") and a
-  ✎ "Modifier" button on the branch page → window (name, 8 colors, switch "Compte dans la moyenne
+  ✎ "Modifier" button on the branch page → window (name, 17 colors + any color, switch "Compte dans la moyenne
   générale", Supprimer with confirmation; deleting also removes its grades, tests and their notes/photos).
   `notes.html#nouvelle-branche` opens the "new branch" window (used by links on other pages).
 - Big "Note" button → form: branch, grade (typed, comma OK, or quick buttons 3…6), type

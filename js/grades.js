@@ -779,28 +779,67 @@
      Add a branch, or change its name / color / "compte dans la moyenne".
      Deleting a branch also deletes its grades, its tests (Agenda)
      and her notes and photos of those tests (Révision). */
+  // A branch color = one number on the color wheel (0–359), the "hue".
+  // The 8 first colors of the site are kept (same numbers), 9 new ones added.
+  // Any other number is possible with the rainbow slider ("Personnalisée").
   const COLORS = [
-    { hue: 350, name: 'Rouge' }, { hue: 22, name: 'Orange' }, { hue: 45, name: 'Jaune' },
-    { hue: 145, name: 'Vert' }, { hue: 185, name: 'Turquoise' }, { hue: 215, name: 'Bleu' },
-    { hue: 265, name: 'Violet' }, { hue: 318, name: 'Magenta' }
+    { hue: 8, name: 'Corail' }, { hue: 22, name: 'Orange' }, { hue: 34, name: 'Ambre' },
+    { hue: 45, name: 'Jaune' }, { hue: 68, name: 'Citron' }, { hue: 100, name: 'Vert pomme' },
+    { hue: 145, name: 'Vert' }, { hue: 165, name: 'Menthe' }, { hue: 185, name: 'Turquoise' },
+    { hue: 200, name: 'Ciel' }, { hue: 215, name: 'Bleu' }, { hue: 238, name: 'Indigo' },
+    { hue: 265, name: 'Violet' }, { hue: 290, name: 'Orchidée' }, { hue: 318, name: 'Magenta' },
+    { hue: 334, name: 'Rose' }, { hue: 350, name: 'Rouge' }
   ];
+  const FIRST_COLORS = [350, 22, 45, 145, 185, 215, 265, 318];   // given first to new branches
   const nameInput = $('#branch-name');
   let editingBranchId = null;    // null = new branch
   let pickedHue = 350;
 
   // The first color nobody uses yet
   function nextFreeHue() {
-    const used = data.branches.map((b) => b.hue);
-    const free = COLORS.find((c) => !used.includes(c.hue));
-    return free ? free.hue : COLORS[data.branches.length % COLORS.length].hue;
+    const used = data.branches.map((b) => Number(b.hue));
+    // "Free" = not close to a used color (less than 8 steps apart on the wheel)
+    const isFree = (h) => used.every((u) => { const d = Math.abs(u - h) % 360; return Math.min(d, 360 - d) >= 8; });
+    // First the 8 classic colors, then the others, then anything
+    const free = FIRST_COLORS.concat(COLORS.map((c) => c.hue)).find(isFree);
+    return free !== undefined ? free : COLORS[data.branches.length % COLORS.length].hue;
   }
 
+  // Drawn once when the window opens; then syncColor() only updates it
+  // (so the slider can be dragged smoothly)
   function renderSwatches() {
-    $('[data-bd-swatches]').innerHTML = COLORS.map((c) => `
-      <label class="swatch" style="--hue: ${c.hue}">
-        <input type="radio" name="bhue" value="${c.hue}" ${c.hue === pickedHue ? 'checked' : ''}>
-        <span class="sr-only">${c.name}</span>
-      </label>`).join('');
+    // Colors already used by OTHER branches: a small ring + the name in the tooltip
+    // ("close" = less than 8 steps apart on the color wheel, they look the same)
+    const others = data.branches.filter((b) => b.id !== editingBranchId);
+    const near = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d) < 8; };
+    $('[data-bd-swatches]').innerHTML = COLORS.map((c) => {
+      const owner = others.find((b) => near(Number(b.hue), c.hue));
+      const used = owner ? owner.name : '';
+      const label = used ? `${c.name} (déjà prise par ${used})` : c.name;
+      return `
+      <label class="swatch${used ? ' is-used' : ''}" style="--hue: ${c.hue}" title="${esc(label)}">
+        <input type="radio" name="bhue" value="${c.hue}">
+        <span class="sr-only">${esc(label)}</span>
+      </label>`;
+    }).join('') + `
+      <label class="swatch swatch--custom" data-bd-custom title="Personnalisée (avec la barre arc-en-ciel)">
+        <input type="radio" name="bhue" value="custom">
+        <span class="sr-only">Couleur personnalisée</span>
+      </label>`;
+    syncColor();
+  }
+
+  // Show the chosen color everywhere: the checked dot, the slider, the preview
+  function syncColor() {
+    const known = COLORS.some((c) => c.hue === pickedHue);
+    branchDialog.querySelectorAll('input[name="bhue"]').forEach((r) => {
+      r.checked = r.value === 'custom' ? !known : Number(r.value) === pickedHue;
+    });
+    const custom = $('[data-bd-custom]');
+    if (custom) custom.style.setProperty('--hue', pickedHue);
+    $('[data-bd-hue]').value = pickedHue;
+    $('[data-bd-preview]').style.setProperty('--hue', pickedHue);
+    $('[data-bd-preview-name]').textContent = nameInput.value.trim() || 'Nouvelle branche';
   }
 
   function showBranchConfirm(on) {
@@ -837,7 +876,21 @@
   }
 
   branchDialog.addEventListener('change', (e) => {
-    if (e.target.name === 'bhue') pickedHue = Number(e.target.value);
+    if (e.target.name !== 'bhue') return;
+    // "custom" = the color of the slider
+    pickedHue = e.target.value === 'custom' ? Number($('[data-bd-hue]').value) : Number(e.target.value);
+    syncColor();
+  });
+
+  // The rainbow slider: the color follows while she drags
+  $('[data-bd-hue]').addEventListener('input', (e) => {
+    pickedHue = Number(e.target.value);
+    syncColor();
+  });
+
+  // The preview shows the name while she types it
+  nameInput.addEventListener('input', () => {
+    $('[data-bd-preview-name]').textContent = nameInput.value.trim() || 'Nouvelle branche';
   });
 
   $('[data-branch-form]').addEventListener('submit', (e) => {

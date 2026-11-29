@@ -348,7 +348,20 @@
       </div>
       <fieldset class="field">
         <legend>Couleur</legend>
+        <!-- 17 ready colors + "custom" (the last dot). A small ring = already used by another branch. -->
         <div class="swatches" data-bd-swatches></div>
+        <!-- Any color: a rainbow slider (0 to 359 = all around the color wheel) -->
+        <div class="hue-custom">
+          <label class="hue-custom__label" for="branch-hue">Ou n’importe quelle couleur :</label>
+          <input class="hue-range" type="range" id="branch-hue" min="0" max="359" step="1" data-bd-hue>
+        </div>
+        <!-- Live preview: how the branch will look -->
+        <div class="bpreview" data-bd-preview aria-hidden="true">
+          <svg class="mark" aria-hidden="true"><use href="#i-tri"/></svg>
+          <span class="bpreview__name" data-bd-preview-name>Nouvelle branche</span>
+          <span class="bpreview__pill">bulletin 5,0</span>
+          <span class="bpreview__ring"><span>5,00</span></span>
+        </div>
       </fieldset>
       <label class="switch switch--big">
         <input type="checkbox" id="branch-counts" checked>
