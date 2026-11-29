@@ -1261,8 +1261,8 @@
    - each grade is a button: hover = colored outline, like a selected cell */
 
 .sheet-wrap {
-  --row-h: 68px;                       /* height of one row */
-  --cell-w: 76px;                      /* width of one grade column */
+  --row-h: 78px;                       /* height of one row */
+  --cell-w: 84px;                      /* width of one grade column */
   --name-w: 168px;                     /* width of the first column */
   --solid: var(--panel-solid);         /* opaque background (sticky columns) */
   --head: color-mix(in srgb, var(--panel-solid) 93%, var(--text));
@@ -1366,6 +1366,36 @@
   background-size: 8px 8px;
 }
 
+/* "+" at the end of a row: add a grade in that semester */
+.sheet__col--add,
+.sheet__td--add {
+  min-width: 58px;
+  width: 58px;
+}
+
+.sheet__plus {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sheet__plus:hover {
+  border-style: solid;
+  border-color: var(--hot);
+  color: var(--hot);
+}
+
+.sheet__plus .ic {
+  width: 18px;
+  height: 18px;
+}
+
 /* Where semester 2 starts (view "Année"): a colored line */
 .sheet__td.is-new-sem {
   border-left: 2px solid var(--hot);
@@ -1397,6 +1427,18 @@
 
 .sheet__value {
   font: 650 1.2rem/1.1 var(--font-display);
+}
+
+/* The test name, small, cut with "…" when too long (full name in the tooltip) */
+.sheet__name-test {
+  max-width: calc(var(--cell-w) + 34px);
+  overflow: hidden;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 
 .sheet__date {

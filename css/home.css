@@ -862,6 +862,22 @@
   opacity: calc(var(--depth) * 1.4 - 0.2);
 }
 
+/* A test today or tomorrow: a ring grows out of Agenda and Révision, again
+   and again (only transform + opacity: smooth) */
+.orb__pulse {
+  position: absolute;
+  inset: 0;
+  border: 2px solid hsl(var(--hue) calc(100% * var(--hs, 1)) 75%);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: orb-pulse 2.2s ease-out infinite;
+}
+
+@keyframes orb-pulse {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+
 /* Hover (mouse) or keyboard: the sphere grows and glows, the orbit stops */
 .orbit__item.is-hot .orb__sphere,
 .orb:focus-visible .orb__sphere {

@@ -93,6 +93,20 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   (next test, general average of the current semester, minutes studied today vs goal; can be hidden
   in Réglages). Triangles float gently.
 
+## Comfort features (QoL, added in the "polish everything" pass)
+- UNDO AFTER DELETE: `BM.toast(msg, { action: 'Annuler', onAction, onClose(undone), duration })`
+  (js/common.js) shows a button in the message (6 s); Ctrl+Z does the same while it is shown.
+  Used for: grade, branch (with its grades/tests), test (Agenda), document (Révision), board page.
+  Things in IndexedDB (notes, photos) are deleted only in onClose when NOT undone. Use this pattern
+  for every new delete. Never use alert/confirm.
+- Forms remember the last branch used (`bm-last-branch`) for "Nouvelle note" and "Nouveau test".
+- Backup reminder on the home page: data exists and no backup for 14 days (`bm-last-backup`, set
+  when she copies the backup in Réglages) → message "Sauvegarder" (at most every 3 days,
+  `bm-backup-nag`) that opens reglages.html#donnees.
+- Home orbit: a test today/tomorrow → Agenda and Révision spheres pulse (`.orb__pulse`).
+- Grade table: test title in each cell, "+" at the end of each semester row (`data-gv-add-sem`).
+- "?" = shortcuts list (Réglages #raccourcis). Phones: browser bar color follows the page background.
+
 ## Réglages (decided)
 - Saved in localStorage `bm-settings` via `BM.settings` (js/common.js: get / set / all / reset).
   The <head> script of EVERY page applies them before drawing (data-theme, data-palette,

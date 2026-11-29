@@ -1549,6 +1549,29 @@ kbd {
   transform: translate(-50%, 0) scale(1);
 }
 
+/* A message with a button ("Annuler"): the button can be clicked */
+.toast.has-action {
+  padding-right: 8px;
+  pointer-events: auto;
+}
+
+.toast__action {
+  flex: none;
+  min-height: 34px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-grad);
+  color: #fff;
+  font: 650 14px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.toast__action:hover {
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
 /* SEARCH WINDOW (Ctrl K or /): built by js/common.js */
 .search {
   width: min(640px, calc(100vw - 24px));

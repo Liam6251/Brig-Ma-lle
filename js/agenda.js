@@ -212,7 +212,7 @@
     data = D.load();
     editingId = test ? test.id : null;
     $('[data-dialog-title]').textContent = test ? 'Modifier le test' : 'Nouveau test';
-    const chosen = test ? test.branchId : (opts.branchId || (data.branches.length === 1 ? data.branches[0].id : null));
+    const chosen = test ? test.branchId : (opts.branchId || lastBranch());
     $('[data-branch-pick]').innerHTML = branchPickHtml(chosen);
     $('[data-no-branch]').hidden = data.branches.length > 0;
     titleInput.value = test ? test.title : '';
@@ -230,6 +230,14 @@
     // Focus: the branch if none chosen yet, else the title
     const firstRadio = form.querySelector('input[name="branch"]');
     if (!chosen && firstRadio) firstRadio.focus(); else titleInput.focus();
+  }
+
+  // The branch she used last time (or the only one): one click less
+  function lastBranch() {
+    if (data.branches.length === 1) return data.branches[0].id;
+    let id = null;
+    try { id = localStorage.getItem('bm-last-branch'); } catch (e) { /* ignore */ }
+    return data.branches.some((b) => b.id === id) ? id : null;
   }
 
   function closeForm() {
@@ -267,6 +275,7 @@
       data.tests.push(Object.assign({ id: D.makeId(), createdAt: Date.now() }, values));
     }
     save();
+    try { localStorage.setItem('bm-last-branch', values.branchId); } catch (err) { /* ignore */ }
     const wasNew = !editingId;
     closeForm();
 
@@ -284,12 +293,26 @@
   $('[data-confirm-yes]').addEventListener('click', () => {
     const id = editingId;
     data = D.load();
+    const removed = data.tests.find((t) => t.id === id);
     data.tests = data.tests.filter((t) => t.id !== id);
     save();
-    if (BM.notesDB) BM.notesDB.deleteKey(`test:${id}`);   // her notes and photos of this test
     closeForm();
     renderAll();
-    BM.toast('Test supprimé.');
+    BM.toast('Test supprimé.', {
+      action: 'Annuler',
+      onAction: () => {
+        if (!removed) return;
+        data = D.load();
+        data.tests.push(removed);
+        save();
+        renderAll();
+        BM.toast('Test remis.');
+      },
+      // Not undone: now her notes and photos of this test are really deleted
+      onClose: (undone) => {
+        if (!undone && BM.notesDB) BM.notesDB.deleteKey(`test:${id}`);
+      }
+    });
   });
 
   dialog.addEventListener('click', (e) => {

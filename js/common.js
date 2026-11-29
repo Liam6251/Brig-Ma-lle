@@ -74,6 +74,13 @@
     return settings.theme === 'light' ? 'light' : 'dark';
   }
 
+  // Phones: the browser's top bar takes the color of the page background
+  function syncBarColor() {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta || !document.body) return;
+    setTimeout(function () { meta.setAttribute('content', getComputedStyle(document.body).backgroundColor); }, 60);
+  }
+
   // Put the settings on <html> (the CSS reads these attributes)
   function applySettings() {
     root.setAttribute('data-theme', realTheme());
@@ -84,6 +91,7 @@
     root.setAttribute('data-density', settings.density);
     root.setAttribute('data-home', settings.home === 'triangles' ? 'triangles' : 'orbit');
     syncThemeButton();
+    syncBarColor();
   }
 
   /* The color palettes (Réglages → Couleurs). The colors themselves are in
@@ -191,13 +199,68 @@
   var toastEl = document.querySelector('[data-toast]');
   var toastTimer = 0;
 
-  BM.toast = function (message) {
+  /* BM.toast(message) = a small message for 2.8 s.
+     BM.toast(message, { action: 'Annuler', onAction, onClose, duration })
+       = the message has a BUTTON (for example "Annuler" after a delete):
+         onAction() runs when she clicks it (or presses Ctrl+Z),
+         onClose(undone) runs when the message goes away (undone = true if she clicked).
+       Used to delete things for real only at the end (photos, notes), so "Annuler"
+       can bring everything back. */
+  var toastAction = null;
+
+  function hideToast() {
+    if (toastEl) toastEl.classList.remove('is-visible');
+  }
+
+  // The message with a button is over: tell its owner (clicked or not)
+  function finishToast(undone) {
+    var a = toastAction;
+    toastAction = null;
+    if (toastEl) toastEl.classList.remove('has-action');
+    if (a && a.onClose) a.onClose(undone);
+  }
+
+  BM.toast = function (message, opts) {
     if (!toastEl) return;
-    toastEl.textContent = message;
+    opts = opts || {};
+    finishToast(false);                  // an older message with a button ends now
+    toastEl.textContent = '';
+    var text = document.createElement('span');
+    text.textContent = message;
+    toastEl.appendChild(text);
+    if (opts.action) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast__action';
+      btn.textContent = opts.action;
+      toastAction = { onAction: opts.onAction, onClose: opts.onClose };
+      toastEl.classList.add('has-action');
+      btn.addEventListener('click', BM.toastAction);
+      toastEl.appendChild(btn);
+    }
     toastEl.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 2800);
+    toastTimer = setTimeout(function () {
+      finishToast(false);
+      hideToast();
+    }, opts.duration || (opts.action ? 6000 : 2800));
   };
+
+  // Click on the button of the message (or Ctrl+Z while it is shown)
+  BM.toastAction = function () {
+    var a = toastAction;
+    if (!a) return false;
+    toastAction = null;
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('has-action');
+    hideToast();
+    if (a.onAction) a.onAction();
+    if (a.onClose) a.onClose(true);
+    return true;
+  };
+
+  // Leaving the page: what was waiting is done now (e.g. deleting photos)
+  window.addEventListener('pagehide', function () { finishToast(false); });
 
 
   /* ---------- 5. "COMING SOON" LINKS ----------
@@ -407,8 +470,14 @@
 
 
   /* ---------- 8. KEYBOARD SHORTCUTS ----------
-     1–4 = open a section, T = theme, / or Ctrl K = search, comma = Réglages. */
+     1–4 = open a section, T = theme, / or Ctrl K = search, comma = Réglages,
+     ? = the list of shortcuts, Ctrl+Z right after a delete = "Annuler". */
   document.addEventListener('keydown', function (event) {
+    // Ctrl+Z while "… supprimé · Annuler" is shown = bring it back
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && toastAction) {
+      var typing = event.target && /^(input|textarea)$/i.test(event.target.tagName || '');
+      if (!typing && BM.toastAction()) { event.preventDefault(); return; }
+    }
     // Ctrl K / Cmd K works everywhere, even while typing
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
@@ -430,6 +499,11 @@
       openSearch();
     } else if (event.key === ',') {
       location.href = 'reglages.html';
+    } else if (event.key === '?') {
+      // The list of shortcuts (in Réglages)
+      var keys = document.getElementById('raccourcis');
+      if (keys) keys.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'start' });
+      else location.href = 'reglages.html#raccourcis';
     }
   });
   /* ---------- 9. EFFECTS ----------

@@ -629,12 +629,24 @@
       confirmDocId = null;
       renderDocs();
     } else if (del) {
+      // It disappears now, but is really deleted only when the message is gone
+      // (so "Annuler" can bring it back)
       const id = del.dataset.docDelete;
-      NDB.deleteFile(id).then(() => {
-        docs = docs.filter((d) => d.id !== id);
-        confirmDocId = null;
-        renderDocs();
-        BM.toast('Document supprimé.');
+      const at = docs.findIndex((d) => d.id === id);
+      const removed = docs[at];
+      const shownFor = currentItem ? currentItem.key : null;
+      docs = docs.filter((d) => d.id !== id);
+      confirmDocId = null;
+      renderDocs();
+      BM.toast('Document supprimé.', {
+        action: 'Annuler',
+        onAction: () => {
+          if (removed && currentItem && currentItem.key === shownFor) {   // still on the same test: show it again
+            docs.splice(Math.max(0, at), 0, removed);
+            renderDocs();
+          }
+        },
+        onClose: (undone) => { if (!undone) NDB.deleteFile(id); }
       });
     } else if (view) {
       openLightbox(view.dataset.docView);

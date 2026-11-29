@@ -167,7 +167,44 @@
       .reduce(function (sum, x) { return sum + x.minutes; }, 0);
     info('timer', minutes + ' / ' + (Number(timer.goal) || 60) + ' min aujourd’hui');
     // Agenda: when is the next test
-    if (coming.length) info('agenda', 'Test ' + D.relativeDay(D.parseDay(coming[0].date)).text);
+    if (coming.length) {
+      var rel = D.relativeDay(D.parseDay(coming[0].date));
+      info('agenda', 'Test ' + rel.text);
+      // A test today or tomorrow: Agenda and Révision pulse softly (look at me!)
+      if (rel.days <= 1) {
+        orbit.querySelectorAll('.orb[href="agenda.html"], .orb[href="revision.html"]').forEach(function (orb) {
+          var pulse = document.createElement('span');
+          pulse.className = 'orb__pulse';
+          pulse.setAttribute('aria-hidden', 'true');
+          orb.querySelector('.orb__sphere').appendChild(pulse);
+          orb.closest('.orbit__item').classList.add('is-urgent');
+        });
+      }
+    }
+
+    // BACKUP REMINDER: her data lives only in this browser. If she has grades or
+    // tests and did not save a copy for 14 days, a message offers to do it
+    // (at most once every 3 days, so it never nags).
+    var DAY = 86400000;
+    var lastBackup = 0;
+    var lastNag = 0;
+    try {
+      lastBackup = Number(localStorage.getItem('bm-last-backup')) || 0;
+      lastNag = Number(localStorage.getItem('bm-backup-nag')) || 0;
+    } catch (e) { /* ignore */ }
+    var hasData = data.grades.length + data.tests.length > 0;
+    if (hasData && Date.now() - lastBackup > 14 * DAY && Date.now() - lastNag > 3 * DAY) {
+      try { localStorage.setItem('bm-backup-nag', String(Date.now())); } catch (e) { /* ignore */ }
+      setTimeout(function () {
+        if (BM.toast) {
+          BM.toast(lastBackup ? 'Ta dernière sauvegarde date un peu.' : 'Pense à sauvegarder tes notes.', {
+            action: 'Sauvegarder',
+            duration: 9000,
+            onAction: function () { location.href = 'reglages.html#donnees'; }
+          });
+        }
+      }, 2500);
+    }
   })();
 
   // b) THE MOTION

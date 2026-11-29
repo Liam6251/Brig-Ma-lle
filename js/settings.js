@@ -118,6 +118,8 @@
 
   $('[data-backup-copy]').addEventListener('click', () => {
     const text = backupText();
+    // Remember when (the home page reminds her to save again after 14 days)
+    try { localStorage.setItem('bm-last-backup', String(Date.now())); } catch (e) { /* ignore */ }
     const box = $('[data-backup-text]');
     // Copying can be refused by some browsers: then the text is shown, selected
     const showBox = () => {

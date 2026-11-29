@@ -650,7 +650,7 @@
         page().strokes = [];
         redraw();
         changed();
-        if (BM.toast) BM.toast('Page effacée. Appuie sur ↶ pour annuler.');
+        if (BM.toast) BM.toast('Page effacée.', { action: 'Annuler', onAction: undo });
       } else if (b.hasAttribute('data-focus')) {
         setFocus(!root.classList.contains('is-focus'));
       } else if (b.hasAttribute('data-page-prev')) {
@@ -669,10 +669,20 @@
           return;
         }
         disarmDelete();
-        data.pages.splice(pageIndex, 1);
+        const removedAt = pageIndex;
+        const removedPage = data.pages.splice(pageIndex, 1)[0];
         goToPage(pageIndex);
         changed();
-        if (BM.toast) BM.toast('Page supprimée.');
+        if (BM.toast) {
+          BM.toast('Page supprimée.', {
+            action: 'Annuler',
+            onAction: () => {
+              data.pages.splice(removedAt, 0, removedPage);   // back at the same place
+              goToPage(removedAt);
+              changed();
+            }
+          });
+        }
       }
       saveTools();
       updateBar();

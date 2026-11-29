@@ -301,6 +301,7 @@
       <td class="sheet__td${newSem}">
         <button class="sheet__cell" type="button" data-edit-grade="${esc(g.id)}" title="${esc(label)}" aria-label="${esc(label)}">
           <b class="sheet__value v-${g.value < 4 ? 'low' : 'ok'}">${short(g.value)}</b>
+          ${g.title ? `<span class="sheet__name-test">${esc(g.title)}</span>` : ''}
           <span class="sheet__date">${g.date ? dateText(g.date) : '—'}</span>
           <span class="sheet__weight w-${String(g.weight).replace('.', '')}">${weightText(g.weight)}</span>
         </button>
@@ -322,6 +323,9 @@
     // Every row gets the same number of columns: the longest row decides
     const n = Math.max(1, ...rows.map((r) => r.grades.length));
     const cols = Array.from({ length: n }, (_, i) => `<th class="sheet__col" scope="col">${i + 1}</th>`).join('');
+    // A "+" at the end of each row: add a grade straight into that semester
+    const canAdd = rows.some((r) => r.addSem);
+    const addHead = canAdd ? '<th class="sheet__col sheet__col--add" scope="col"><span class="sr-only">Ajouter</span></th>' : '';
     const body = rows.map((r) => {
       const cells = Array.from({ length: n }, (_, i) => (r.grades[i]
         ? sheetCell(r.grades[i], r.grades[i - 1])
@@ -330,13 +334,14 @@
         <tr class="sheet__tr${r.off ? ' is-off' : ''}" style="--hue: ${r.hue}">
           <th class="sheet__row" scope="row">${r.head}</th>
           ${cells}
+          ${canAdd ? `<td class="sheet__td sheet__td--add"><button class="sheet__plus" type="button" data-gv-add-sem="${r.addSem}" aria-label="Ajouter une note au semestre ${r.addSem}" title="Ajouter une note">${icon('plus')}</button></td>` : ''}
           ${sheetAvg(r.avg)}
         </tr>`;
     }).join('');
     const tfoot = foot ? `
       <tfoot>
         <tr class="sheet__foot">
-          <th class="sheet__row" scope="row" colspan="${n + 1}">${foot.label}</th>
+          <th class="sheet__row" scope="row" colspan="${n + 1 + (canAdd ? 1 : 0)}">${foot.label}</th>
           ${sheetAvg(foot.avg)}
         </tr>
       </tfoot>` : '';
@@ -348,6 +353,7 @@
             <tr>
               <th class="sheet__corner" scope="col">${corner}</th>
               ${cols}
+              ${addHead}
               <th class="sheet__avg sheet__avg--head" scope="col">Moyenne</th>
             </tr>
           </thead>
@@ -482,6 +488,7 @@
       hue: b.hue,
       grades: gradesOf(b.id, `s${sem}`),
       avg: stats[`s${sem}`],
+      addSem: sem,
       head: `<span class="sheet__sem">Semestre ${sem}</span>`
     }));
     const add = `<button class="btn btn--primary sheet__add" type="button" data-gv-add>${icon('plus')}Ajouter une note</button>`;
@@ -638,7 +645,7 @@
     editingId = grade ? grade.id : null;
     const today = D.dayKey(new Date());
     form = {
-      branchId: grade ? grade.branchId : (opts && opts.branchId) || (data.branches.length === 1 ? data.branches[0].id : null),
+      branchId: grade ? grade.branchId : (opts && opts.branchId) || lastBranch(),
       weight: grade ? Number(grade.weight) || 1 : 1,
       semester: grade ? grade.semester : (opts && opts.semester) || currentSemester(),
       testId: grade ? grade.testId || null : null
@@ -659,6 +666,14 @@
     } else {
       valueInput.focus();
     }
+  }
+
+  // The branch she used last time (or the only one): one click less
+  function lastBranch() {
+    if (data.branches.length === 1) return data.branches[0].id;
+    let id = null;
+    try { id = localStorage.getItem('bm-last-branch'); } catch (e) { /* ignore */ }
+    return findBranch(id) ? id : null;
   }
 
   function closeGrade() {
@@ -723,6 +738,7 @@
     if (editingId) Object.assign(data.grades.find((g) => g.id === editingId) || {}, values);
     else data.grades.push(Object.assign({ id: D.makeId(), createdAt: Date.now() }, values));
     save();
+    try { localStorage.setItem('bm-last-branch', values.branchId); } catch (err) { /* ignore */ }
     const wasNew = !editingId;
     closeGrade();
 
@@ -736,11 +752,23 @@
   $('[data-gd-no]').addEventListener('click', () => { showConfirm(false); $('[data-gd-delete]').focus(); });
   $('[data-gd-yes]').addEventListener('click', () => {
     data = D.load();
+    const removed = data.grades.find((g) => g.id === editingId);
     data.grades = data.grades.filter((g) => g.id !== editingId);
     save();
     closeGrade();
     render();
-    BM.toast('Note supprimée.');
+    // "Annuler" puts it back (6 s, or Ctrl+Z)
+    BM.toast('Note supprimée.', {
+      action: 'Annuler',
+      onAction: () => {
+        if (!removed) return;
+        data = D.load();
+        data.grades.push(removed);
+        save();
+        render();
+        BM.toast('Note remise.');
+      }
+    });
   });
 
   gradeDialog.addEventListener('click', (e) => { if (e.target === gradeDialog) closeGrade(); });
@@ -854,16 +882,34 @@
     const id = editingBranchId;
     data = D.load();
     const branch = findBranch(id);
-    (data.tests || []).filter((t) => t.branchId === id).forEach((t) => {
-      if (BM.notesDB) BM.notesDB.deleteKey(`test:${t.id}`);   // her notes and photos of this test
-    });
+    // Keep a copy of everything, for "Annuler"
+    const place = data.branches.findIndex((b) => b.id === id);
+    const oldGrades = data.grades.filter((g) => g.branchId === id);
+    const oldTests = (data.tests || []).filter((t) => t.branchId === id);
     data.branches = data.branches.filter((b) => b.id !== id);
     data.grades = data.grades.filter((g) => g.branchId !== id);
     data.tests = (data.tests || []).filter((t) => t.branchId !== id);
     save();
     closeBranchForm();
     if (branchId === id) go(''); else render();
-    BM.toast(`« ${branch ? branch.name : 'Branche'} » supprimée.`);
+    BM.toast(`« ${branch ? branch.name : 'Branche'} » supprimée.`, {
+      action: 'Annuler',
+      onAction: () => {
+        if (!branch) return;
+        data = D.load();
+        data.branches.splice(Math.max(0, place), 0, branch);   // back at the same place
+        data.grades = data.grades.concat(oldGrades);
+        data.tests = (data.tests || []).concat(oldTests);
+        save();
+        render();
+        BM.toast(`« ${branch.name} » est revenue.`);
+      },
+      // Not undone: now her notes and photos of these tests are really deleted
+      onClose: (undone) => {
+        if (undone || !BM.notesDB) return;
+        oldTests.forEach((t) => BM.notesDB.deleteKey(`test:${t.id}`));
+      }
+    });
   });
 
   branchDialog.addEventListener('click', (e) => {
@@ -970,6 +1016,7 @@
     else if (t.closest('[data-back]')) go('');
     else if (t.closest('[data-new-grade]')) openGrade(null);
     else if (t.closest('[data-gv-add]')) openGrade(null, { branchId, semester: period === 'year' ? null : workSemester() });
+    else if (t.closest('[data-gv-add-sem]')) openGrade(null, { branchId, semester: Number(t.closest('[data-gv-add-sem]').dataset.gvAddSem) });
     else if (edit) openGrade(data.grades.find((g) => g.id === edit.dataset.editGrade));
     else if (wiW) {
       // Only move the "chosen" mark in this row (the pill slides), then update the results
