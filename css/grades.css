@@ -5,6 +5,7 @@
    3. Branch cards (colored tab, pills, ring)
    4. Window 1: grades of a branch
    5. Window 2: the grade form
+   6. The table "like Excel" (Tableau view + "Toutes les notes" tab)
    (Big button, form windows, pills, .seg: style.css)
    ============================================================= */
 
@@ -1247,5 +1248,336 @@
   .chart__axis {
     grid-template-columns: minmax(64px, 96px) 1fr 2.8em;
     gap: 10px;
+  }
+}
+
+
+/* ---------- 6. THE TABLE "LIKE EXCEL" ----------
+   Used by the "Tableau" view (one row per branch) and the
+   "Toutes les notes" tab (one row per semester), see js/grades.js.
+   - grid lines like a spreadsheet, numbers all the same width
+   - the first column (names) and the last one (averages) are "sticky":
+     they stay in place when the grades scroll sideways
+   - each grade is a button: hover = colored outline, like a selected cell */
+
+/* Filters on the left, "Cartes / Tableau" on the right */
+.hub-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.seg--layout .seg__btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.sheet-wrap {
+  --row-h: 68px;                       /* height of one row */
+  --cell-w: 76px;                      /* width of one grade column */
+  --name-w: 168px;                     /* width of the first column */
+  --solid: var(--panel-solid);         /* opaque background (sticky columns) */
+  --head: color-mix(in srgb, var(--panel-solid) 93%, var(--text));
+  overflow-x: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--solid);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 18px 40px -24px var(--shadow);
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  animation: pane-in 0.5s var(--ease-apple) backwards;
+}
+
+.sheet-wrap:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+}
+
+.sheet {
+  width: 100%;
+  border-collapse: separate;           /* needed for the sticky columns */
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;  /* all digits the same width */
+}
+
+/* Thin grid lines */
+.sheet th,
+.sheet td {
+  padding: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.sheet tr > :last-child {
+  border-right: 0;
+}
+
+.sheet tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* Header row: 1, 2, 3... like the column letters of Excel */
+.sheet thead th {
+  height: 36px;
+  background: var(--head);
+  border-bottom-color: var(--line-strong);
+  color: var(--faint);
+  font: 650 12px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sheet__col {
+  min-width: var(--cell-w);
+}
+
+/* FIRST COLUMN: names (sticky on the left).
+   ".sheet" in front makes these rules stronger than ".sheet th" (centered). */
+.sheet .sheet__corner,
+.sheet .sheet__row {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: var(--name-w);
+  max-width: 240px;
+  background: var(--solid);
+  border-right-color: var(--line-strong) !important;
+  box-shadow: 10px 0 16px -14px var(--shadow);
+  text-align: left;
+}
+
+.sheet thead .sheet__corner {
+  z-index: 2;
+  padding: 0 16px;
+  background: var(--head);
+  text-align: left;
+}
+
+/* Branch name: a button that opens the branch */
+.sheet__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--row-h);
+  padding: 0 14px 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet__name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet__name small {
+  flex: none;
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.sheet__name:hover {
+  color: hsl(var(--hue) 85% var(--mark-l));
+}
+
+.sheet__sem {
+  display: block;
+  padding: 0 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* A branch that does not count in the general average: a bit faded */
+.sheet__tr.is-off .sheet__name span {
+  opacity: 0.65;
+}
+
+/* ONE GRADE */
+.sheet__td {
+  min-width: var(--cell-w);
+  height: var(--row-h);
+}
+
+/* Empty box (this row has fewer grades): a faint dot */
+.sheet__td--empty {
+  background-image: radial-gradient(var(--line-strong) 1.5px, transparent 2px);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 8px 8px;
+}
+
+/* Where semester 2 starts (view "Année"): a colored line */
+.sheet__td.is-new-sem {
+  border-left: 2px solid var(--hot);
+}
+
+.sheet__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--row-h);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Hover / keyboard: outlined like the selected cell of a spreadsheet */
+.sheet__cell:hover,
+.sheet__cell:focus-visible {
+  outline: none;
+  background: hsl(var(--hue) 80% 55% / 0.12);
+  box-shadow: inset 0 0 0 2px hsl(var(--hue) 85% var(--mark-l));
+}
+
+.sheet__value {
+  font: 650 1.2rem/1.1 var(--font-display);
+}
+
+.sheet__date {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The weight: ×½ petit test, ×1 test, ×2 examen (examen = colored) */
+.sheet__weight {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.sheet__weight.w-2 {
+  background: hsl(var(--hue) 80% 55% / 0.2);
+  color: hsl(var(--hue) 85% var(--mark-l));
+}
+
+/* The whole row lights up a little under the mouse */
+.sheet__tr:hover > * {
+  background-image: linear-gradient(hsl(var(--hue) 80% 55% / 0.06), hsl(var(--hue) 80% 55% / 0.06));
+}
+
+/* LAST COLUMN: the average (sticky on the right) */
+.sheet__avg {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  min-width: 118px;
+  padding: 0 12px !important;
+  background: var(--solid);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: -10px 0 16px -14px var(--shadow);
+  white-space: nowrap;
+}
+
+.sheet__avg b {
+  margin-right: 6px;
+  font: 700 1.15rem/1 var(--font-display);
+}
+
+.sheet__avg .pill {
+  padding: 1px 8px;
+  font-size: 11.5px;
+}
+
+.sheet thead .sheet__avg--head {
+  z-index: 2;
+  background: var(--head);
+  color: var(--hot);
+}
+
+/* Bottom row: "Moyenne générale" (or "Année") */
+.sheet__foot > * {
+  height: 58px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--panel-solid) 90%, var(--hot));
+}
+
+.sheet .sheet__foot .sheet__row {
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--panel-solid) 90%, var(--hot));
+  font-weight: 700;
+}
+
+/* Small help line under the table */
+.sheet__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 4px 0;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet__hint .ic {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+
+/* "Ajouter une note" above the table of a branch */
+.sheet__add {
+  margin-bottom: 14px;
+}
+
+/* Phone: narrower columns, the average on two lines */
+@media (max-width: 560px) {
+  .sheet-wrap {
+    --row-h: 62px;
+    --cell-w: 62px;
+    --name-w: 112px;
+    border-radius: 16px;
+  }
+
+  .sheet__name {
+    gap: 7px;
+    padding: 0 10px 0 12px;
+    font-size: 14px;
+  }
+
+  .sheet__name small {
+    display: none;
+  }
+
+  .sheet__sem {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .sheet__avg {
+    min-width: 76px;
+    padding: 0 8px !important;
+  }
+
+  .sheet__avg b {
+    display: block;
+    margin: 0 0 4px;
   }
 }

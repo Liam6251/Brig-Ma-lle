@@ -2,10 +2,11 @@
    BRIG MAËLLE · "Notes et moyennes" page script
    1. Setup
    2. Math: averages, bulletin (rounded to ½), trend
-   3. View 1: period, general average, filters, branch cards
+   3. View 1: period, general average, filters, branch cards OR table
+      3b. The table "like Excel" (used by view 1 AND tab 4b)
    4. View 2: one branch: 3 boxes + 4 tabs
       4a. "Mes notes": add button + progress chart
-      4b. "Toutes les notes"
+      4b. "Toutes les notes": the table, one row per semester
       4c. "Et si…": imaginary grades
       4d. "Objectif": which grade she needs
    5. The grade form (add / change / delete)
@@ -31,6 +32,10 @@
   let period = currentSemester() === 1 ? 's1' : 's2';
   try { const p = localStorage.getItem(PERIOD_KEY); if (['s1', 's2', 'year'].includes(p)) period = p; } catch (e) { /* ignore */ }
   let filter = 'all';
+  // How the branches are shown: 'cards' or 'table' (saved, like the period)
+  const LAYOUT_KEY = 'bm-grades-layout';
+  let layout = 'cards';
+  try { if (localStorage.getItem(LAYOUT_KEY) === 'table') layout = 'table'; } catch (e) { /* ignore */ }
   let branchId = null;           // the branch on screen (view 2)
   let tab = 'overview';
   let whatIf = [{ value: 5, weight: 1 }];   // imaginary grades ("Et si…")
@@ -269,13 +274,119 @@
     // The last card "+ Ajouter une branche" (only in "Toutes")
     const addCard = filter === 'all' && data.branches.length
       ? `<li><button class="gcard-add" type="button" data-new-branch>${icon('plus')}<span>Ajouter une branche</span></button></li>` : '';
-    $('[data-cards]').innerHTML = shown.map(card).join('') + addCard;
+    // Cards OR table (the switch "Cartes / Tableau" is only moved, not redrawn)
+    segOnce(document.querySelector('.seg--layout'), '', 'data-layout', layout);
+    const asTable = layout === 'table' && shown.length > 0;
+    $('[data-cards]').hidden = asTable;
+    $('[data-sheet]').hidden = !asTable;
+    if (asTable) {
+      $('[data-cards]').innerHTML = '';
+      $('[data-sheet]').innerHTML = hubSheet(shown);
+    } else {
+      $('[data-sheet]').innerHTML = '';
+      $('[data-cards]').innerHTML = shown.map(card).join('') + addCard;
+    }
     $('[data-empty]').hidden = shown.length > 0;
     $('[data-empty-link]').hidden = data.branches.length > 0;
     $('[data-empty-text]').textContent = !data.branches.length
       ? 'Pas encore de branche. Commence par ajouter tes branches (Français, Maths…).'
       : 'Aucune branche ici. Bien joué !';
     renderComparison();
+  }
+
+
+  /* ---------- 3b. THE TABLE "LIKE EXCEL" ----------
+     A real <table>: one row per branch (or per semester), the grades from
+     left to right (oldest first), and the AVERAGE in the last column.
+     The first column (names) and the last one (averages) stay in place
+     when she scrolls sideways (position: sticky in grades.css).
+     Each grade is a button: a click opens it to change or delete it.
+
+     rows = [{ head: 'html of the first cell', hue, grades: [...], avg, off }]
+     foot = { label, avg } (optional last row, e.g. "Moyenne générale") */
+  const weightText = (w) => (Number(w) === 0.5 ? '×½' : `×${w}`);
+
+  function sheetCell(g, prev) {
+    // A thin line where semester 2 starts (in the "Année" view)
+    const newSem = prev && prev.semester !== g.semester ? ' is-new-sem' : '';
+    // Tooltip + screen readers: "Modifier la note 5,5 (Le passé composé · Test · 5 oct.)"
+    const details = [g.title, TYPE[g.weight] || 'Test', g.date ? dateText(g.date) : ''].filter(Boolean).join(' · ');
+    const label = `Modifier la note ${short(g.value)} (${details})`;
+    return `
+      <td class="sheet__td${newSem}">
+        <button class="sheet__cell" type="button" data-edit-grade="${esc(g.id)}" title="${esc(label)}" aria-label="${esc(label)}">
+          <b class="sheet__value v-${g.value < 4 ? 'low' : 'ok'}">${short(g.value)}</b>
+          <span class="sheet__date">${g.date ? dateText(g.date) : '—'}</span>
+          <span class="sheet__weight w-${String(g.weight).replace('.', '')}">${weightText(g.weight)}</span>
+        </button>
+      </td>`;
+  }
+
+  // The last column: average (2 decimals) + bulletin
+  function sheetAvg(avg, extra) {
+    if (avg === null) return '<td class="sheet__avg"><span class="v-none">—</span></td>';
+    return `
+      <td class="sheet__avg">
+        <b class="v-${avg < 4 ? 'low' : 'ok'}">${two(avg)}</b>
+        <span class="pill pill--bulletin is-${avg < 4 ? 'low' : 'ok'}">${bullText(bulletin(avg))}</span>
+        ${extra || ''}
+      </td>`;
+  }
+
+  function sheetHtml(corner, rows, foot, caption) {
+    // Every row gets the same number of columns: the longest row decides
+    const n = Math.max(1, ...rows.map((r) => r.grades.length));
+    const cols = Array.from({ length: n }, (_, i) => `<th class="sheet__col" scope="col">${i + 1}</th>`).join('');
+    const body = rows.map((r) => {
+      const cells = Array.from({ length: n }, (_, i) => (r.grades[i]
+        ? sheetCell(r.grades[i], r.grades[i - 1])
+        : '<td class="sheet__td sheet__td--empty"></td>')).join('');
+      return `
+        <tr class="sheet__tr${r.off ? ' is-off' : ''}" style="--hue: ${r.hue}">
+          <th class="sheet__row" scope="row">${r.head}</th>
+          ${cells}
+          ${sheetAvg(r.avg)}
+        </tr>`;
+    }).join('');
+    const tfoot = foot ? `
+      <tfoot>
+        <tr class="sheet__foot">
+          <th class="sheet__row" scope="row" colspan="${n + 1}">${foot.label}</th>
+          ${sheetAvg(foot.avg)}
+        </tr>
+      </tfoot>` : '';
+    return `
+      <div class="sheet-wrap" role="region" aria-label="${esc(caption)}" tabindex="0">
+        <table class="sheet">
+          <caption class="sr-only">${esc(caption)}</caption>
+          <thead>
+            <tr>
+              <th class="sheet__corner" scope="col">${corner}</th>
+              ${cols}
+              <th class="sheet__avg sheet__avg--head" scope="col">Moyenne</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+          ${tfoot}
+        </table>
+      </div>
+      <p class="sheet__hint">${icon('pencil')}Touche une note pour la changer · ×½ petit test · ×1 test · ×2 examen</p>`;
+  }
+
+  // View 1: one row per branch (the branches of the filter), for the period
+  function hubSheet(branches) {
+    const rows = branches.map((b) => ({
+      hue: b.hue,
+      off: b.counts === false,
+      grades: gradesOf(b.id, period),
+      avg: average(b.id, period),
+      head: `<button class="sheet__name" type="button" data-open-branch="${esc(b.id)}">
+               ${markSvg}<span>${esc(b.name)}</span>${b.counts === false ? '<small>hors moyenne</small>' : ''}
+             </button>`
+    }));
+    const label = period === 'year' ? 'l’année' : `le semestre ${period.slice(1)}`;
+    return sheetHtml('Branche', rows, { label: 'Moyenne générale', avg: D.generalAverage(data, period) },
+      `Toutes les notes pour ${label}`);
   }
 
 
@@ -391,30 +502,27 @@
   }
 
 
-  /* ---------- 4b. EVERY GRADE ---------- */
+  /* ---------- 4b. EVERY GRADE: the table "like Excel" ----------
+     One row per semester of the period, the grades from left to right,
+     the semester average at the end. In "Année": a last row with the
+     year average. */
   function renderList(b) {
     const sems = period === 'year' ? [1, 2] : [period === 's1' ? 1 : 2];
-    const html = sems.map((sem) => {
-      const list = gradesOf(b.id, `s${sem}`).slice().reverse();   // newest first
-      if (!list.length) return '';
-      return `
-        <h3 class="bd-sem">Semestre ${sem}</h3>
-        <ul class="glist">${list.map((g) => `
-          <li>
-            <button class="grow" type="button" data-edit-grade="${esc(g.id)}">
-              <span class="grow__value v-${g.value < 4 ? 'low' : 'ok'}">${short(g.value)}</span>
-              <span class="grow__text">
-                <span class="grow__title">${g.title ? esc(g.title) : TYPE[g.weight] || 'Note'}</span>
-                <span class="grow__meta">${g.date ? dateText(g.date) + ' · ' : ''}${TYPE[g.weight] || 'Test'} ×${Number(g.weight) === 0.5 ? '½' : g.weight}</span>
-              </span>
-              ${icon('pencil')}
-            </button>
-          </li>`).join('')}
-        </ul>`;
-    }).join('');
-    $('[data-gv-list]').innerHTML = html || `
-      <div class="empty-box"><p>Pas encore de note ici.</p>
-        <button class="btn btn--primary" type="button" data-gv-add>${icon('plus')}Ajouter une note</button></div>`;
+    const stats = D.branchStats(data, b.id);
+    const rows = sems.map((sem) => ({
+      hue: b.hue,
+      grades: gradesOf(b.id, `s${sem}`),
+      avg: stats[`s${sem}`],
+      head: `<span class="sheet__sem">Semestre ${sem}</span>`
+    }));
+    const add = `<button class="btn btn--primary sheet__add" type="button" data-gv-add>${icon('plus')}Ajouter une note</button>`;
+    if (!rows.some((r) => r.grades.length)) {
+      $('[data-gv-list]').innerHTML = `<div class="empty-box"><p>Pas encore de note ici.</p>${add}</div>`;
+      return;
+    }
+    $('[data-gv-list]').innerHTML = add + sheetHtml('Semestre', rows,
+      period === 'year' ? { label: 'Année', avg: stats.year } : null,
+      `Toutes les notes de ${b.name}`);
   }
 
 
@@ -858,7 +966,7 @@
 
   document.addEventListener('click', (e) => {
     // Buttons that redraw the page change smoothly (View Transition, js/common.js)
-    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-open-branch], [data-back], [data-wi-addrow], [data-wi-remove]') ? BM.vt : (fn) => fn();
+    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-layout], [data-open-branch], [data-back], [data-wi-addrow], [data-wi-remove]') ? BM.vt : (fn) => fn();
     smooth(() => {
     const t = e.target;
     // Inside the grade form
@@ -889,6 +997,11 @@
     if (per) setPeriod(per.dataset.period);
     else if (gtab) { tab = gtab.dataset.gtab; renderBranch(); }
     else if (t.closest('[data-filter]')) { filter = t.closest('[data-filter]').dataset.filter; renderHub(); }
+    else if (t.closest('[data-layout]')) {
+      layout = t.closest('[data-layout]').dataset.layout;
+      try { localStorage.setItem(LAYOUT_KEY, layout); } catch (err) { /* ignore */ }
+      renderHub();
+    }
     else if (t.closest('[data-open-branch]')) go(`#branche-${t.closest('[data-open-branch]').dataset.openBranch}`);
     else if (t.closest('[data-back]')) go('');
     else if (t.closest('[data-new-grade]')) openGrade(null);

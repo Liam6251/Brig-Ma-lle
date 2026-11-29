@@ -111,6 +111,11 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Semester 1 = August → January, semester 2 = February → July (auto from the date, can be changed).
 - Top: period + 3 boxes (Moyenne générale with bulletin, Meilleure branche, À travailler), all for the period.
   Bottom: "Comparaison" (one bar per branch, 1 → 6, dashed line at 4).
+- "Cartes / Tableau" switch (right of the filters, saved in `bm-grades-layout`): Tableau = one big
+  table like Excel, one row per branch (follows the filter and the period), grades left → right,
+  average in the last column, bottom row "Moyenne générale". The first and last columns are sticky
+  (stay when the table scrolls sideways). Shared code: `sheetHtml()` in js/grades.js, styles in
+  section 6 of css/grades.css. Click a branch name = open it; click a grade = change it.
 - Branches: dashed card "+ Ajouter une branche" at the end of the grid (filter "Toutes") and a
   ✎ "Modifier" button on the branch page → window (name, 8 colors, switch "Compte dans la moyenne
   générale", Supprimer with confirmation; deleting also removes its grades, tests and their notes/photos).
@@ -122,7 +127,9 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   3 boxes S1 / S2 / Année (average + bulletin; clicking one = choose the period) and 4 TABS:
   1. "Mes notes": wide "+ Ajouter une note" + "Progression" chart (SVG: line = average after each
      grade, dots = grades, dashed = 4) + 4 facts (best, lowest, count, small tests).
-  2. "Toutes les notes": list by semester, click one = change / delete.
+  2. "Toutes les notes": a TABLE LIKE EXCEL (owner asked): one row per semester of the period, grades
+     from left to right (oldest first) with date + weight (×½ / ×1 / ×2), the semester average in the
+     LAST column (+ bulletin); in "Année" a last row "Année". Click a grade = change / delete.
   3. "Et si…": up to 4 imaginary grades (slider + type), shows before → after for semester average,
      bulletin, year and general average. Nothing is saved (computed on a copy of the data).
   4. "Objectif": choose the bulletin wanted (4 … 6 → average ≥ target − 0,25), 1/2/3 tests, type →
