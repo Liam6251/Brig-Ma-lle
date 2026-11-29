@@ -9,6 +9,10 @@
      - With a stylus, the hand resting on the screen is ignored
      - "Touches multiples" button: OFF = only ONE finger writes, so she
        can rest her hand / palm on the screen. ON = every finger writes.
+     - ZOOM (when "Touches multiples" is OFF): pinch with 2 fingers to zoom
+       in (up to 400 %) and slide with 2 fingers to move. On a computer:
+       Ctrl + mouse wheel (or pinch on the trackpad). The "150 %" button
+       in the corner of the board goes back to 100 %.
 
    HOW IT WORKS
    A drawing is saved as a list of "strokes" (one stroke = the finger
@@ -32,6 +36,7 @@
   const PEN = [0, 3, 6, 11];             // pen thickness for size 1, 2, 3
   const HIGHLIGHT = [0, 18, 30, 44];     // highlighter thickness
   const ERASER = [0, 14, 28, 48];        // eraser radius
+  const ZOOM_MAX = 4;                    // zoom up to 400 %
 
   const COLORS = [
     { key: 'ink', name: 'Encre' },
@@ -68,6 +73,11 @@
     let eraserId = null;                 // the pointer that erases (only one)
     let eraserPath = 0;                  // how far the eraser moved
     let penSeen = false;                 // a stylus was used → ignore every touch
+    // Zoom: z = how big (1 = 100 %), x / y = shift of the board on screen (CSS px)
+    let view = { z: 1, x: 0, y: 0 };
+    let pending = null;                  // 2 touches: pinch, or palm + finger? (not sure yet)
+    let gesture = null;                  // 2 fingers zooming / moving the board
+    let viewFrame = 0;
     let rect = null;                     // position of the board on screen
     let palette = {};                    // color key → real color (depends on the theme)
     let erasedAny = false;
@@ -115,6 +125,10 @@
       <div class="board__paper" data-paper>
         <canvas class="board__canvas" data-main aria-hidden="true"></canvas>
         <canvas class="board__canvas board__canvas--live" data-live role="img" aria-label="Tableau pour écrire à la main"></canvas>
+        <!-- Shows when zoomed: "150 %", a tap goes back to 100 % -->
+        <button class="board__zoom" type="button" data-zoom-reset hidden aria-label="Revenir à 100 %">
+          <span data-zoom-text>100 %</span>${icon('shrink')}
+        </button>
       </div>
 
       <div class="board__pages">
@@ -152,9 +166,57 @@
       [main, live].forEach((c) => {
         c.width = Math.round(rect.width * dpr);
         c.height = Math.round(rect.height * dpr);
-        c.getContext('2d').setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
       });
+      applyView();
       redraw();
+    }
+
+    /* ZOOM: the canvases draw the board bigger (z) and shifted (x, y).
+       The board always covers the whole paper (no empty border).
+       The squares / lines of the background follow (CSS variables). */
+    function applyView() {
+      const w = rect.width;
+      const h = rect.height;
+      view.z = Math.min(ZOOM_MAX, Math.max(1, view.z));
+      view.x = Math.min(0, Math.max(w - w * view.z, view.x));
+      view.y = Math.min(0, Math.max(h - h * view.z, view.y));
+      [main, live].forEach((c) => {
+        const kx = c.width / w;          // canvas pixels per CSS px
+        const ky = c.height / h;
+        c.getContext('2d').setTransform((c.width / W) * view.z, 0, 0, (c.height / H) * view.z, view.x * kx, view.y * ky);
+      });
+      paper.style.setProperty('--z', view.z.toFixed(3));
+      paper.style.setProperty('--px', `${view.x.toFixed(1)}px`);
+      paper.style.setProperty('--py', `${view.y.toFixed(1)}px`);
+      const zoomed = view.z > 1.01;
+      $('[data-zoom-reset]').hidden = !zoomed;
+      $('[data-zoom-text]').textContent = `${Math.round(view.z * 100)} %`;
+    }
+
+    // Zoom to "z", keeping the point under (cx, cy) in the same place
+    function zoomAt(cx, cy, z) {
+      const ax = (cx - rect.left - view.x) / view.z;   // that point, on the board at 100 %
+      const ay = (cy - rect.top - view.y) / view.z;
+      view.z = Math.min(ZOOM_MAX, Math.max(1, z));
+      view.x = cx - rect.left - ax * view.z;
+      view.y = cy - rect.top - ay * view.z;
+      showView();
+    }
+
+    // Redraw with the new zoom, at most once per frame (60 fps)
+    function showView() {
+      if (viewFrame) return;
+      viewFrame = requestAnimationFrame(() => {
+        viewFrame = 0;
+        applyView();
+        redraw();
+        drawLiveNow();
+      });
+    }
+
+    function resetView() {
+      view = { z: 1, x: 0, y: 0 };
+      if (rect && rect.width) { applyView(); redraw(); }
     }
 
 
@@ -268,8 +330,9 @@
 
     /* ---------- 7. FINGER / STYLUS ---------- */
     function pointFrom(e) {
-      const x = ((e.clientX - rect.left) / rect.width) * W;
-      const y = ((e.clientY - rect.top) / rect.height) * H;
+      // Screen position → board position (the zoom is taken into account)
+      const x = ((e.clientX - rect.left - view.x) / (rect.width * view.z)) * W;
+      const y = ((e.clientY - rect.top - view.y) / (rect.height * view.z)) * H;
       // A stylus gives the pressure (0 to 1). A finger or mouse = 0.5.
       const p = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5;
       return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(p * 100) / 100];
@@ -301,20 +364,37 @@
        - OFF (default) = ONE touch writes. She can rest her hand on the screen:
            · a very big touch (a palm) is ignored, when the screen tells its size
            · a touch that lands WHILE she writes is ignored (her hand)
-           · if her palm landed FIRST and barely moved, the next finger takes
-             over: the palm's little mark disappears and the palm is ignored
-       - ON = every finger draws its own line at the same time.
+           · 2 touches that land before she really writes: we WAIT a few pixels
+             to see which ones move (see "pending" below; nothing is lost, the
+             points are kept and drawn once we know):
+               both move        → 2-finger ZOOM / move the board
+               only one moves   → that one writes, the other is her palm
+       - ON = every finger draws its own line at the same time (no zoom).
        With a stylus, touches are always ignored (the stylus is the pen). */
     const PALM_SIZE = 42;      // a touch at least this big (px) = a palm, not a finger
     const SMALL_PATH = 20;     // moved less than this (board units) = "barely moved"
+    const BOTH = 5;            // px: both touches moved at least this much = a ZOOM
+    const DECIDE = 24;         // px: one moved this much and the other did not = WRITING
+                               // (the moves of the 2 fingers arrive one after the other,
+                               //  so we give the second finger a little time to move too)
 
     const isPalm = (e) => e.pointerType === 'touch' && ((e.width || 0) >= PALM_SIZE || (e.height || 0) >= PALM_SIZE);
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const newStroke = (pts) => ({ tool: tools.tool, color: tools.color, size: tools.size, pts });
 
     // Forget a line that was in fact the hand, and ignore that touch until it lifts
     function dropPointer(id) {
       drawing.delete(id);
       blocked.add(id);
       try { live.releasePointerCapture(id); } catch (err) { /* ignore */ }
+    }
+
+    // "pending" is over: this touch writes, the other one is ignored (palm)
+    function chooseWriter(win, lose) {
+      pending = null;
+      blocked.add(lose.id);
+      drawing.set(win.id, { stroke: newStroke(win.pts), path: SMALL_PATH, touch: true });
+      scheduleLive();
     }
 
     live.addEventListener('pointerdown', (e) => {
@@ -326,27 +406,40 @@
       // A stylus: from now on touches are the hand. Lines started by a touch are dropped.
       if (e.pointerType === 'pen') {
         penSeen = true;
+        pending = null;
+        gesture = null;
         drawing.forEach((d, pid) => { if (d.touch) dropPointer(pid); });
       }
       if (touch && penSeen) { blocked.add(id); return; }  // palm rejection (stylus)
       if (!tools.multi && isPalm(e)) { blocked.add(id); return; }
+      if (pending || gesture) { blocked.add(id); return; } // a 3rd touch: ignored
+      rect = paper.getBoundingClientRect();
 
       // Something is already touching the board
       const busy = drawing.size > 0 || eraserId !== null;
       if (busy && (!tools.multi || tools.tool === 'eraser')) {
-        // Was the first touch a palm resting there? (a touch that barely moved)
-        const palmFirst = touch && (eraserId !== null
-          ? eraserPath < SMALL_PATH && !erasedAny
-          : [...drawing.values()].every((d) => d.touch && d.path < SMALL_PATH));
-        if (!palmFirst) { blocked.add(id); return; }       // no: the new touch is the hand
-        // yes: the palm is ignored, this finger writes
-        if (eraserId !== null) { blocked.add(eraserId); eraserId = null; undoStack.pop(); }
-        [...drawing.keys()].forEach(dropPointer);
-        drawLiveNow();
+        const [firstId, first] = [...drawing.entries()][0] || [];
+        // ONE touch mode, a finger is down but has not really written yet:
+        // wait and see (zoom, or palm + finger?)
+        if (!tools.multi && touch && eraserId === null && drawing.size === 1 && first.touch && first.path < SMALL_PATH) {
+          try { live.setPointerCapture(id); } catch (err) { /* ignore */ }
+          drawing.delete(firstId);
+          drawLiveNow();
+          pending = {
+            a: { id: firstId, pts: first.stroke.pts, start: first.screen, now: first.screen },
+            b: { id, pts: [pointFrom(e)], start: [e.clientX, e.clientY], now: [e.clientX, e.clientY] }
+          };
+          return;
+        }
+        // The eraser was the palm (it barely moved and erased nothing): this finger takes over
+        const palmFirst = touch && eraserId !== null && eraserPath < SMALL_PATH && !erasedAny;
+        if (!palmFirst) { blocked.add(id); return; }       // the new touch is the hand
+        blocked.add(eraserId);
+        eraserId = null;
+        undoStack.pop();
       }
 
       try { live.setPointerCapture(id); } catch (err) { /* ignore */ }
-      rect = paper.getBoundingClientRect();
       const pt = pointFrom(e);
 
       if (tools.tool === 'eraser') {
@@ -357,7 +450,7 @@
         lastErase = null;
         eraseAt(pt);
       } else {
-        drawing.set(id, { stroke: { tool: tools.tool, color: tools.color, size: tools.size, pts: [pt] }, path: 0, touch });
+        drawing.set(id, { stroke: newStroke([pt]), path: 0, touch, screen: [e.clientX, e.clientY] });
         scheduleLive();
       }
     });
@@ -365,6 +458,49 @@
     live.addEventListener('pointermove', (e) => {
       const id = e.pointerId;
       if (blocked.has(id)) return;
+
+      // 2 touches, not sure yet: zoom, or palm + finger?
+      if (pending && (id === pending.a.id || id === pending.b.id)) {
+        e.preventDefault();
+        const t = id === pending.a.id ? pending.a : pending.b;
+        t.now = [e.clientX, e.clientY];
+        t.pts.push(pointFrom(e));
+        const ma = dist(pending.a.start, pending.a.now);
+        const mb = dist(pending.b.start, pending.b.now);
+        if (ma >= BOTH && mb >= BOTH) {
+          // Both move: ZOOM. We remember the board point under the middle of the fingers.
+          const mid = [(pending.a.start[0] + pending.b.start[0]) / 2, (pending.a.start[1] + pending.b.start[1]) / 2];
+          gesture = {
+            a: pending.a, b: pending.b,
+            startDist: Math.max(20, dist(pending.a.start, pending.b.start)),
+            startZ: view.z,
+            anchor: [(mid[0] - rect.left - view.x) / view.z, (mid[1] - rect.top - view.y) / view.z]
+          };
+          pending = null;
+        } else if (Math.max(ma, mb) < DECIDE) {
+          return;                                       // too early to know
+        } else if (mb > ma) {
+          chooseWriter(pending.b, pending.a);           // the new finger writes
+          return;
+        } else {
+          chooseWriter(pending.a, pending.b);           // the first finger writes
+          return;
+        }
+      }
+
+      // 2 fingers: zoom (distance between them) + move (middle point)
+      if (gesture && (id === gesture.a.id || id === gesture.b.id)) {
+        e.preventDefault();
+        (id === gesture.a.id ? gesture.a : gesture.b).now = [e.clientX, e.clientY];
+        const A = gesture.a.now;
+        const B = gesture.b.now;
+        view.z = Math.min(ZOOM_MAX, Math.max(1, gesture.startZ * (dist(A, B) / gesture.startDist)));
+        view.x = (A[0] + B[0]) / 2 - rect.left - gesture.anchor[0] * view.z;
+        view.y = (A[1] + B[1]) / 2 - rect.top - gesture.anchor[1] * view.z;
+        showView();
+        return;
+      }
+
       const d = drawing.get(id);
       if (!d && id !== eraserId) return;
       e.preventDefault();
@@ -387,6 +523,17 @@
     function endStroke(e) {
       const id = e.pointerId;
       if (blocked.delete(id)) return;                     // a palm lifted: nothing to do
+      // Still not sure and one lifts: it was a quick tap (a dot) by the finger
+      if (pending && (id === pending.a.id || id === pending.b.id)) {
+        const win = id === pending.a.id ? pending.a : pending.b;
+        chooseWriter(win, win === pending.a ? pending.b : pending.a);
+      }
+      // End of the zoom: the other finger must not start writing
+      if (gesture && (id === gesture.a.id || id === gesture.b.id)) {
+        blocked.add(id === gesture.a.id ? gesture.b.id : gesture.a.id);
+        gesture = null;
+        return;
+      }
       if (id === eraserId) {
         eraserId = null;
         if (erasedAny) changed(); else undoStack.pop();   // nothing erased: forget the copy
@@ -401,6 +548,20 @@
       drawLiveNow();
       changed();
     }
+
+    // Computer: Ctrl + wheel (= pinch on a trackpad) zooms. When zoomed, the wheel moves the board.
+    live.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && view.z <= 1.01) return;          // not zoomed: the page scrolls as usual
+      e.preventDefault();
+      rect = paper.getBoundingClientRect();
+      if (e.ctrlKey) {
+        zoomAt(e.clientX, e.clientY, view.z * Math.exp(-e.deltaY * 0.01));
+      } else {
+        view.x -= e.deltaX;
+        view.y -= e.deltaY;
+        showView();
+      }
+    }, { passive: false });
 
     live.addEventListener('pointerup', endStroke);
     live.addEventListener('pointercancel', endStroke);
@@ -469,12 +630,15 @@
         if (tools.tool === 'eraser') tools.tool = 'pen';   // picking a color = back to the pen
       } else if (b.dataset.size) {
         tools.size = Number(b.dataset.size);
+      } else if (b.hasAttribute('data-zoom-reset')) {
+        resetView();
+        return;
       } else if (b.hasAttribute('data-multi')) {
         tools.multi = !tools.multi;
         if (BM.toast) {
           BM.toast(tools.multi
             ? 'Touches multiples : chaque doigt écrit.'
-            : 'Une seule touche : tu peux poser ta main sur l’écran.');
+            : 'Une seule touche : pose ta main sans souci. Pince à 2 doigts pour zoomer.');
         }
       } else if (b.hasAttribute('data-undo')) {
         undo();
@@ -546,6 +710,7 @@
         pages: pages.map((p) => ({ strokes: Array.isArray(p.strokes) ? p.strokes : [] }))
       };
       readPalette();
+      view = { z: 1, x: 0, y: 0 };                         // a new test opens at 100 %
       goToPage(0);
       resize();
     }

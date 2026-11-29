@@ -182,6 +182,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   a touch landing while she writes is ignored, and if the palm landed first and barely moved
   (< 20 board units) the next finger takes over and the palm's mark is removed.
   Oui = every finger draws its own line (eraser stays one finger).
+  ZOOM (only when "Touches multiples" = Non): 2 touches that land before she really writes are
+  "pending": both moved ≥ 5 px → pinch zoom / 2-finger move (100–400 %); one moved 24 px
+  and the other < 5 px → that one writes, the other is the palm; one lifts first → it was a tap (dot).
+  Ctrl + wheel / trackpad pinch zooms on a computer, the wheel moves when zoomed. "150 %" pill in
+  the corner = back to 100 %. A new test opens at 100 %. Canvas transform + CSS vars --z/--px/--py
+  (background squares follow).
 - Liam writes the sheets (with Claude) in `js/revisions.js` → `BM.revisions`. She can't edit them.
 - LINK SHEET ↔ TEST: same branch NAME (capitals/accents ignored) AND
   sheet `test` = her test title (best), or sheet `title` = test title, or sheet `date` = test date.

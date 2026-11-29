@@ -1034,17 +1034,48 @@
   -webkit-touch-callout: none;
 }
 
-/* Background: lines every 1/20 of the height, squares the same size */
+/* Background: lines every 1/20 of the height, squares the same size.
+   --z / --px / --py = the zoom (js/board.js): the lines grow and move
+   with the writing, so they stay under it. */
 .board__paper[data-bg="lines"] {
   background-image: linear-gradient(to bottom, var(--board-line) 1px, transparent 1px);
-  background-size: 100% 5%;
+  background-size: 100% calc(5% * var(--z, 1));
+  background-position: var(--px, 0) var(--py, 0);
 }
 
 .board__paper[data-bg="grid"] {
   background-image:
     linear-gradient(to bottom, var(--board-line) 1px, transparent 1px),
     linear-gradient(to right, var(--board-line) 1px, transparent 1px);
-  background-size: 3.75% 5%;
+  background-size: calc(3.75% * var(--z, 1)) calc(5% * var(--z, 1));
+  background-position: var(--px, 0) var(--py, 0);
+}
+
+/* "150 %" button in the corner when zoomed: a tap goes back to 100 % */
+.board__zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel-solid);
+  box-shadow: 0 8px 20px -8px var(--shadow);
+  color: var(--text);
+  font: 650 13px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  animation: soft-in 0.35s var(--ease-apple);
+}
+
+.board__zoom .ic {
+  width: 16px;
+  height: 16px;
 }
 
 .board__canvas {
