@@ -1,0 +1,520 @@
+/* =============================================================
+   BRIG MAËLLE · "Notes et moyennes" page styles
+   1. Title + period + general average
+   2. Filters (Toutes, Insuffisantes...)
+   3. Branch cards (colored tab, pills, ring)
+   4. Window 1: grades of a branch
+   5. Window 2: the grade form
+   (Big button, form windows, pills, .seg: style.css)
+   ============================================================= */
+
+/* Grade colors: under 4 = red, 4 and more = normal / green */
+.v-low { color: var(--hot); }
+.v-ok { color: var(--text); }
+.v-none { color: var(--faint); }
+
+
+/* ---------- 1. TOP ---------- */
+.grades-head {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.overview__avg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.overview__label {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.overview__avg strong {
+  font: 700 2rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.overview__avg strong[data-state="low"] {
+  color: var(--hot);
+}
+
+.overview__count {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+
+/* ---------- 2. FILTERS ---------- */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.filter:hover {
+  border-color: var(--hot);
+}
+
+.filter__count {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.filter--low .filter__count { color: var(--hot); }
+
+.filter[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.filter[aria-checked="true"] .filter__count {
+  background: rgb(0 0 0 / 0.12);
+  color: inherit;
+}
+
+
+/* ---------- 3. BRANCH CARDS ---------- */
+.gcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 30px 18px;
+  margin: 0;
+  padding: 14px 0 0;            /* room for the tabs */
+  list-style: none;
+}
+
+.gcard {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  padding: 22px 22px 22px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px 24px 24px 24px;   /* the top-left corner meets the tab */
+  background:
+    radial-gradient(80% 90% at 0% 0%, hsl(var(--hue) 80% 50% / 0.22), transparent 70%),
+    var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out), border-color 0.2s ease;
+}
+
+.gcard:hover {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
+  transform: translateY(-2px);
+}
+
+/* The colored tab on top, like a folder */
+.gcard__tab {
+  position: absolute;
+  top: -13px;
+  left: -1px;
+  width: min(150px, 45%);
+  height: 14px;
+  border-radius: 12px 12px 0 0;
+  background: hsl(var(--hue) 75% var(--mark-l));
+}
+
+.gcard.is-off {
+  opacity: 0.65;
+}
+
+.gcard__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gcard__name {
+  font: 600 1.4rem/1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.gcard__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* "Petits tests 4,75 · 2 notes" in a dashed box */
+.gcard__small {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 7px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.gcard__small b {
+  color: var(--text);
+}
+
+.gcard__small span {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.gcard__last {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.gcard__last b {
+  font-weight: 800;
+}
+
+/* Pills of the cards */
+.pill--bulletin.is-ok,
+.pill--trend.is-up {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+
+.pill--bulletin.is-low,
+.pill--trend.is-down,
+.pill--alert {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--hot) 16%, transparent);
+  color: var(--hot);
+}
+
+.pill--watch {
+  border-color: transparent;
+  background: hsl(40 90% 55% / 0.18);
+  color: hsl(40 85% var(--mark-l));
+}
+
+.pill--trend .ic {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+/* The ring: full = 6 */
+.gring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 118px;
+}
+
+.gring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.gring__track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 9;
+}
+
+.gring__bar {
+  fill: none;
+  stroke: hsl(var(--hue) 80% var(--mark-l));
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.6s var(--ease-out);
+}
+
+.gring__value {
+  font: 700 1.55rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.gcard.is-low .gring__value {
+  color: var(--hot);
+}
+
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 22px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.empty-box p {
+  margin: 0;
+}
+
+
+/* ---------- 4. WINDOW 1: GRADES OF A BRANCH ---------- */
+.bd-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bd-title .mark {
+  width: 22px;
+  height: 22px;
+}
+
+.bd-avgs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.bd-avgs div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.bd-avgs dt {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.bd-avgs dd {
+  margin: 0;
+  font: 700 1.3rem/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-sem {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.glist {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+/* One grade = a row you can tap to change it */
+.grow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.grow:hover {
+  border-color: var(--line-strong);
+}
+
+.grow__value {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 42px;
+  border-radius: 12px;
+  background: hsl(var(--hue) 80% 50% / 0.14);
+  font: 700 1.2rem/1 var(--font-display);
+}
+
+.grow__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.grow__title {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.grow__meta {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.grow > .ic {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--faint);
+}
+
+
+/* ---------- 5. WINDOW 2: THE GRADE FORM ---------- */
+.value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.value-input {
+  width: 110px;
+  font: 700 1.4rem var(--font-display);
+  text-align: center;
+}
+
+/* Quick buttons: 3 3,5 4 4,5 5 5,5 6 */
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick__btn {
+  min-width: 46px;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: none;
+  font: 600 1rem var(--font-display);
+  cursor: pointer;
+}
+
+.quick__btn.is-low {
+  color: var(--hot);
+}
+
+.quick__btn[aria-pressed="true"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+}
+
+/* Type: 3 equal buttons */
+.seg--fill {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.seg--fill .seg__btn {
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.seg__btn small {
+  opacity: 0.7;
+}
+
+.bpick__ui small {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.bpick__ui .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+}
+
+
+/* ---------- SMALLER SCREENS ---------- */
+@container (max-width: 640px) {
+  .btn-test {
+    width: 100%;
+  }
+
+  .gring {
+    width: 96px;
+    height: 96px;
+  }
+
+  .gring__value {
+    font-size: 1.3rem;
+  }
+
+  .gcard {
+    padding: 18px 16px 18px 18px;
+  }
+}
+
+/* Small screens: the form fields go one under the other */
+@media (max-width: 520px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .seg--fill .seg__btn small {
+    display: none;
+  }
+}

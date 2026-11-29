@@ -5,7 +5,7 @@
    3. Month view
    4. Week view
    5. Lists: chosen day + "À venir"
-   6. The form (dialog)
+   (The big button and the form window are shared: style.css)
    (Colors, buttons, pills, switch... come from style.css)
    ============================================================= */
 
@@ -19,58 +19,6 @@
   gap: 16px;
 }
 
-/* The big "Test" button: the main action of the page */
-.btn-test {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  padding: 0 30px 0 14px;
-  border: 0;
-  border-radius: 26px;
-  background: linear-gradient(135deg, var(--hot), var(--magenta));
-  color: #fff;
-  box-shadow: 0 10px 26px var(--glow);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
-}
-
-.btn-test:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px var(--glow), 0 0 0 5px var(--glow);
-}
-
-.btn-test:active {
-  transform: scale(0.98);
-}
-
-.btn-test__plus {
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.92);
-  color: var(--hot);
-}
-
-.btn-test__plus .ic {
-  width: 26px;
-  height: 26px;
-  stroke-width: 2.6;
-}
-
-.btn-test__text {
-  display: flex;
-  flex-direction: column;
-  font: 700 1.7rem/1.05 var(--font-display);
-}
-
-.btn-test__text small {
-  font: 700 13px/1.3 var(--font-body);
-  opacity: 0.85;
-}
 
 
 /* ---------- 2. CALENDAR BAR ---------- */
@@ -369,12 +317,6 @@
   display: none;
 }
 
-.muted-line {
-  margin: 0;
-  color: var(--muted);
-  font-weight: 600;
-}
-
 /* A test as a card */
 .test-card {
   display: flex;
@@ -448,156 +390,6 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
-}
-
-
-/* ---------- 6. THE FORM ---------- */
-.test-dialog {
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 26px;
-  background: var(--panel-solid);
-  color: var(--text);
-  box-shadow: 0 30px 80px var(--shadow);
-}
-
-.test-dialog[open] {
-  animation: rise 0.3s var(--ease-out);
-}
-
-.test-dialog::backdrop {
-  background: rgb(10 4 8 / 0.6);
-}
-
-.test-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: clamp(18px, 4vw, 26px);
-}
-
-.test-form__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.test-form__title {
-  margin: 0;
-  font: 700 1.5rem/1.2 var(--font-display);
-}
-
-.optional {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.input--area {
-  min-height: 84px;
-  padding: 10px 14px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-/* Branch choice: colored pills (real radio buttons inside) */
-.branch-pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.bpick {
-  position: relative;
-  cursor: pointer;
-}
-
-.bpick input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.bpick__ui {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
-  font-weight: 800;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.bpick input:checked + .bpick__ui {
-  border-color: hsl(var(--hue) 80% var(--mark-l));
-  background: hsl(var(--hue) 80% 50% / 0.18);
-}
-
-.bpick input:focus-visible + .bpick__ui {
-  outline: 2px solid var(--hot);
-  outline-offset: 2px;
-}
-
-/* "Mettre dans Révision" switch, with a small explanation */
-.switch--big {
-  align-items: flex-start;
-  color: var(--text);
-}
-
-.switch--big .switch__ui {
-  margin-top: 2px;
-}
-
-.switch--big strong {
-  display: block;
-  font-size: 15px;
-}
-
-.switch--big small {
-  display: block;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.open-rev {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  color: var(--hot);
-  font-weight: 800;
-}
-
-.open-rev .ic {
-  width: 18px;
-  height: 18px;
-}
-
-.test-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.spacer {
-  flex: 1;
-}
-
-.btn--danger-text {
-  color: var(--hot);
-}
-
-.test-form__confirm p {
-  flex-basis: 100%;
-  margin: 0;
-  font-weight: 800;
 }
 
 

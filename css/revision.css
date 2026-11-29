@@ -21,7 +21,6 @@
   --ink-green: #5fd39a;
   --ink-orange: #ffa552;
   --ink-purple: #bd92ff;
-  --ok: #5fd39a;                       /* "Enregistré" / "Révision prête" */
 }
 
 :root[data-theme="light"] {
@@ -33,7 +32,6 @@
   --ink-green: #12864b;
   --ink-orange: #d26600;
   --ink-purple: #7b3fe4;
-  --ok: #12864b;
 }
 
 .view {

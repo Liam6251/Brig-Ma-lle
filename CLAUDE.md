@@ -13,12 +13,9 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   1 Mes branches, 2 Notes et moyennes, 3 Révision, 4 Minuteurs, 5 Agenda.
   The logo + "Brig Maëlle" at the top of the menu links to the home page.
 - Status:
-  - BUILT: home (`index.html`), 1 Mes branches (`branches.html`), 3 Révision (`revision.html`),
-    4 Minuteurs (`minuteurs.html`), 5 Agenda (`agenda.html`).
-  - NOT BUILT: 2. Their links carry `data-soon` and show a "bientôt" message.
-    When a page is ready, create it (e.g. `notes.html`) and remove `data-soon` from
-    its links (menu on every page + triangle on the home page).
-  - NEXT: 2 Notes et moyennes (where she types her grades).
+  - ALL 5 PAGES BUILT: home (`index.html`), 1 Mes branches (`branches.html`),
+    2 Notes et moyennes (`notes.html`), 3 Révision (`revision.html`), 4 Minuteurs (`minuteurs.html`),
+    5 Agenda (`agenda.html`). `data-soon` (in common.js) stays available for future pages.
 
 ## Grades (decided)
 - Grades are out of 6 (Swiss system: 6 = best, 4 = "suffisant", shown as a dashed line).
@@ -29,6 +26,20 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Numbers are shown with a comma: 4,75.
 - Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
   best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
+
+## Notes et moyennes (decided)
+- Design inspired by a grades screen the owner liked (NOT a copy): filter pills with counts
+  (Toutes / Insuffisantes < 4 / À surveiller 4–4,49 / Sans note), one card per branch with a colored
+  folder TAB on top, glow in the branch color, ring (full = 6), pills: "bulletin" (average rounded
+  to the nearest ½), trend (how much the LAST grade moved the average), "Petits tests" average,
+  "Dernière : 4,5 · 5 oct. · 2 notes".
+- Period: Semestre 1 / Semestre 2 / Année (saved in `bm-grades-period`; default = current semester).
+  Semester 1 = August → January, semester 2 = February → July (auto from the date, can be changed).
+- Big "Note" button → form: branch, grade (typed, comma OK, or quick buttons 3…6), type
+  Petit test ×½ / Test ×1 / Examen ×2 (= weight), optional link to a past Agenda test (fills title
+  + date), title, date, semester. Click a card → window with all its grades (click one = change / delete).
+- Grade: `{ id, branchId, semester, value, weight, date, title, testId, createdAt }`. Averages use
+  `BM.data.branchStats` / `generalAverage`, so "Mes branches" shows the same numbers. N = new grade.
 
 ## Minuteurs (decided)
 - Design inspired by a study-timer card the owner liked (NOT a copy): ring on the left, eyebrow + title,
@@ -85,6 +96,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 ## Files
 - `index.html` + `css/home.css` + `js/home.js`: home page (title + 5 rounded triangles, hexagon on phones).
 - `branches.html` + `css/branches.css` + `js/branches.js`: page 1 "Mes branches".
+- `notes.html` + `css/grades.css` + `js/grades.js`: page 2 "Notes et moyennes" (grades, not her written notes).
 - `revision.html` + `css/revision.css` + `js/revision.js`: page 3 "Révision" (+ `js/board.js`).
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: page 4 "Minuteurs".
 - `agenda.html` + `css/agenda.css` + `js/agenda.js`: page 5 "Agenda".
@@ -92,7 +104,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - `js/notes-db.js`: IndexedDB storage for her notes, drawings and files.
 - `js/board.js`: the handwriting board.
 - `css/style.css`: shared: tokens (colors, fonts), menu, page layout, buttons, fields, switch, toast,
-  branch mark, pills, segmented buttons (`.seg`).
+  branch mark, pills, segmented buttons (`.seg`), big page button (`.btn-test`), form windows
+  (`.test-dialog`, `.test-form`, branch pills `.bpick`), `--ok` green.
 - `js/common.js`: shared: theme (saved), toast, "coming soon" links, shortcuts 1–5 and T.
 - `js/data.js`: shared data (branches + grades) and average math.
 - Every page repeats the same menu HTML and icon list (no build step). Keep them in sync.
@@ -100,7 +113,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   https://claude.ai/artifact/WiEKzZctvo4LotNnzCtRz1
   `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
   other pages as full documents).
-  Build: `python3 tools/build_artifact.py . OUT branches.html revision.html agenda.html minuteurs.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
+  Build: `python3 tools/build_artifact.py . OUT branches.html notes.html revision.html agenda.html minuteurs.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)

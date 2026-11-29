@@ -87,7 +87,7 @@
 
     $('[data-general]').textContent = D.format(general);
     $('[data-general-meta]').textContent = general === null
-      ? 'Pas encore de notes. Elles s’ajouteront dans « Notes et moyennes ».'
+      ? 'Pas encore de notes. Ajoute-les dans « Notes et moyennes ».'
       : `S1 ${D.format(D.generalAverage(data, 's1'))} · S2 ${D.format(D.generalAverage(data, 's2'))} · ${counted} branche${counted > 1 ? 's' : ''} comptée${counted > 1 ? 's' : ''}`;
 
     // Only branches that already have grades can be compared
