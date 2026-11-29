@@ -14,8 +14,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   The logo + "Brig Maëlle" at the top of the menu links to the home page.
 - Status:
   - BUILT: home (`index.html`), 1 Mes branches (`branches.html`), 3 Révision (`revision.html`),
-    5 Agenda (`agenda.html`).
-  - NOT BUILT: 2, 4. Their links carry `data-soon` and show a "bientôt" message.
+    4 Minuteurs (`minuteurs.html`), 5 Agenda (`agenda.html`).
+  - NOT BUILT: 2. Their links carry `data-soon` and show a "bientôt" message.
     When a page is ready, create it (e.g. `notes.html`) and remove `data-soon` from
     its links (menu on every page + triangle on the home page).
   - NEXT: 2 Notes et moyennes (where she types her grades).
@@ -29,6 +29,16 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Numbers are shown with a comma: 4,75.
 - Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
   best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
+
+## Minuteurs (decided)
+- Design inspired by a study-timer card the owner liked (NOT a copy): ring on the left, eyebrow + title,
+  branch pills, time presets, big Start button, +5 / +15. Warm glow in the chosen branch color.
+- Branch = one of HER branches (pills). Time = Libre (counts up) / 25 / 45 / 60, or she TYPES minutes (1–240).
+- Start / Pause / Reprendre, stop button (saves the time if ≥ 1 min), +5 / +15, "Pause 5 min" after a session.
+- Exact time: saves the start moment (Date.now), so it survives reloads and background tabs.
+- Idle ring = today's total vs daily goal (default 60 min, editable). Stats: this week per branch, today's sessions.
+- "Prochain test" shortcut from the Agenda picks that branch. Space = start/pause. Sound + vibration at the end.
+- Saved in localStorage `bm-timer`: `{ goal, minutes, branchId, sessions: [{id, branchId, start, minutes}], run }`.
 
 ## Agenda (decided)
 - Month view and week view (choice saved in `bm-agenda-view`). Weeks start on Monday.
@@ -74,6 +84,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - `index.html` + `css/home.css` + `js/home.js`: home page (title + 5 rounded triangles, hexagon on phones).
 - `branches.html` + `css/branches.css` + `js/branches.js`: page 1 "Mes branches".
 - `revision.html` + `css/revision.css` + `js/revision.js`: page 3 "Révision" (+ `js/board.js`).
+- `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: page 4 "Minuteurs".
 - `agenda.html` + `css/agenda.css` + `js/agenda.js`: page 5 "Agenda".
 - `js/revisions.js`: the CONTENT of the revision sheets (written by Liam).
 - `js/notes-db.js`: IndexedDB storage for her notes, drawings and files.
@@ -87,13 +98,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   https://claude.ai/artifact/WiEKzZctvo4LotNnzCtRz1
   `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
   other pages as full documents).
-  Build: `python3 tools/build_artifact.py . OUT branches.html revision.html agenda.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
+  Build: `python3 tools/build_artifact.py . OUT branches.html revision.html agenda.html minuteurs.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)
 - Quizzes (multiple choice and type-the-answer, with a score)
 - Revision notes (summary pages with search and a table of contents)
-- Study timer (Pomodoro) and exam countdown
 - Agenda: homework ("devoirs"), not only tests
 
 ## Design rules

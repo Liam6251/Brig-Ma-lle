@@ -1,0 +1,559 @@
+/* =============================================================
+   BRIG MAËLLE · "Minuteurs" page styles
+   1. The timer card (glow in the color of the chosen branch)
+   2. The ring
+   3. Settings: branch chips, time choice
+   4. Buttons: Démarrer, +5, +15, stop
+   5. Next test shortcut
+   6. Stats: this week, today
+   (Colors, pills, .seg, buttons come from style.css)
+   ============================================================= */
+
+/* Lets the --hue number change smoothly (the glow slides to the
+   new color when she picks another branch) */
+@property --hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 326;
+}
+
+
+/* ---------- 1. THE CARD ---------- */
+.timer {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  align-items: center;
+  gap: clamp(20px, 4vw, 44px);
+  padding: clamp(18px, 3.5vw, 34px);
+  border: 1px solid var(--line-strong);
+  border-radius: 30px;
+  background:
+    radial-gradient(70% 80% at 0% 0%, hsl(var(--hue) 85% 52% / 0.42), transparent 70%),
+    radial-gradient(60% 70% at 100% 100%, rgb(229 72 159 / 0.16), transparent 70%),
+    var(--panel);
+  transition: --hue 0.6s ease;
+}
+
+.timer__side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.timer__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.timer__title {
+  margin: 0;
+  font: 700 clamp(1.5rem, 3.5cqi, 2rem)/1.15 var(--font-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.timer__sub {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+
+/* ---------- 2. THE RING ---------- */
+.ring {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.ring__svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);        /* start at the top, like a clock */
+}
+
+.ring__track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 10;
+}
+
+/* pathLength="100" in the HTML: the dash goes from 0 to 100 */
+.ring__bar {
+  fill: none;
+  stroke: url(#ring-grad);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.4s linear;
+}
+
+.timer[data-status="running"] .ring__bar {
+  filter: drop-shadow(0 0 6px var(--glow));
+}
+
+.ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.ring__label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* The big time: tabular numbers so the digits don't jump */
+.ring__time {
+  font: 800 clamp(2.4rem, 7cqi, 3.4rem)/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.ring__sub {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer[data-status="paused"] .ring__time {
+  opacity: 0.55;
+}
+
+
+/* ---------- 3. SETTINGS ---------- */
+.timer__field {
+  gap: 10px;
+  transition: opacity 0.2s ease;
+}
+
+/* While the timer runs, settings are locked (a bit faded) */
+.timer__field:disabled {
+  opacity: 0.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A branch as a pill; the chosen one is filled */
+.chip-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.chip-b:hover:not(:disabled) {
+  border-color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.chip-b[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.chip-b:disabled {
+  cursor: default;
+}
+
+.durations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.seg--wide {
+  display: grid;
+  flex: 1 1 300px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.seg--wide .seg__btn {
+  justify-content: center;
+  padding: 0 8px;
+}
+
+/* "ou [30] min": she types her own time */
+.own-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.own-time__input {
+  width: 86px;
+  min-height: 48px;
+  font-size: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.own-time.is-on .own-time__input {
+  border-color: var(--hot);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+
+/* ---------- 4. BUTTONS ---------- */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 0 32px 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+  box-shadow: 0 10px 26px var(--glow);
+  font: 800 1.15rem/1 var(--font-body);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+
+.btn-start:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px var(--glow), 0 0 0 5px var(--glow);
+}
+
+.btn-start:active {
+  transform: scale(0.97);
+}
+
+.btn-start .ic {
+  width: 20px;
+  height: 20px;
+}
+
+.round-btn {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.round-btn:hover {
+  border-color: var(--hot);
+}
+
+.round-btn--stop {
+  color: var(--hot);
+}
+
+.round-btn .ic {
+  width: 20px;
+  height: 20px;
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  animation: rise 0.3s var(--ease-out);
+}
+
+
+/* ---------- 5. NEXT TEST ---------- */
+.next-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px dashed hsl(var(--hue) 80% var(--mark-l) / 0.55);
+  border-radius: 18px;
+  background: none;
+  text-align: left;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.next-test:hover {
+  background: hsl(var(--hue) 80% 50% / 0.1);
+}
+
+.next-test > .ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.next-test__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.next-test small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Triangle + name stay together; the name wraps under itself */
+.next-test__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+
+.next-test__go {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: hsl(var(--hue) 80% 50% / 0.18);
+  color: hsl(var(--hue) 80% var(--mark-l));
+  font-size: 13px;
+}
+
+
+/* ---------- 6. STATS ---------- */
+.timer-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.timer-stats .section-head {
+  margin-bottom: 12px;
+}
+
+.stat-total {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted-line {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* One bar per branch */
+.week-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-bars:empty {
+  display: none;
+}
+
+.wbar {
+  display: grid;
+  grid-template-columns: minmax(70px, 140px) 1fr 4.5em;
+  align-items: center;
+  gap: 12px;
+}
+
+.wbar__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wbar__name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wbar__track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.wbar__fill {
+  display: block;
+  height: 100%;
+  min-width: 12px;
+  border-radius: 999px;
+  background: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.wbar__value {
+  font-size: 14px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Today's sessions */
+.sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessions:empty {
+  display: none;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 3.2em 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.session__time {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.session__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.session__min {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Daily goal button + small form */
+.goal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.goal-btn span {
+  color: var(--text);
+}
+
+.goal-btn:hover {
+  border-color: var(--hot);
+}
+
+.goal-btn .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.goal-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.goal-form__input {
+  width: 80px;
+  min-height: 36px;
+  text-align: center;
+}
+
+
+/* ---------- SMALLER SCREENS ---------- */
+@container (max-width: 760px) {
+  .timer {
+    grid-template-columns: 1fr;
+  }
+
+  .ring {
+    max-width: 240px;
+  }
+
+  .timer-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 420px) {
+  .btn-start {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .round-btn {
+    width: 48px;
+    height: 48px;
+  }
+}
