@@ -191,7 +191,7 @@
   position: absolute;
   inset: 0;
   filter: drop-shadow(0 10px 14px hsl(var(--hue) 70% var(--shadow-l) / var(--shadow-a)));
-  transition: transform 0.3s var(--ease-out), filter 0.3s ease;
+  transition: transform 0.6s var(--ease-apple), filter 0.6s ease;
 }
 
 /* The link fills the box; the SVG triangle inside it catches the clicks */
@@ -233,7 +233,7 @@
   stroke-width: 1.5px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  transition: stroke 0.3s ease;
+  transition: stroke 0.5s ease, stroke-width 0.5s ease;
 }
 
 /* Text inside the triangle, placed in its wide half */

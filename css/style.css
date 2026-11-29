@@ -1959,6 +1959,25 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
 }
 
 
+/* PRESS ANIMATION (js/common.js)
+   .is-pressed: sinks fast (0.12 s), a bit smaller and brighter.
+   .was-pressed: springs back with a small bounce (0.55 s). */
+.is-pressed {
+  transform: scale(0.955) !important;
+  filter: brightness(1.08);
+  transition: transform 0.12s var(--ease-out), filter 0.12s ease !important;
+}
+
+.was-pressed {
+  transition: transform 0.55s var(--ease-spring), filter 0.4s ease !important;
+}
+
+/* A tilted card keeps its 3D angle while it sinks */
+.is-tilting.is-pressed {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(0.965) !important;
+}
+
+
 /* ---------- REVEAL ON SCROLL + 3D TILT (js/common.js) ----------
    .reveal = not seen yet (below the screen). When it scrolls into view
    it gets .is-in and settles: up, sharp, flat. Once only. */

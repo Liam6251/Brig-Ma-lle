@@ -8,7 +8,8 @@
    6. Menu: the highlight that slides to the active section
    7. Search window (Ctrl K or /): pages, actions, branches, tests
    8. Keyboard shortcuts (1–4, T, /, Ctrl K, comma)
-   9. Effects: titles word by word, blocks that appear on scroll, 3D tilt
+   9. Effects: titles word by word, blocks that appear on scroll, 3D tilt,
+      windows that close softly, sliding pills, PRESS ANIMATION
    ============================================================= */
 (function () {
   'use strict';
@@ -536,4 +537,52 @@
   window.addEventListener('load', placeAllPills);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAllPills);
   placeAllPills();
+  /* f) PRESS ANIMATION (Apple style): when she presses a button or a card it
+        sinks a little (.is-pressed); when she lets go it springs back with a
+        small bounce (.was-pressed). Works with finger, mouse and keyboard. */
+  var PRESSABLE = 'button, a, summary, [role="tab"], [role="radio"], label.bpick, label.swatch, ' +
+    '.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .test-card, .chip-test, .day, .pal, .shard__face';
+  var pressed = null;
+  var pressedAt = 0;
+
+  function release() {
+    var el = pressed;
+    if (!el) return;
+    pressed = null;
+    // Even a very quick tap shows the press for at least 0.12 s
+    var wait = Math.max(0, 120 - (Date.now() - pressedAt));
+    setTimeout(function () {
+      el.classList.remove('is-pressed');
+      el.classList.add('was-pressed');
+      setTimeout(function () { el.classList.remove('was-pressed'); }, 600);
+    }, wait);
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button > 0 || !motionOn()) return;
+    var el = e.target.closest(PRESSABLE);
+    if (!el || el.disabled || el.closest('.board__paper')) return;
+    // Home triangles: the floating part must keep floating, so the BODY sinks
+    if (el.classList.contains('shard__face')) el = el.closest('.shard__body') || el;
+    release();
+    pressed = el;
+    pressedAt = Date.now();
+    el.classList.remove('was-pressed');
+    el.classList.add('is-pressed');
+  });
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  window.addEventListener('blur', release);
+
+  // Keyboard: Enter or Space on a focused button = a short press
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || !motionOn()) return;
+    var el = document.activeElement && document.activeElement.closest ? document.activeElement.closest(PRESSABLE) : null;
+    if (!el || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    if (el.classList.contains('shard__face')) el = el.closest('.shard__body') || el;
+    pressed = el;
+    pressedAt = Date.now();
+    el.classList.add('is-pressed');
+    setTimeout(release, 10);
+  });
 })();

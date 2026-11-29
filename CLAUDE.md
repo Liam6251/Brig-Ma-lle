@@ -46,6 +46,11 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   the button with aria-checked / aria-selected="true" (MutationObserver in js/common.js).
   (3) Every link / button / field has a default soft transition (`:where(...)` in style.css);
   tilted / lifted cards come back slowly.
+- PRESS ANIMATION (owner: "when I click it doesn't teleport, smooth press"): js/common.js adds
+  `.is-pressed` on pointerdown (sinks to 95.5 % in 0.12 s, a bit brighter) and `.was-pressed` on
+  release (springs back, --ease-spring 0.55 s). Buttons, links, tabs, pills, cards, calendar days,
+  palettes; keyboard Enter / Space too. Home triangles: the `.shard__body` sinks (the face keeps
+  floating). Tilted cards keep their angle while pressed.
 - SIGNATURE: "Brig Maëlle" (home title + menu name) uses Corinthia (Google Fonts, `--font-sign`);
   on the home page it is "written" from left to right (clip-path animation `sign`).
 - 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
