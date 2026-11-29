@@ -187,11 +187,27 @@
   ];
 
   function renderFilters(states) {
-    $('[data-filters]').innerHTML = FILTERS.map((f) => {
-      const n = f.key === 'all' ? states.length : states.filter((s) => s === f.key).length;
-      return `<button class="filter filter--${f.key}" type="button" role="radio" data-filter="${f.key}" aria-checked="${f.key === filter}">
-        ${f.label}<span class="filter__count">${n}</span></button>`;
-    }).join('');
+    const box = $('[data-filters]');
+    const count = (key) => (key === 'all' ? states.length : states.filter((s) => s === key).length);
+    // Already drawn: only update the numbers and the chosen one,
+    // so the sliding pill can glide (redrawing would make it jump)
+    if (box.querySelector('[data-filter]')) {
+      FILTERS.forEach((f) => {
+        const b = box.querySelector(`[data-filter="${f.key}"]`);
+        b.setAttribute('aria-checked', String(f.key === filter));
+        b.querySelector('.filter__count').textContent = count(f.key);
+      });
+      return;
+    }
+    box.innerHTML = FILTERS.map((f) => `<button class="filter filter--${f.key}" type="button" role="radio" data-filter="${f.key}" aria-checked="${f.key === filter}">
+        ${f.label}<span class="filter__count">${count(f.key)}</span></button>`).join('');
+  }
+
+  // Draw a group of buttons once, then only move the "chosen" mark
+  // (keeps the sliding pill smooth instead of jumping)
+  function segOnce(box, html, attr, current) {
+    if (!box.querySelector(`[${attr}]`)) box.innerHTML = html;
+    box.querySelectorAll(`[${attr}]`).forEach((b) => b.setAttribute('aria-checked', String(b.getAttribute(attr) === String(current))));
   }
 
   function trendPill(tr) {
@@ -467,14 +483,14 @@
     const sem = workSemester();
     const target = goals[b.id] || 5;
     $('[data-goal-sem]').textContent = `Pour le semestre ${sem}. Le bulletin arrondit au demi-point.`;
-    $('[data-goal-targets]').innerHTML = TARGETS.map((t) => `
-      <button class="goal-target" type="button" role="radio" data-goal-target="${t}" aria-checked="${t === target}">
+    segOnce($('[data-goal-targets]'), TARGETS.map((t) => `
+      <button class="goal-target" type="button" role="radio" data-goal-target="${t}" aria-checked="false">
         <b>${bullText(t)}</b><small>moyenne ≥ ${two(Math.max(1, t - 0.25))}</small>
-      </button>`).join('');
-    $('[data-goal-count]').innerHTML = [1, 2, 3].map((n) =>
-      `<button class="seg__btn" type="button" role="radio" data-goal-n="${n}" aria-checked="${goal.count === n}">${n} test${n > 1 ? 's' : ''}</button>`).join('');
-    $('[data-goal-weight]').innerHTML = WEIGHTS.map(([w, label]) =>
-      `<button class="seg__btn" type="button" role="radio" data-goal-w="${w}" aria-checked="${goal.weight === w}">${label}</button>`).join('');
+      </button>`).join(''), 'data-goal-target', target);
+    segOnce($('[data-goal-count]'), [1, 2, 3].map((n) =>
+      `<button class="seg__btn" type="button" role="radio" data-goal-n="${n}" aria-checked="false">${n} test${n > 1 ? 's' : ''}</button>`).join(''), 'data-goal-n', goal.count);
+    segOnce($('[data-goal-weight]'), WEIGHTS.map(([w, label]) =>
+      `<button class="seg__btn" type="button" role="radio" data-goal-w="${w}" aria-checked="false">${label}</button>`).join(''), 'data-goal-w', goal.weight);
 
     // The math
     const grades = gradesOf(b.id, `s${sem}`);
@@ -842,7 +858,7 @@
 
   document.addEventListener('click', (e) => {
     // Buttons that redraw the page change smoothly (View Transition, js/common.js)
-    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-open-branch], [data-back], [data-goal-target], [data-goal-n], [data-goal-w], [data-wi-addrow], [data-wi-remove], [data-wi-weight]') ? BM.vt : (fn) => fn();
+    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-open-branch], [data-back], [data-wi-addrow], [data-wi-remove]') ? BM.vt : (fn) => fn();
     smooth(() => {
     const t = e.target;
     // Inside the grade form
@@ -878,7 +894,13 @@
     else if (t.closest('[data-new-grade]')) openGrade(null);
     else if (t.closest('[data-gv-add]')) openGrade(null, { branchId, semester: period === 'year' ? null : workSemester() });
     else if (edit) openGrade(data.grades.find((g) => g.id === edit.dataset.editGrade));
-    else if (wiW) { const [i, w] = wiW.dataset.wiWeight.split(':'); whatIf[i].weight = Number(w); renderBranch(); }
+    else if (wiW) {
+      // Only move the "chosen" mark in this row (the pill slides), then update the results
+      const [i, w] = wiW.dataset.wiWeight.split(':');
+      whatIf[i].weight = Number(w);
+      wiW.parentElement.querySelectorAll('[data-wi-weight]').forEach((b) => b.setAttribute('aria-checked', String(b === wiW)));
+      renderWhatIfResults(findBranch(branchId));
+    }
     else if (wiRm) { whatIf.splice(Number(wiRm.dataset.wiRemove), 1); renderBranch(); }
     else if (t.closest('[data-wi-addrow]')) { whatIf.push({ value: 5, weight: 1 }); renderBranch(); }
     else if (target) {

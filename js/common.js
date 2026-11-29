@@ -127,12 +127,40 @@
      takes a picture of the page, runs fn (which redraws things), then blends
      the old picture into the new page. No more jumps.
      Browsers without View Transitions (or animations off) just run fn. */
+  /* MORPH: when she opens a card, the card "grows" into what opens
+     (same name "bm-morph" on the card before, and on the new header after). */
+  var MORPH_FROM = '.gcard, .rev-branch, .fiche-card, .up-card';
+  var MORPH_TO = '.gview-head, .fiche-head, .rev-panel';
+  var lastCard = null;
+  document.addEventListener('pointerdown', function (e) {
+    lastCard = e.target.closest ? e.target.closest(MORPH_FROM) : null;
+  }, true);
+
   BM.vt = function (fn) {
     if (!document.startViewTransition || !motionOn() || document.querySelector('dialog[open]')) {
       fn();
       return;
     }
-    var t = document.startViewTransition(fn);
+    var source = lastCard && document.contains(lastCard) ? lastCard : null;
+    var target = null;
+    lastCard = null;
+    if (source) source.style.viewTransitionName = 'bm-morph';
+    var t = document.startViewTransition(function () {
+      if (source) source.style.viewTransitionName = '';   // never 2 elements with the same name
+      fn();
+      if (!source) return;
+      target = Array.prototype.find.call(document.querySelectorAll(MORPH_TO), function (el) {
+        return el.getClientRects().length > 0;             // the first one that is on screen
+      }) || null;
+      if (target) target.style.viewTransitionName = 'bm-morph';
+    });
+    t.finished.then(function () {
+      if (source) source.style.viewTransitionName = '';
+      if (target) target.style.viewTransitionName = '';
+    }, function () {
+      if (source) source.style.viewTransitionName = '';
+      if (target) target.style.viewTransitionName = '';
+    });
     // Two quick clicks: the browser skips the first animation (the change still
     // happens). That's normal, so we ignore its "skipped" message.
     var ignore = function () {};
@@ -410,46 +438,59 @@
     title.innerHTML = words(first) + (second ? ' <span class="grad">' + words(second) + '</span>' : '');
   });
 
-  /* b) Blocks that are BELOW the screen wait (.reveal), then come in when she scrolls to them.
-        Blocks already on screen are never hidden (the page is complete at once). */
+  /* b) Blocks that are BELOW the screen wait (.reveal), then come in when she
+        scrolls to them, one after the other in reading order. Blocks already
+        on screen are never hidden (the page is complete at once). */
   var REVEAL = '.panel, .gcard, .gcard-add, .rev-branch, .fiche-card, .up-card, .test-card, .set-group, ' +
-    '.today__card, .box, .gstat, .result, .stat, .goal-result, .wday, .doc, .timer, .chart__row';
+    '.today__card, .box, .b-heading, .b-text, .b-list, .b-steps, .toc, .gstat, .result, .stat, .goal-result, ' +
+    '.wday, .doc, .timer, .grow, .session, .wbar, .chart__row, .sim-row, .set-row, .keys div, ' +
+    '.empty, .empty-box, .locked, .note-text, .board, .fiche-head, .upcoming';
   var seen = new WeakSet();
   var revealObserver = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-in');
-      revealObserver.unobserve(entry.target);
+    // The ones that arrive together: top to bottom, left to right, 50 ms apart
+    var batch = entries.filter(function (e) { return e.isIntersecting; })
+      .sort(function (x, y) {
+        return (x.boundingClientRect.top - y.boundingClientRect.top) || (x.boundingClientRect.left - y.boundingClientRect.left);
+      });
+    batch.forEach(function (entry, i) {
+      var el = entry.target;
+      el.style.setProperty('--d', Math.min(i * 0.05, 0.35) + 's');
+      el.classList.add('is-in');
+      revealObserver.unobserve(el);
       // Clean up after the animation, so hover effects work normally
-      setTimeout(function () { entry.target.classList.remove('reveal', 'is-in'); entry.target.style.removeProperty('--d'); }, 1400);
+      setTimeout(function () { el.classList.remove('reveal', 'is-in'); el.style.removeProperty('--d'); }, 1300);
     });
-  }, { rootMargin: '0px 0px -6% 0px' }) : null;
+  }, { rootMargin: '0px 0px -5% 0px' }) : null;
 
   function scanReveal() {
     if (!revealObserver || !motionOn()) return;
     var limit = window.innerHeight;
-    var count = 0;
     document.querySelectorAll(REVEAL).forEach(function (el) {
       if (seen.has(el)) return;
-      seen.add(el);
       var box = el.getBoundingClientRect();
-      if (box.top < limit || box.height === 0) return;   // already visible (or hidden): leave it
-      el.style.setProperty('--d', ((count++ % 4) * 0.07) + 's');   // small delay, one after the other
+      if (!box.height) return;                    // hidden for now: look again later
+      seen.add(el);
+      if (box.top < limit) return;                // already on screen: leave it
+      if (el.parentElement && el.parentElement.closest('.reveal')) return;   // its parent already comes in
       el.classList.add('reveal');
       revealObserver.observe(el);
     });
   }
 
-  // Pages draw some blocks later (after reading the data): scan again when they change
+  // Pages draw blocks later (data, tabs that open): look again when they change
   var scanTimer = 0;
   if ('MutationObserver' in window && document.querySelector('.main')) {
     new MutationObserver(function () {
       clearTimeout(scanTimer);
       scanTimer = setTimeout(scanReveal, 60);
-    }).observe(document.querySelector('.main'), { childList: true, subtree: true });
+    }).observe(document.querySelector('.main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   }
   window.addEventListener('load', scanReveal);
   setTimeout(scanReveal, 50);
+  // Safety: never leave anything invisible (for example before printing)
+  window.addEventListener('beforeprint', function () {
+    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.remove('reveal', 'is-in'); });
+  });
 
   /* c) 3D tilt: with a mouse, cards lean a little towards the pointer (max 5°). */
   var TILT = '.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, .gstat, .test-card';

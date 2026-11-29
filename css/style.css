@@ -294,34 +294,32 @@ kbd {
 
 .blob {
   position: absolute;
-  width: 46vmax;
-  height: 46vmax;
+  width: 60vmax;
+  height: 60vmax;
   border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.9;
   will-change: transform;
 }
 
 .blob--1 {
   top: -18vmax;
   right: -8vmax;
-  background: var(--aura-1);
+  background: radial-gradient(closest-side, var(--aura-1), transparent);
   animation: drift-1 26s ease-in-out infinite alternate;
 }
 
 .blob--2 {
   bottom: -20vmax;
   left: 4vmax;
-  background: var(--aura-2);
+  background: radial-gradient(closest-side, var(--aura-2), transparent);
   animation: drift-2 32s ease-in-out infinite alternate;
 }
 
 .blob--3 {
   top: 30%;
   left: 40%;
-  width: 30vmax;
-  height: 30vmax;
-  background: var(--aura-3);
+  width: 40vmax;
+  height: 40vmax;
+  background: radial-gradient(closest-side, var(--aura-3), transparent);
   animation: drift-3 38s ease-in-out infinite alternate;
 }
 
@@ -743,7 +741,7 @@ kbd {
 .content > :nth-child(n + 6), .view > :nth-child(n + 6) { animation-delay: 0.3s; }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: perspective(1000px) translateY(28px) rotateX(9deg) scale(0.98); filter: blur(4px); }
+  from { opacity: 0; transform: perspective(1000px) translateY(22px) rotateX(7deg) scale(0.985); }
 }
 
 @keyframes fade-in {
@@ -873,8 +871,6 @@ kbd {
     0 12px 28px -14px var(--shadow),
     0 40px 80px -40px var(--shadow),
     inset 0 1px 0 hsl(0 0% 100% / 0.07);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
 
 :root[data-density="compact"] .panel {
@@ -1877,7 +1873,7 @@ dialog.is-closing::backdrop {
 
 /* Tab contents, answers, "after the session"...: slide in softly */
 @keyframes pane-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.99); filter: blur(5px); }
+  from { opacity: 0; transform: translateY(12px) scale(0.995); }
 }
 
 /* An area that unrolls from the top (Révision: the branch panel) */
@@ -1959,6 +1955,28 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
 }
 
 
+/* ---------- CASCADE: items arrive one after the other ----------
+   Inside a tab, a list or a grid, each item fades and rises in, a little
+   after the one before (50 ms). Pure CSS: it replays by itself every time a
+   tab is shown or a list is redrawn. Only opacity + transform (smooth 60 fps).
+   The sliding pill (.slider) is left out: it moves on its own. */
+@keyframes soft-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.99); }
+}
+
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :not(.slider) {
+  animation: soft-in 0.6s var(--ease-apple) backwards;
+}
+
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(2) { animation-delay: 0.05s; }
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(3) { animation-delay: 0.10s; }
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(4) { animation-delay: 0.15s; }
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(5) { animation-delay: 0.20s; }
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(6) { animation-delay: 0.25s; }
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(7) { animation-delay: 0.30s; }
+:is(.pane, .gpane, .mode-pane, .liam, .blocks, .glist, .sim__rows, .goal-targets, .docs-grid, .gfacts, .gcards, .fiche-list, .test-list, .fiche-meta, .toc__list, .set-groups, .today, .after, .locked, .chart, .stats) > :nth-child(n + 8) { animation-delay: 0.35s; }
+
+
 /* PRESS ANIMATION (js/common.js)
    .is-pressed: sinks fast (0.12 s), a bit smaller and brighter.
    .was-pressed: springs back with a small bounce (0.55 s). */
@@ -1983,18 +2001,16 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
    it gets .is-in and settles: up, sharp, flat. Once only. */
 .reveal {
   opacity: 0;
-  transform: perspective(1000px) translateY(40px) rotateX(12deg) scale(0.97);
-  filter: blur(6px);
+  transform: perspective(1000px) translateY(26px) rotateX(8deg) scale(0.98);
+  will-change: transform, opacity;
 }
 
 .reveal.is-in {
   opacity: 1;
   transform: none;
-  filter: none;
   transition:
-    opacity 0.8s ease var(--d, 0s),
-    transform 1s var(--ease-out) var(--d, 0s),
-    filter 0.8s ease var(--d, 0s);
+    opacity 0.7s ease var(--d, 0s),
+    transform 0.85s var(--ease-apple) var(--d, 0s);
 }
 
 /* Cards tilt a little towards the mouse (set by js/common.js).
@@ -2015,6 +2031,19 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.38s;
+  animation-timing-function: var(--ease-apple);
+}
+
+/* The opened card grows into the new header (js/common.js → BM.vt) */
+::view-transition-group(bm-morph) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-apple);
+}
+
+::view-transition-old(bm-morph),
+::view-transition-new(bm-morph) {
+  height: 100%;
+  animation-duration: 0.5s;
   animation-timing-function: var(--ease-apple);
 }
 

@@ -364,8 +364,6 @@
   box-shadow: 0 20px 40px -28px var(--shadow);
   color: var(--text);
   text-decoration: none;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
   transition: transform 0.25s var(--ease-out), border-color 0.25s ease;
 }
 
@@ -466,11 +464,8 @@
 }
 
 
-/* ---------- 4. PHONE LAYOUT ----------
-   Not enough width for 4 triangles in one row, so they go on
-   2 lines that fit into each other (a slanted shape):
-         ▲ ▼        1 2
-       ▲ ▼        3 4          */
+/* ---------- 4. TABLET AND PHONE ----------
+   The 4 triangles stay in ONE row; they just get smaller. */
 @media (max-width: 820px) {
   .stage {
     justify-content: flex-start;
@@ -478,42 +473,39 @@
     padding-top: clamp(24px, 5vh, 48px);
   }
 
+  /* Still ONE row (owner: "not vertical"): the 4 triangles shrink to fit
+     the width. 4 triangles take 2,5 widths. */
   .strip {
-    --tw: calc(min(100cqi, 440px) / 2);   /* 2 widths fill the screen */
+    --tw: calc(min(100cqi, 760px) / 2.55);
     --th: calc(var(--tw) * 0.866);
-    width: calc(var(--tw) * 2);
-    height: calc(var(--th) * 2);
+    width: calc(var(--tw) * 2.5);
+    height: var(--th);
   }
 
-  /* --col = horizontal slot (each slot is half a triangle), --row = line */
-  .shard:nth-child(1) { --col: 1; --row: 0; }
-  .shard:nth-child(2) { --col: 2; --row: 0; }
-  .shard:nth-child(3) { --col: 0; --row: 1; }
-  .shard:nth-child(4) { --col: 1; --row: 1; }
-
-  .shard {
-    top: calc(var(--row) * var(--th));
-    left: calc(var(--col) * var(--tw) / 2);
-  }
-
-  /* Thinner rounded edge, so the small triangles keep a gap */
+  /* Thinner rounded edge, so the smaller triangles keep a gap */
   .shard__shape {
     stroke-width: 7px;
   }
 
   .shard__content {
-    left: 14%;
-    right: 14%;
-    gap: 5px;
+    left: 16%;
+    right: 16%;
+    gap: 4px;
   }
 
-  .shard__head { gap: 7px; }
-  .shard__num { width: 26px; height: 26px; font-size: 14px; }
-  .shard__icon { width: 18px; height: 18px; }
-  .shard__title { max-width: 6.5em; font-size: 14.5px; }  /* long names wrap on 2 lines */
+  .shard__head { gap: 6px; }
   .shard__desc { display: none; }
-  .chip { font-size: 10px; }
+}
 
+/* Small phones: only the number, the icon and the title */
+@media (max-width: 560px) {
+  .shard__head { gap: 4px; }
+  .shard__num { width: 20px; height: 20px; font-size: 11px; }
+  .shard__icon { width: 14px; height: 14px; }
+  .shard__title { font-size: 11px; line-height: 1.15; }
+  .chip { display: none; }
+
+  /* The 3 "Aujourd'hui" boxes one under the other */
   .today {
     grid-template-columns: 1fr;
   }

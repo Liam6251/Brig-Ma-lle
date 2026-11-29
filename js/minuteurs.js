@@ -489,7 +489,7 @@
 
   document.addEventListener('click', (e) => {
     // Buttons that redraw the page change smoothly (View Transition, js/common.js)
-    const smooth = BM.vt && e.target.closest('[data-branch], [data-preset], [data-test-pick], [data-branch-pick]') ? BM.vt : (fn) => fn();
+    const smooth = BM.vt && e.target.closest('[data-branch], [data-test-pick], [data-branch-pick]') ? BM.vt : (fn) => fn();
     smooth(() => {
     const chip = e.target.closest('[data-branch]');
     const preset = e.target.closest('[data-preset]');

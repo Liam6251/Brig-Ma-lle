@@ -51,6 +51,15 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   release (springs back, --ease-spring 0.55 s). Buttons, links, tabs, pills, cards, calendar days,
   palettes; keyboard Enter / Space too. Home triangles: the `.shard__body` sinks (the face keeps
   floating). Tilted cards keep their angle while pressed.
+- SMOOTH 60 FPS (owner: "no frame skips, only soft animations"): animate ONLY transform + opacity.
+  No live blur on big or many elements (background clouds are radial gradients, no filter; no
+  backdrop-filter on panels, only on the menu / top bar). CASCADE (style.css): children of tabs,
+  lists and grids arrive one after the other (`soft-in`, 50 ms apart) — pure CSS, replays when shown.
+  Do NOT add containers that redraw on every input (they would flicker): e.g. .results, .rev-branches.
+  Button groups with a sliding pill must be updated IN PLACE (aria-checked), never re-drawn with
+  innerHTML, or the pill jumps (see `segOnce` in grades.js). Scroll reveal: wide selector list,
+  revealed in reading order; card MORPH (`bm-morph` view-transition-name) from the clicked card to
+  .gview-head / .fiche-head / .rev-panel.
 - SIGNATURE: "Brig Maëlle" (home title + menu name) uses Corinthia (Google Fonts, `--font-sign`);
   on the home page it is "written" from left to right (clip-path animation `sign`).
 - 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
@@ -181,8 +190,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Deleting a branch also deletes its grades, its tests and their notes/photos.
 
 ## Files
-- `index.html` + `css/home.css` + `js/home.js`: home page (title + 4 rounded triangles ▲▼▲▼;
-  on phones 2 lines that fit into each other: ▲▼ on top, shifted ▲▼ below).
+- `index.html` + `css/home.css` + `js/home.js`: home page (title + 4 rounded triangles ▲▼▲▼ in ONE
+  row on every screen; owner disliked the vertical 2-row version. Small phones: number + icon + title).
 - `notes.html` + `css/grades.css` + `js/grades.js`: section 1 "Notes et moyennes" (grades, not her written notes).
 - `revision.html` + `css/revision.css` + `js/revision.js`: section 2 "Révision" (+ `js/board.js`).
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: section 3 "Minuteurs".
