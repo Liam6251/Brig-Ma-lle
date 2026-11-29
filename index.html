@@ -25,6 +25,7 @@
       root.setAttribute('data-motion', s.motion || 'full');
       root.setAttribute('data-bg', s.bg === false ? 'off' : 'on');
       root.setAttribute('data-density', s.density || 'comfy');
+      root.setAttribute('data-home', s.home === 'triangles' ? 'triangles' : 'orbit');
     })();
   </script>
 
@@ -167,8 +168,64 @@
         <p class="hero__tag">Révise, organise, progresse. Tout est au même endroit.</p>
       </header>
 
+      <!-- THE ORBIT (Réglages → Accueil → « Orbite », the default):
+           the 4 sections are glowing 3D spheres that turn slowly around her name.
+           js/home.js moves them (part 5): position, size and depth on every frame.
+           Drag sideways to spin it, hover a sphere to stop it, Tab to bring one to the front.
+           Each sphere shows a live info (data-orb-info), filled by js/home.js. -->
+      <section class="orbit" data-orbit aria-label="Sections du hub">
+        <span class="orbit__ring" aria-hidden="true"></span>
+        <span class="orbit__ring orbit__ring--outer" aria-hidden="true"></span>
+        <span class="orbit__core" aria-hidden="true"></span>
+        <span class="orbit__spark" aria-hidden="true" data-spark></span>
+        <span class="orbit__spark" aria-hidden="true" data-spark></span>
+        <span class="orbit__spark" aria-hidden="true" data-spark></span>
+        <ul class="orbit__list">
+          <li class="orbit__item" style="--i: 0" data-orb>
+            <a class="orb" href="notes.html" data-key="1">
+              <span class="orb__sphere">
+                <svg class="orb__icon ic" aria-hidden="true"><use href="#i-chart"/></svg>
+                <span class="orb__num" aria-hidden="true">1</span>
+              </span>
+              <span class="orb__title">Notes et moyennes</span>
+              <span class="orb__info" data-orb-info="notes">Pas encore de notes</span>
+            </a>
+          </li>
+          <li class="orbit__item" style="--i: 1" data-orb>
+            <a class="orb" href="revision.html" data-key="2">
+              <span class="orb__sphere">
+                <svg class="orb__icon ic" aria-hidden="true"><use href="#i-book"/></svg>
+                <span class="orb__num" aria-hidden="true">2</span>
+              </span>
+              <span class="orb__title">Révision</span>
+              <span class="orb__info" data-orb-info="revision">Tes fiches, par branche</span>
+            </a>
+          </li>
+          <li class="orbit__item" style="--i: 2" data-orb>
+            <a class="orb" href="minuteurs.html" data-key="3">
+              <span class="orb__sphere">
+                <svg class="orb__icon ic" aria-hidden="true"><use href="#i-timer"/></svg>
+                <span class="orb__num" aria-hidden="true">3</span>
+              </span>
+              <span class="orb__title">Minuteurs</span>
+              <span class="orb__info" data-orb-info="timer">0 min aujourd’hui</span>
+            </a>
+          </li>
+          <li class="orbit__item" style="--i: 3" data-orb>
+            <a class="orb" href="agenda.html" data-key="4">
+              <span class="orb__sphere">
+                <svg class="orb__icon ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+                <span class="orb__num" aria-hidden="true">4</span>
+              </span>
+              <span class="orb__title">Agenda</span>
+              <span class="orb__info" data-orb-info="agenda">Aucun test prévu</span>
+            </a>
+          </li>
+        </ul>
+      </section>
 
-      <!-- THE 4 TRIANGLES (same order and numbers as the menu), big, at the top.
+
+      <!-- THE 4 TRIANGLES (Réglages → Accueil → « Triangles »), same order and numbers as the menu.
            --i = position (0 to 3). Their colors come from the palette (home.css).
            shard--a points up, shard--b points down.
            Each triangle is a little 3D slab, drawn in 4 layers:

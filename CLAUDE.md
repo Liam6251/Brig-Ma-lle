@@ -74,7 +74,16 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   small hover lifts. All off with Réglages → Animations "Réduites" or prefers-reduced-motion.
 - SEARCH WINDOW (Ctrl K, / or buttons, js/common.js): pages, actions (add grade / test / branch,
   theme, palettes), her branches (notes + révision) and tests. ↑ ↓ Enter, Escape.
-- Home (owner, 29 Nov): title, then the 4 BIG triangles AT THE TOP, then "Aujourd'hui" UNDER them
+- HOME = "ORBITE" by default (owner chose idea 3 "3D orbit"): the 4 sections are glowing 3D spheres
+  turning slowly around her name (big screens: the name is IN the orbit, `.stage.is-around`; phones
+  < 640 px: name on top, orbit under it with a soft "sun"). js/home.js part 5 places them every frame
+  (ellipse, front = bigger + in front of the name with z-index > 50, back = smaller/darker behind;
+  only transform/opacity; pauses off-screen). Hover = sphere grows + orbit stops; drag sideways =
+  spin (with inertia, a tap still opens); Tab = the focused sphere glides to the front. Each sphere
+  shows a live info (moyenne, tests à réviser, minutes today, next test). Reduced motion = no turning.
+  Réglages → Apparence → "Accueil": Orbite / Triangles (`home` setting → `data-home` on <html>, set in
+  the <head> script of EVERY page and in js/common.js). The triangles stay available.
+- Home with "Triangles": title, then the 4 BIG triangles AT THE TOP, then "Aujourd'hui" UNDER them
   (next test, general average of the current semester, minutes studied today vs goal; can be hidden
   in Réglages). Triangles float gently.
 
@@ -253,6 +262,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Colors, fonts and mood are defined once as CSS variables, so the whole site stays consistent.
 - Short, strong titles. Understandable within a few seconds.
 - Respect `prefers-reduced-motion`. Fully responsive (desktop, tablet, phone). Fast loading.
+- The home ORBIT is the big 3D showcase (owner asked). It is "fake" 3D (sizes + shading), no WebGL.
 - 3D stays SUBTLE on cards (owner asked for "a little more 3D"): small mouse tilt, perspective entrances.
   EXCEPTION: the home triangles are clearly 3D (thickness, shadow, bigger tilt), owner asked for it.
 

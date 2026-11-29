@@ -51,7 +51,8 @@
     breakMin: 5,            // break after a timer session
     sound: true,            // sound at the end of the timer
     vibrate: true,          // vibration at the end of the timer
-    notesMode: 'auto'       // Révision → Mes notes: 'auto' | 'type' | 'hand'
+    notesMode: 'auto',      // Révision → Mes notes: 'auto' | 'type' | 'hand'
+    home: 'orbit'           // home page: 'orbit' (3D spheres) | 'triangles'
   };
 
   function readSettings() {
@@ -81,6 +82,7 @@
     root.setAttribute('data-motion', settings.motion);
     root.setAttribute('data-bg', settings.bg ? 'on' : 'off');
     root.setAttribute('data-density', settings.density);
+    root.setAttribute('data-home', settings.home === 'triangles' ? 'triangles' : 'orbit');
     syncThemeButton();
   }
 

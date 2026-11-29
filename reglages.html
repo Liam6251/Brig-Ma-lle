@@ -24,6 +24,7 @@
       root.setAttribute('data-motion', s.motion || 'full');
       root.setAttribute('data-bg', s.bg === false ? 'off' : 'on');
       root.setAttribute('data-density', s.density || 'comfy');
+      root.setAttribute('data-home', s.home === 'triangles' ? 'triangles' : 'orbit');
     })();
   </script>
 
@@ -233,6 +234,10 @@
                   <span class="pal__check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
                 </button>
               </div></div>
+            </div>
+            <div class="set-row">
+              <div class="set-row__text"><p class="set-row__label">Accueil</p><p class="set-row__hint">« Orbite » : les sections tournent en 3D autour de ton nom.</p></div>
+              <div class="set-row__control"><div class="seg" role="radiogroup" aria-label="home"><button class="seg__btn" type="button" role="radio" data-set="home" data-value="orbit" aria-checked="false">Orbite</button><button class="seg__btn" type="button" role="radio" data-set="home" data-value="triangles" aria-checked="false">Triangles</button></div></div>
             </div>
             <div class="set-row">
               <div class="set-row__text"><p class="set-row__label">Thème</p><p class="set-row__hint">« Auto » suit ta tablette ou ton ordinateur.</p></div>
