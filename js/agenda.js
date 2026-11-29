@@ -301,6 +301,9 @@
 
   /* ---------- 6. CLICKS, KEYBOARD, LINKS ---------- */
   document.addEventListener('click', (e) => {
+    // Buttons that redraw the page change smoothly (View Transition, js/common.js)
+    const smooth = BM.vt && e.target.closest('[data-prev], [data-next], [data-today], [data-view-btn], [data-pick], [data-day]') && !e.target.closest('[data-test], [data-new-on]') ? BM.vt : (fn) => fn();
+    smooth(() => {
     if (dialog.open) return;
     const testBtn = e.target.closest('[data-test]');
     const pick = e.target.closest('[data-pick]');
@@ -341,6 +344,7 @@
       try { localStorage.setItem(VIEW_KEY, view); } catch (err) { /* ignore */ }
       renderCalendar();
     }
+    });
   });
 
   // Keyboard: ← → change month/week, N = new test

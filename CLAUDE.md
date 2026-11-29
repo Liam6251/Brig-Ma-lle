@@ -38,6 +38,16 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   too (js/common.js wraps HTMLDialogElement.close: `.is-closing` 0.22 s, then real close);
   tab contents `pane-in`; Révision branch panel `panel-open` (unrolls from the top); big photo and
   full-screen board `zoom-in`; Agenda calendar slides in on each change.
+- NO JUMPS ("no teleporting", owner): (1) `BM.vt(fn)` (js/common.js) runs a redraw inside a View
+  Transition (cross-fade, 0.38 s). Each page's main click handler wraps the buttons that redraw the
+  page (`const smooth = ... ? BM.vt : ...`), plus back/forward and the theme button.
+  NEVER wrap actions that need a real click right away (file picker, sound start, dialogs).
+  (2) SLIDING PILLS: every `.seg`, `.tabs`, `.filters` gets a `<span class="slider">` that slides to
+  the button with aria-checked / aria-selected="true" (MutationObserver in js/common.js).
+  (3) Every link / button / field has a default soft transition (`:where(...)` in style.css);
+  tilted / lifted cards come back slowly.
+- SIGNATURE: "Brig Maëlle" (home title + menu name) uses Corinthia (Google Fonts, `--font-sign`);
+  on the home page it is "written" from left to right (clip-path animation `sign`).
 - 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
   Lavande (266 / 316). Every color in style.css is built from --h1 / --h2, in dark AND light.
   `--bad` = always red (bad grades), `--ok` = green. Never hard-code the accent: use the tokens.

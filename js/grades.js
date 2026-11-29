@@ -841,6 +841,9 @@
   }
 
   document.addEventListener('click', (e) => {
+    // Buttons that redraw the page change smoothly (View Transition, js/common.js)
+    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-open-branch], [data-back], [data-goal-target], [data-goal-n], [data-goal-w], [data-wi-addrow], [data-wi-remove], [data-wi-weight]') ? BM.vt : (fn) => fn();
+    smooth(() => {
     const t = e.target;
     // Inside the grade form
     if (t.closest('[data-gd-close]')) { closeGrade(); return; }
@@ -884,6 +887,7 @@
       renderBranch();
     } else if (gN) { goal.count = Number(gN.dataset.goalN); renderBranch(); }
     else if (gW) { goal.weight = Number(gW.dataset.goalW); renderBranch(); }
+    });
   });
 
   // "Et si…" slider: update the number and the results while she slides
@@ -927,8 +931,8 @@
     }).observe($('[data-gv-chart]'));
   }
 
-  window.addEventListener('popstate', route);
-  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', () => BM.vt(route));
+  window.addEventListener('hashchange', () => BM.vt(route));
   window.addEventListener('storage', (e) => {
     if (e.key !== 'bm-data' || gradeDialog.open || branchDialog.open) return;
     data = D.load();

@@ -119,8 +119,20 @@
   }
 
   function toggleTheme() {
-    BM.settings.set('theme', realTheme() === 'light' ? 'dark' : 'light');
+    BM.vt(function () { BM.settings.set('theme', realTheme() === 'light' ? 'dark' : 'light'); });
   }
+
+  /* SMOOTH CHANGES: BM.vt(fn) runs fn inside a "View Transition": the browser
+     takes a picture of the page, runs fn (which redraws things), then blends
+     the old picture into the new page. No more jumps.
+     Browsers without View Transitions (or animations off) just run fn. */
+  BM.vt = function (fn) {
+    if (!document.startViewTransition || !motionOn() || document.querySelector('dialog[open]')) {
+      fn();
+      return;
+    }
+    document.startViewTransition(fn);
+  };
 
   themeButtons.forEach(function (b) { b.addEventListener('click', toggleTheme); });
   applySettings();
@@ -376,7 +388,7 @@
 
   /* a) Titles: each word in its own <span class="w"> (they come in one by one).
         "Tes notes. Tes progrès." → the part after the first ". " gets the color gradient. */
-  document.querySelectorAll('.page-title, .title').forEach(function (title) {
+  document.querySelectorAll('.page-title').forEach(function (title) {
     var text = title.textContent.trim();
     var cut = text.indexOf('. ');
     var first = cut > -1 ? text.slice(0, cut + 1) : text;
@@ -470,4 +482,52 @@
       }, 220);
     };
   }
+  /* e) SLIDING PILLS (like on iPhone): in every group of buttons (.seg, .tabs, .filters)
+        a pill slides to the chosen button instead of the color jumping.
+        The pill is a <span class="slider"> placed behind the buttons. */
+  var PILL_GROUPS = '.seg, .tabs, .filters';
+
+  function placePill(group) {
+    var chosen = group.querySelector(':scope > [aria-checked="true"], :scope > [aria-selected="true"]');
+    var pill = group.querySelector(':scope > .slider');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'slider';
+      pill.setAttribute('aria-hidden', 'true');
+      pill.dataset.fresh = '1';
+      group.appendChild(pill);
+      group.classList.add('has-slider');
+    }
+    if (!chosen || !chosen.offsetWidth) { pill.style.opacity = '0'; return; }
+    // A new pill goes straight to its place (no slide the first time)
+    if (pill.dataset.fresh) pill.style.transition = 'none';
+    pill.style.opacity = '1';
+    pill.style.width = chosen.offsetWidth + 'px';
+    pill.style.height = chosen.offsetHeight + 'px';
+    pill.style.transform = 'translate(' + chosen.offsetLeft + 'px, ' + chosen.offsetTop + 'px)';
+    if (pill.dataset.fresh) {
+      delete pill.dataset.fresh;
+      pill.offsetWidth;                // apply now, then turn the animation back on
+      pill.style.transition = '';
+    }
+  }
+
+  var pillFrame = 0;
+  function placeAllPills() {
+    cancelAnimationFrame(pillFrame);
+    pillFrame = requestAnimationFrame(function () {
+      document.querySelectorAll(PILL_GROUPS).forEach(placePill);
+    });
+  }
+
+  if ('MutationObserver' in window) {
+    new MutationObserver(placeAllPills).observe(document.body, {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ['aria-checked', 'aria-selected', 'hidden']
+    });
+  }
+  window.addEventListener('resize', placeAllPills);
+  window.addEventListener('load', placeAllPills);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAllPills);
+  placeAllPills();
 })();

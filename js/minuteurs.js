@@ -488,6 +488,9 @@
   }
 
   document.addEventListener('click', (e) => {
+    // Buttons that redraw the page change smoothly (View Transition, js/common.js)
+    const smooth = BM.vt && e.target.closest('[data-branch], [data-preset], [data-test-pick], [data-branch-pick]') ? BM.vt : (fn) => fn();
+    smooth(() => {
     const chip = e.target.closest('[data-branch]');
     const preset = e.target.closest('[data-preset]');
     const add = e.target.closest('[data-add]');
@@ -536,6 +539,7 @@
       $('#goal-input').focus();
       $('#goal-input').select();
     }
+    });
   });
 
   // Her own time: typed in minutes (1 to 240)

@@ -49,6 +49,9 @@
   }
 
   document.addEventListener('click', (e) => {
+    // Buttons that redraw the page change smoothly (View Transition, js/common.js)
+    const smooth = BM.vt && e.target.closest('[data-set], [data-agenda-view]') ? BM.vt : (fn) => fn();
+    smooth(() => {
     const b = e.target.closest('[data-set]');
     const view = e.target.closest('[data-agenda-view]');
     const go = e.target.closest('[data-goto]');
@@ -66,6 +69,7 @@
       const smooth = document.documentElement.getAttribute('data-motion') !== 'reduced';
       if (target) target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     }
+    });
   });
 
   document.addEventListener('change', (e) => {

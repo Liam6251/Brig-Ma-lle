@@ -107,10 +107,25 @@
   text-wrap: balance;
 }
 
-/* The title gradient slides slowly, like the other page titles */
+/* The name "Brig Maëlle" like a SIGNATURE: a handwriting font, written
+   from left to right when the page opens (clip-path), then the gradient
+   slides slowly */
 .title {
+  padding: 0.08em 0.2em 0.12em;
   background-size: 200% 100%;
-  animation: title-shine 9s ease-in-out infinite alternate;
+  font-family: var(--font-sign);
+  font-size: clamp(4rem, 12cqi, 7.8rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  animation:
+    sign 2.2s cubic-bezier(0.65, 0.05, 0.25, 1) 0.2s backwards,
+    title-shine 9s ease-in-out infinite alternate;
+}
+
+@keyframes sign {
+  from { clip-path: inset(-30% 100% -30% -10%); }
+  to { clip-path: inset(-30% -10% -30% -10%); }
 }
 
 /* The triangles float very gently, each with its own rhythm */

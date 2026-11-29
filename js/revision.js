@@ -717,6 +717,9 @@
   }
 
   document.addEventListener('click', (event) => {
+    // Buttons that redraw the page change smoothly (View Transition, js/common.js)
+    const smooth = BM.vt && event.target.closest('[data-branch], [data-open], [data-tab], [data-goto-tab], [data-close-panel], [data-back]') ? BM.vt : (fn) => fn();
+    smooth(() => {
     const branchBtn = event.target.closest('[data-branch]');
     const openBtn = event.target.closest('[data-open]');
     const tabBtn = event.target.closest('[data-tab]');
@@ -747,6 +750,7 @@
       const target = document.getElementById(`part-${partBtn.dataset.part}`);
       if (target) target.scrollIntoView({ behavior: scrollMode, block: 'start' });
     }
+    });
   });
 
   // Escape = close the photo / the big board, else go back one level
@@ -764,8 +768,8 @@
     else if (!panel.hidden) go('');
   });
 
-  window.addEventListener('popstate', route);
-  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', () => BM.vt(route));
+  window.addEventListener('hashchange', () => BM.vt(route));
 
   // Another tab changed the branches or tests: refresh (not while she writes)
   window.addEventListener('storage', (event) => {
