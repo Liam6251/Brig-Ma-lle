@@ -61,7 +61,7 @@
   margin: 0;
   padding: 22px 18px;
   border: 1.5px dashed var(--line-strong);
-  border-radius: 14px;
+  border-radius: 18px;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
@@ -99,7 +99,7 @@
   min-height: 66px;
   padding: 10px 14px 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 18px;
   background:
     radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) 80% 50% / 0.12), transparent 65%),
     var(--panel);
@@ -134,7 +134,7 @@
   place-items: center;
   width: 50px;
   height: 50px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: linear-gradient(135deg, hsl(var(--hue) 85% 60%), hsl(calc(var(--hue) + 18) 80% 42%));
   box-shadow: 0 6px 14px hsl(var(--hue) 80% 35% / 0.3);
   color: #fff;
@@ -194,7 +194,7 @@
   gap: 16px;
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
-  border-radius: 16px;
+  border-radius: 22px;
   background:
     linear-gradient(160deg, hsl(var(--hue) 80% 50% / 0.12), transparent 60%),
     var(--panel);
@@ -243,7 +243,7 @@
   width: 100%;
   padding: 14px 14px 14px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--field);
   text-align: left;
   cursor: pointer;
@@ -268,7 +268,7 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  border-radius: 16px;
   background: hsl(var(--hue) 80% 50% / 0.16);
   color: hsl(var(--hue) 80% var(--mark-l));
 }
@@ -360,7 +360,7 @@
   gap: 10px;
   padding: clamp(24px, 5vw, 44px) 20px;
   border: 1.5px dashed var(--line-strong);
-  border-radius: 16px;
+  border-radius: 22px;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
@@ -405,7 +405,7 @@
   gap: 10px;
   padding: clamp(18px, 3vw, 28px);
   border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
-  border-radius: 16px;
+  border-radius: 22px;
   background:
     linear-gradient(150deg, hsl(var(--hue) 80% 50% / 0.16), transparent 65%),
     var(--panel);
@@ -459,7 +459,7 @@
   min-width: 0;
   padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--field);
 }
 
@@ -495,7 +495,7 @@
 .toc {
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--panel);
 }
 
@@ -528,7 +528,7 @@
   width: 100%;
   padding: 7px 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: none;
   font-weight: 600;
   text-align: left;
@@ -663,7 +663,7 @@
   gap: 10px;
   padding: 16px 18px 18px;
   border: 1.5px solid hsl(var(--box-hue) 75% var(--mark-l) / 0.45);
-  border-radius: 14px;
+  border-radius: 18px;
   background: hsl(var(--box-hue) 80% 50% / 0.08);
   font-size: 16px;
 }
@@ -783,7 +783,7 @@
 .answer__text {
   margin-top: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--field);
   font-weight: 600;
   animation: rise 0.3s var(--ease-out);
@@ -834,7 +834,7 @@
   min-height: 60vh;
   padding: 16px 20px;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 18px;
   background-color: var(--board-bg);
   background-image: linear-gradient(to bottom, transparent 31px, var(--board-line) 31px);
   background-size: 100% 32px;
@@ -869,7 +869,7 @@
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--panel);
 }
 
@@ -897,7 +897,7 @@
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: none;
   color: var(--text);
   font-size: 14px;
@@ -965,7 +965,7 @@
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: none;
   cursor: pointer;
 }
@@ -989,7 +989,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--field);
   color: var(--text);
   font: 600 14px var(--font-body);
@@ -1004,7 +1004,7 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 18px;
   background-color: var(--board-bg);
   touch-action: none;
   -webkit-user-select: none;
@@ -1113,7 +1113,7 @@ body.board-open .main {
   min-width: 0;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--panel);
 }
 
@@ -1126,7 +1126,7 @@ body.board-open .main {
   overflow: hidden;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--field);
   color: var(--muted);
   font-weight: 650;
@@ -1228,7 +1228,7 @@ body.board-open .main {
 .lightbox__figure img {
   max-width: 100%;
   max-height: 80vh;
-  border-radius: 10px;
+  border-radius: 12px;
   object-fit: contain;
 }
 
@@ -1273,4 +1273,251 @@ body.board-open .main {
   .fiche-card__icon {
     display: none;
   }
+}
+
+
+/* =============================================================
+   NEW LOOK (owner: "make the revision page look way better")
+   These rules come last, so they refine the ones above.
+   ============================================================= */
+
+/* ---------- "Prochains tests": a row of cards you can swipe ---------- */
+.upcoming {
+  min-width: 0;
+}
+
+.upcoming__hint {
+  margin: 0;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.upcoming__row {
+  display: grid;
+  grid-auto-columns: minmax(220px, 260px);
+  grid-auto-flow: column;
+  gap: 14px;
+  margin: 0;
+  padding: 6px 4px 22px;           /* room for the shadows */
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;   /* the cards "click" into place */
+  scrollbar-width: thin;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.upcoming__row > li {
+  display: flex;
+  scroll-snap-align: start;
+}
+
+/* One test: a tall glass card in the branch color */
+.up-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-height: 190px;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.35);
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, hsl(var(--hue) 85% 55% / 0.35), transparent 60%),
+    linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 18px 40px -22px hsl(var(--hue) 80% 30% / 0.6);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s ease;
+}
+
+.up-card:hover {
+  transform: translateY(-4px);
+}
+
+.up-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: auto;
+}
+
+/* Day number in a frosted square */
+.up-card__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: hsl(var(--hue) 85% 55% / 0.22);
+  color: hsl(var(--hue) 90% var(--accent-l));
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.up-card__date b {
+  font: 700 1.6rem/1 var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.up-card__when {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.up-card.is-soon .up-card__when {
+  background: var(--brand-grad);
+  color: #fff;
+}
+
+.up-card__branch {
+  margin-top: 14px;
+  color: hsl(var(--hue) 85% var(--mark-l));
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.up-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 700 1.25rem/1.2 var(--font-display);
+  letter-spacing: -0.03em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.up-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.up-card__foot .ic {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Branch cards: softer, deeper ---------- */
+.rev-branches {
+  gap: 14px;
+}
+
+.rev-branch {
+  min-height: 76px;
+  padding: 14px 16px 14px 14px;
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 14px 30px -22px var(--shadow);
+}
+
+.rev-branch__tile {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  box-shadow: 0 8px 18px -6px hsl(var(--hue) 80% 40% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.35);
+  font-size: 1.15rem;
+}
+
+.rev-branch__name {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- The area that opens on top ---------- */
+.rev-panel {
+  border-radius: 30px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 30px 60px -30px hsl(var(--hue) 80% 25% / 0.7);
+}
+
+.rev-panel__title {
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.fiche-card {
+  padding: 16px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--field));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 12px 26px -20px var(--shadow);
+}
+
+.fiche-card__icon {
+  border-radius: 16px;
+  background: linear-gradient(135deg, hsl(var(--hue) 85% 60%), hsl(calc(var(--hue) + 18) 80% 42%));
+  color: #fff;
+  box-shadow: 0 8px 18px -8px hsl(var(--hue) 80% 40% / 0.7);
+}
+
+.fiche-card__title {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- One test: a colored banner on top ---------- */
+.fiche-head {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(22px, 4vw, 34px);
+  border-radius: 30px;
+  background:
+    radial-gradient(90% 120% at 100% 0%, hsl(var(--hue) 85% 55% / 0.45), transparent 60%),
+    radial-gradient(70% 90% at 0% 100%, hsl(calc(var(--hue) + 30) 85% 55% / 0.18), transparent 60%),
+    linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 30px 60px -32px hsl(var(--hue) 80% 25% / 0.7);
+}
+
+/* A big soft letter in the background (the branch's first letter feel) */
+.fiche-head::after {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--hue) 90% 75% / 0.25);
+  box-shadow: 0 0 0 30px hsl(var(--hue) 90% 75% / 0.05), 0 0 0 60px hsl(var(--hue) 90% 75% / 0.03);
+  pointer-events: none;
+}
+
+.fiche-head__title {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.fiche-meta__item {
+  border-radius: 18px;
+  background: hsl(0 0% 100% / 0.04);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+:root[data-theme="light"] .fiche-meta__item {
+  background: hsl(0 0% 100% / 0.6);
+}
+
+/* Tabs: Apple-like segmented control */
+.tabs {
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.tab {
+  border-radius: 999px;
 }

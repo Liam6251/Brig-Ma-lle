@@ -20,10 +20,19 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
     (`revision.html`), 3 Minuteurs (`minuteurs.html`), 4 Agenda (`agenda.html`).
     `data-soon` (in common.js) stays available for future pages.
 
-## Look and shell (big redesign, owner asked: "10x better", then "more stylish, less fun / chunky")
-- ONE font: Plus Jakarta Sans (Google Fonts, wght 400..800). Weights 600/650 (not 800), headings
-  with tight letter-spacing, smaller titles, page titles in solid text color (only the home title
-  keeps the gradient). Corners tighter (panels 14–16 px), thin rings (stroke 6), slim buttons.
+## Look and shell (owner asked: "10x better", "more stylish, less chunky", then "Apple style, less
+   square, a bit 3D, smooth entrances")
+- FONT, Apple style: -apple-system (San Francisco) on Apple devices, Inter (Google Fonts,
+  opsz + wght 400..800) everywhere else. Text letter-spacing −0.011em, headings 700 and tight.
+- PAGE HEAD on every section: colored eyebrow (section name, gradient text) + big TAGLINE in 2 parts
+  ("Tes notes. Tes progrès.") + soft subhead. js/common.js splits the title into words
+  (`.w`, they come in one by one, blurry → sharp) and puts the part after the first ". " in
+  `.grad` (bright accent gradient, each word carries it).
+- Rounder corners (panels ~22 px, cards 22–30 px), PILL buttons, thin rings (stroke 6).
+- DEPTH / 3D: layered soft shadows + light top edge on panels; blocks enter with a small 3D tilt
+  (perspective + rotateX); blocks BELOW the screen get `.reveal` and come in when scrolled to
+  (IntersectionObserver, once); cards tilt a little towards the mouse (`.is-tilting`, max ~4°,
+  mouse only). Smooth scrolling. All off with Animations "Réduites" / prefers-reduced-motion.
 - 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
   Lavande (266 / 316). Every color in style.css is built from --h1 / --h2, in dark AND light.
   `--bad` = always red (bad grades), `--ok` = green. Never hard-code the accent: use the tokens.
@@ -112,6 +121,10 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Links: `agenda.html#test-ID` opens that test, `agenda.html#nouveau-BRANCHID` = new test for that branch.
 
 ## Révision (decided)
+- Hub, from top to bottom: page head, "PROCHAINS TESTS" (a row of tall cards you can swipe,
+  scroll-snap: date square, countdown, branch, title, Liam status; every coming test in Révision),
+  the panel of the chosen branch, then the branch cards. The test view has a colored banner
+  (branch color) and Apple-like pill tabs. New-look rules are at the END of css/revision.css.
 - Branch cards (owner asked for a nicer look): all the same height, a colored square with the
   FIRST LETTER of the branch + the name. Only branches with tests show more: a number bubble and
   "Test dans 4 jours" + a bit more color. Empty branches show only the name.
@@ -183,13 +196,13 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   a shade of --h1 (nth-child in CSS, no inline hue). Branches keep their own 8 colors.
 - Animations: the owner asked for more (background, page entry, smooth transitions) but the very
   first version was "overkill": keep them slow, soft and few. No mouse-follow effects.
-- STYLISH and calm (owner: the round "fun" version was "too fun, big and chunky"):
-  Plus Jakarta Sans, medium weights, tight headings, slightly rounded shapes, soft glows only,
+- STYLISH, Apple-like and calm (owner: the round "fun" version was "too fun, big and chunky"):
+  system font / Inter, bold tight headings, rounded shapes, soft glows and soft depth,
   no neon/HUD style, no gaming look.
 - Colors, fonts and mood are defined once as CSS variables, so the whole site stays consistent.
 - Short, strong titles. Understandable within a few seconds.
 - Respect `prefers-reduced-motion`. Fully responsive (desktop, tablet, phone). Fast loading.
-- No 3D tilt effects: a soft shadow and a small lift on hover are enough.
+- 3D stays SUBTLE (owner asked for "a little more 3D"): small mouse tilt, perspective entrances.
 
 ## Code rules
 - Plain HTML, CSS and JavaScript with no build step, so it works as-is on GitHub Pages.

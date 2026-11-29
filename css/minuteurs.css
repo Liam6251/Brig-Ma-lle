@@ -26,7 +26,7 @@
   gap: clamp(20px, 4vw, 44px);
   padding: clamp(18px, 3.5vw, 34px);
   border: 1px solid var(--line-strong);
-  border-radius: 20px;
+  border-radius: 26px;
   background:
     radial-gradient(70% 80% at 0% 0%, hsl(var(--hue) 85% 52% / 0.42), transparent 70%),
     radial-gradient(60% 70% at 100% 100%, hsl(var(--h2) 80% 55% / 0.16), transparent 70%),
@@ -331,7 +331,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 1.5px dashed hsl(var(--hue) 80% var(--mark-l) / 0.55);
-  border-radius: 12px;
+  border-radius: 16px;
   background: none;
   text-align: left;
   font-weight: 650;
@@ -480,7 +480,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--field);
 }
 

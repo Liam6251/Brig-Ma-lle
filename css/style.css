@@ -66,9 +66,10 @@
   --title-grad: linear-gradient(95deg, hsl(var(--h1) 100% 96%) 0%, hsl(var(--h1) 100% 84%) 30%, var(--hot) 62%, var(--magenta) 96%);
   --brand-grad: linear-gradient(135deg, var(--hot), var(--magenta));
 
-  /* Font: one modern, clean family for titles and text (owner: "more stylish") */
-  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-body: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Font, Apple style: San Francisco on Apple devices (-apple-system),
+     Inter everywhere else (it looks almost the same) */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
 
   /* Sizes and motion curves */
   --sidebar-w: 284px;                  /* room taken by the floating menu */
@@ -154,6 +155,8 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.5;
+  letter-spacing: -0.011em;            /* Apple-style: text a little tighter */
+  font-feature-settings: "cv11", "ss01"; /* Inter: simpler, rounder letters */
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -164,7 +167,12 @@ a {
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+}
+
+/* Scrolling with the keyboard or links glides softly */
+html {
+  scroll-behavior: smooth;
 }
 
 /* Anything with the "hidden" attribute stays hidden,
@@ -223,7 +231,7 @@ kbd {
   z-index: 100;
   padding: 10px 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--panel-solid);
   text-decoration: none;
   transform: translateY(-160%);
@@ -344,7 +352,7 @@ kbd {
   gap: 18px;
   padding: 18px 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 24px;
   background: linear-gradient(180deg, var(--panel-hi), var(--panel));
   box-shadow: 0 30px 60px -30px var(--shadow), inset 0 1px 0 hsl(0 0% 100% / 0.05);
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
@@ -395,7 +403,7 @@ kbd {
   min-height: 44px;
   padding: 0 10px 0 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--field);
   color: var(--muted);
   font-size: 14px;
@@ -486,7 +494,7 @@ kbd {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--muted);
   transition: transform 0.3s var(--ease-spring), background-color 0.3s ease;
@@ -578,7 +586,7 @@ kbd {
   margin: 0;
   padding: 10px 12px;
   border: 1px dashed var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--faint);
   font-size: 12px;
   font-weight: 600;
@@ -715,7 +723,7 @@ kbd {
 /* Page entry: the blocks rise in one after the other (once) */
 .content > *,
 .view > * {
-  animation: rise-in 0.6s var(--ease-out) backwards;
+  animation: rise-in 0.9s var(--ease-out) backwards;
 }
 
 .content > :nth-child(2), .view > :nth-child(2) { animation-delay: 0.06s; }
@@ -725,7 +733,7 @@ kbd {
 .content > :nth-child(n + 6), .view > :nth-child(n + 6) { animation-delay: 0.3s; }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: perspective(1000px) translateY(28px) rotateX(9deg) scale(0.98); filter: blur(4px); }
 }
 
 @keyframes fade-in {
@@ -738,49 +746,89 @@ kbd {
   gap: 8px;
 }
 
-/* Small label above the big titles ("Section 1", ...) */
+/* Small colored label above the big titles (the section name) */
 .page-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   width: fit-content;
   margin: 0;
-  padding: 5px 12px 5px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  background: var(--brand-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .page-eyebrow .ic {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   color: var(--hot);
 }
 
+/* Big Apple-style tagline: "Tes notes. Tes progrès."
+   js/common.js puts each word in a <span class="w"> (they appear one by one)
+   and the second sentence in <span class="grad"> (color gradient). */
 .page-title {
   width: fit-content;
+  max-width: 18ch;
   margin: 0;
   color: var(--text);
-  font: 650 clamp(1.9rem, 4.4cqi, 2.6rem)/1.1 var(--font-display);
-  letter-spacing: -0.035em;
+  font: 700 clamp(2.3rem, 5.6cqi, 3.6rem)/1.04 var(--font-display);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
 }
 
-/* The title gradient slides slowly (a soft shine) */
+/* Words in color: each word carries the gradient itself (so it stays
+   visible while it comes in), and the gradient slides slowly */
+.grad .w,
+.title .w {
+  background: var(--title-grad);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation-name: word-in, title-shine;
+  animation-duration: 0.9s, 8s;
+  animation-timing-function: var(--ease-out), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+  animation-fill-mode: backwards, none;
+  animation-delay: calc(0.15s + var(--i, 0) * 0.07s), 0s;
+}
+
+/* In the page taglines, the colored words use the bright accent colors */
+.grad .w {
+  background-image: linear-gradient(90deg, var(--hot), var(--magenta) 50%, var(--hot));
+  background-size: 200% 100%;
+}
+
+/* The gradient slides slowly (a soft shine) */
 @keyframes title-shine {
   to { background-position: 100% 0; }
 }
 
+/* Each word comes in: from below, see-through and blurry → sharp */
+.w {
+  display: inline-block;
+  animation: word-in 0.9s var(--ease-out) backwards;
+  animation-delay: calc(0.15s + var(--i, 0) * 0.07s);
+}
+
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(0.35em); filter: blur(8px); }
+}
+
 .page-sub {
-  max-width: 60ch;
-  margin: 0;
+  max-width: 46ch;
+  margin: 4px 0 0;
   color: var(--muted);
-  font-size: 15.5px;
-  font-weight: 600;
+  font-size: clamp(16px, 1.9cqi, 19px);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
 }
 
 /* A block with a title and maybe a button on the right */
@@ -795,8 +843,8 @@ kbd {
 
 .section-title {
   margin: 0;
-  font: 650 1.1rem/1.2 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 1.25rem/1.2 var(--font-display);
+  letter-spacing: -0.03em;
 }
 
 .section-title .count {
@@ -808,9 +856,13 @@ kbd {
 .panel {
   padding: clamp(16px, 2.5vw, 26px);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 22px;
   background: linear-gradient(180deg, var(--panel-hi), var(--panel) 40%);
-  box-shadow: 0 18px 40px -30px var(--shadow), inset 0 1px 0 hsl(0 0% 100% / 0.04);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 12px 28px -14px var(--shadow),
+    0 40px 80px -40px var(--shadow),
+    inset 0 1px 0 hsl(0 0% 100% / 0.07);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
@@ -826,8 +878,8 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 42px;
+  padding: 0 20px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: none;
@@ -878,7 +930,7 @@ kbd {
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: none;
   color: var(--muted);
   cursor: pointer;
@@ -917,7 +969,7 @@ kbd {
   min-height: 46px;
   padding: 0 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--field);
   color: var(--text);
   font: inherit;
@@ -1109,10 +1161,10 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 46px;
-  padding: 0 20px 0 14px;
+  height: 48px;
+  padding: 0 24px 0 18px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--brand-grad);
   color: #fff;
   box-shadow: 0 8px 22px -8px var(--glow);
@@ -1156,7 +1208,7 @@ kbd {
   max-height: calc(100dvh - 24px);
   padding: 0;
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--panel-solid);
   color: var(--text);
   box-shadow: 0 30px 80px var(--shadow);
@@ -1313,7 +1365,7 @@ kbd {
   gap: 6px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--panel);
 }
 
@@ -1326,7 +1378,7 @@ kbd {
   min-height: 48px;
   padding: 0 10px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 14px;
   background: none;
   color: var(--muted);
   font-weight: 650;
@@ -1457,7 +1509,7 @@ kbd {
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--panel-solid);
   color: var(--text);
   box-shadow: 0 40px 100px var(--shadow);
@@ -1532,7 +1584,7 @@ kbd {
   width: 100%;
   padding: 10px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: none;
   color: var(--text);
   text-align: left;
@@ -1549,7 +1601,7 @@ kbd {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: 14px;
   background: hsl(var(--hue, var(--h1)) 80% 55% / 0.16);
   color: hsl(var(--hue, var(--h1)) 85% var(--accent-l));
   font: 600 15px/1 var(--font-display);
@@ -1656,7 +1708,7 @@ kbd {
     z-index: 5;
     padding: 7px 12px;
     border: 1px solid var(--line-strong);
-    border-radius: 12px;
+    border-radius: 16px;
     background: var(--panel-solid);
     box-shadow: 0 8px 24px var(--shadow);
     color: var(--text);
@@ -1697,7 +1749,7 @@ kbd {
     flex-direction: row;
     gap: 0;
     padding: 6px;
-    border-radius: 16px;
+    border-radius: 22px;
   }
 
   .side__head,
@@ -1742,7 +1794,7 @@ kbd {
   .nav__bubble {
     width: 34px;
     height: 30px;
-    border-radius: 11px;
+    border-radius: 14px;
   }
 
   /* The long name stays for screen readers; the short one is shown */
@@ -1782,6 +1834,34 @@ kbd {
   .main {
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+
+/* ---------- REVEAL ON SCROLL + 3D TILT (js/common.js) ----------
+   .reveal = not seen yet (below the screen). When it scrolls into view
+   it gets .is-in and settles: up, sharp, flat. Once only. */
+.reveal {
+  opacity: 0;
+  transform: perspective(1000px) translateY(40px) rotateX(12deg) scale(0.97);
+  filter: blur(6px);
+}
+
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 0.8s ease var(--d, 0s),
+    transform 1s var(--ease-out) var(--d, 0s),
+    filter 0.8s ease var(--d, 0s);
+}
+
+/* Cards tilt a little towards the mouse (set by js/common.js).
+   --rx / --ry = the angles; the shadow grows a bit. */
+.is-tilting {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px) !important;
+  box-shadow: 0 24px 48px -20px var(--shadow) !important;
+  transition: transform 0.15s ease-out, box-shadow 0.3s ease !important;
 }
 
 

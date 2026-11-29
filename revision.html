@@ -29,7 +29,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/revision.css">
@@ -192,9 +192,19 @@
       <!-- ===== VIEW 1: HUB ===== -->
       <div class="view" data-view="hub">
         <header class="page-head">
-          <h1 class="page-title">Révision</h1>
-          <p class="page-sub">Choisis une branche pour voir tes tests et réviser.</p>
+          <p class="page-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Révision</p>
+          <h1 class="page-title">Révise. Retiens. Réussis.</h1>
+          <p class="page-sub">Choisis une branche : tes tests, tes notes à la main et tes photos t’attendent.</p>
         </header>
+
+        <!-- PROCHAINS TESTS: a row of cards you can swipe (filled by js/revision.js) -->
+        <section class="upcoming" data-upcoming hidden aria-labelledby="up-title">
+          <div class="section-head">
+            <h2 class="section-title" id="up-title">Prochains tests</h2>
+            <p class="upcoming__hint">Glisse pour voir la suite</p>
+          </div>
+          <ul class="upcoming__row" data-upcoming-row></ul>
+        </section>
 
         <!-- The area that opens on top when a branch is chosen -->
         <section class="rev-panel" data-panel hidden aria-labelledby="panel-title">

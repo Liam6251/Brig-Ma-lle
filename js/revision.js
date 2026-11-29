@@ -196,12 +196,42 @@
     $('[data-add-test]').href = `agenda.html#nouveau-${branch.id}`;
   }
 
+  /* "Prochains tests": every coming test (in Révision) of every branch,
+     soonest first, as big cards in a row she can swipe. */
+  function renderUpcoming() {
+    const today = D.dayKey(new Date());
+    const list = data.tests
+      .filter((t) => t.inRevision !== false && t.date >= today && findBranch(t.branchId))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 10);
+    $('[data-upcoming]').hidden = !list.length;
+    $('[data-upcoming-row]').innerHTML = list.map((t) => {
+      const b = findBranch(t.branchId);
+      const date = D.parseDay(t.date);
+      const rel = D.relativeDay(date);
+      const ready = !!sheetForTest(t);
+      return `
+        <li>
+          <button class="up-card ${rel.state === 'soon' ? 'is-soon' : ''}" type="button" style="--hue: ${b.hue}" data-open="test-${escapeHtml(t.id)}">
+            <span class="up-card__top">
+              <span class="up-card__date"><b>${date.getDate()}</b>${date.toLocaleDateString('fr-CH', { month: 'short' }).replace('.', '')}</span>
+              <span class="up-card__when">${rel.text}</span>
+            </span>
+            <span class="up-card__branch">${escapeHtml(b.name)}</span>
+            <span class="up-card__title">${escapeHtml(t.title)}</span>
+            <span class="up-card__foot">${ready ? `${icon('check')}Révision de Liam prête` : `${icon('lock')}Liam prépare…`}</span>
+          </button>
+        </li>`;
+    }).join('');
+  }
+
   function showHub(branchId) {
     const branch = findBranch(branchId);
     if (branch) lastBranchId = branch.id;
     leaveItem();
     itemView.hidden = true;
     hubView.hidden = false;
+    renderUpcoming();
     renderBranches(branch ? branch.id : null);
     renderPanel(branch);
     document.title = (branch ? `${branch.name} · ` : '') + 'Révision · Brig Maëlle';

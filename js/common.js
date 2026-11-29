@@ -8,6 +8,7 @@
    6. Menu: the highlight that slides to the active section
    7. Search window (Ctrl K or /): pages, actions, branches, tests
    8. Keyboard shortcuts (1–4, T, /, Ctrl K, comma)
+   9. Effects: titles word by word, blocks that appear on scroll, 3D tilt
    ============================================================= */
 (function () {
   'use strict';
@@ -366,4 +367,90 @@
       location.href = 'reglages.html';
     }
   });
+  /* ---------- 9. EFFECTS ----------
+     Only when animations are on (Réglages) and the device doesn't ask for less motion. */
+  function motionOn() {
+    return root.getAttribute('data-motion') !== 'reduced' &&
+      !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* a) Titles: each word in its own <span class="w"> (they come in one by one).
+        "Tes notes. Tes progrès." → the part after the first ". " gets the color gradient. */
+  document.querySelectorAll('.page-title, .title').forEach(function (title) {
+    var text = title.textContent.trim();
+    var cut = text.indexOf('. ');
+    var first = cut > -1 ? text.slice(0, cut + 1) : text;
+    var second = cut > -1 ? text.slice(cut + 2) : '';
+    var i = 0;
+    var words = function (part) {
+      return part.split(/\s+/).filter(Boolean).map(function (w) {
+        return '<span class="w" style="--i: ' + (i++) + '">' + esc(w) + '</span>';
+      }).join(' ');
+    };
+    title.setAttribute('aria-label', text);   // screen readers read the whole sentence
+    title.innerHTML = words(first) + (second ? ' <span class="grad">' + words(second) + '</span>' : '');
+  });
+
+  /* b) Blocks that are BELOW the screen wait (.reveal), then come in when she scrolls to them.
+        Blocks already on screen are never hidden (the page is complete at once). */
+  var REVEAL = '.panel, .gcard, .gcard-add, .rev-branch, .fiche-card, .up-card, .test-card, .set-group, ' +
+    '.today__card, .box, .gstat, .result, .stat, .goal-result, .wday, .doc, .timer, .chart__row';
+  var seen = new WeakSet();
+  var revealObserver = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      revealObserver.unobserve(entry.target);
+      // Clean up after the animation, so hover effects work normally
+      setTimeout(function () { entry.target.classList.remove('reveal', 'is-in'); entry.target.style.removeProperty('--d'); }, 1400);
+    });
+  }, { rootMargin: '0px 0px -6% 0px' }) : null;
+
+  function scanReveal() {
+    if (!revealObserver || !motionOn()) return;
+    var limit = window.innerHeight;
+    var count = 0;
+    document.querySelectorAll(REVEAL).forEach(function (el) {
+      if (seen.has(el)) return;
+      seen.add(el);
+      var box = el.getBoundingClientRect();
+      if (box.top < limit || box.height === 0) return;   // already visible (or hidden): leave it
+      el.style.setProperty('--d', ((count++ % 4) * 0.07) + 's');   // small delay, one after the other
+      el.classList.add('reveal');
+      revealObserver.observe(el);
+    });
+  }
+
+  // Pages draw some blocks later (after reading the data): scan again when they change
+  var scanTimer = 0;
+  if ('MutationObserver' in window && document.querySelector('.main')) {
+    new MutationObserver(function () {
+      clearTimeout(scanTimer);
+      scanTimer = setTimeout(scanReveal, 60);
+    }).observe(document.querySelector('.main'), { childList: true, subtree: true });
+  }
+  window.addEventListener('load', scanReveal);
+  setTimeout(scanReveal, 50);
+
+  /* c) 3D tilt: with a mouse, cards lean a little towards the pointer (max 5°). */
+  var TILT = '.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, .gstat, .test-card';
+  var tilted = null;
+  var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (finePointer) {
+    document.addEventListener('pointermove', function (e) {
+      var card = motionOn() ? e.target.closest(TILT) : null;
+      if (tilted && tilted !== card) { tilted.classList.remove('is-tilting'); tilted = null; }
+      if (!card || card.classList.contains('reveal')) return;
+      var box = card.getBoundingClientRect();
+      var x = (e.clientX - box.left) / box.width - 0.5;    // -0.5 (left) … 0.5 (right)
+      var y = (e.clientY - box.top) / box.height - 0.5;    // -0.5 (top) … 0.5 (bottom)
+      card.style.setProperty('--ry', (x * 8).toFixed(2) + 'deg');
+      card.style.setProperty('--rx', (-y * 8).toFixed(2) + 'deg');
+      card.classList.add('is-tilting');
+      tilted = card;
+    });
+    document.addEventListener('pointerleave', function () {
+      if (tilted) { tilted.classList.remove('is-tilting'); tilted = null; }
+    });
+  }
 })();
