@@ -167,23 +167,16 @@
         </li>`;
     }
 
-    // c) Normal card, kept simple: name, average, one short line.
+    // c) Normal card, kept very simple: only the name (owner asked: no grades here).
     //    The whole card opens the grades of the branch (Notes et moyennes).
     //    ✎ opens the edit form (name, color, average switch, delete).
-    const s = D.branchStats(data, branch.id);
-    const counts = branch.counts !== false;
-    const meta = s.count
-      ? `S1 ${D.format(s.s1)} · S2 ${D.format(s.s2)} · ${s.count} note${s.count > 1 ? 's' : ''}`
-      : 'Pas encore de note';
     return `
-      <li class="branch ${counts ? '' : 'is-off'} ${s.year === null ? 'is-empty' : ''}" style="--hue: ${branch.hue}" data-id="${id}">
+      <li class="branch" style="--hue: ${branch.hue}" data-id="${id}">
         <div class="branch__top">
           ${markSvg}
           <h3 class="branch__name"><a class="branch__link" href="notes.html#branche-${id}">${name}</a></h3>
           <button class="icon-btn branch__edit" type="button" data-action="edit" aria-label="Modifier ${name}"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
         </div>
-        ${s.year === null ? '' : `<p class="branch__avg">${D.format(s.year)}<small>/6</small></p>`}
-        <p class="branch__meta">${meta}${counts ? '' : ' · <span class="branch__off">hors moyenne</span>'}</p>
       </li>`;
   }
 

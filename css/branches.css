@@ -146,11 +146,11 @@
 
 
 /* ---------- 3. BRANCH CARDS ----------
-   Kept simple: name, average, one short line.
+   Very simple: only the name (no grades here, the owner asked).
    The whole card is a link to its grades; ✎ edits it. */
 .branch-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -163,9 +163,9 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 16px 16px 16px 18px;
+  padding: 14px 16px 14px 18px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   background:
     radial-gradient(90% 100% at 0% 0%, hsl(var(--hue) 80% 50% / 0.16), transparent 70%),
     var(--panel);
@@ -229,41 +229,6 @@
 .branch:hover .branch__edit,
 .branch__edit:focus-visible {
   opacity: 1;
-}
-
-/* Year average, big, in the branch color */
-.branch__avg {
-  margin: 4px 0 0;
-  color: hsl(var(--hue) 80% var(--mark-l));
-  font: 700 2.1rem/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.branch__avg small {
-  margin-left: 3px;
-  color: var(--muted);
-  font-size: 0.45em;
-}
-
-/* "S1 4,75 · S2 — · 3 notes" */
-.branch__meta {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.branch.is-empty .branch__meta {
-  color: var(--faint);
-}
-
-.branch__off {
-  color: var(--faint);
-}
-
-.branch.is-off .branch__avg {
-  opacity: 0.5;
 }
 
 /* Edit form inside the card */

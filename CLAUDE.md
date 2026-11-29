@@ -26,8 +26,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Numbers are shown with a comma: 4,75.
 - Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
   best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
-- "Mes branches" cards are KEPT SIMPLE (owner asked): name, year average, one line
-  "S1 · S2 · n notes" (or "Pas encore de note"). The whole card links to notes.html#branche-ID.
+- "Mes branches" cards show ONLY THE NAME (owner asked: no grades on these cards).
+  The whole card links to notes.html#branche-ID.
   ✎ opens the edit form: name, color, switch "Compte dans la moyenne générale", Supprimer.
 
 ## Notes et moyennes (decided)
