@@ -932,6 +932,29 @@
   color: var(--bad);
 }
 
+/* "Touches multiples" button: the state (Oui / Non) in a small pill.
+   Non (default) = one finger writes, she can rest her hand on the screen. */
+.tool__state {
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Short name, only on small screens (where the long names are hidden) */
+.tool__short {
+  display: none;
+}
+
+.tool--multi[aria-pressed="true"] .tool__state {
+  background: rgb(255 255 255 / 0.25);
+  color: #fff;
+}
+
 /* Color dots */
 .ink-dot {
   width: 30px;
@@ -1247,6 +1270,11 @@ body.board-open .main {
 @container (max-width: 900px) {
   .board .tool__label {
     display: none;
+  }
+
+  /* "Touches multiples" keeps a short name, or "Non" alone would be unclear */
+  .board .tool__short {
+    display: inline;
   }
 }
 

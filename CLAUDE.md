@@ -177,6 +177,11 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   follow the theme, 3 sizes, undo/redo, pages, background (carreaux / lignes / vide), "Agrandir"
   (full screen). Strokes are vectors on a fixed 1200×900 board. Stylus pressure is used, and
   once a stylus is seen the palm (touch) is ignored.
+  "TOUCHES MULTIPLES" toggle in the toolbar (owner asked; saved in `bm-board-tools.multi`):
+  Non (default) = ONE touch writes so she can rest her hand: a big contact (≥ 42 px) is ignored,
+  a touch landing while she writes is ignored, and if the palm landed first and barely moved
+  (< 20 board units) the next finger takes over and the palm's mark is removed.
+  Oui = every finger draws its own line (eraser stays one finger).
 - Liam writes the sheets (with Claude) in `js/revisions.js` → `BM.revisions`. She can't edit them.
 - LINK SHEET ↔ TEST: same branch NAME (capitals/accents ignored) AND
   sheet `test` = her test title (best), or sheet `title` = test title, or sheet `date` = test date.

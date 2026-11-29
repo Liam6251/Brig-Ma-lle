@@ -7,6 +7,8 @@
      - Background: blank, lines or squares (carreaux)
      - "Agrandir": the board takes the whole screen
      - With a stylus, the hand resting on the screen is ignored
+     - "Touches multiples" button: OFF = only ONE finger writes, so she
+       can rest her hand / palm on the screen. ON = every finger writes.
 
    HOW IT WORKS
    A drawing is saved as a list of "strokes" (one stroke = the finger
@@ -56,12 +58,16 @@
     let pageIndex = 0;
     let undoStack = [];                  // older versions of the page (for ↶)
     let redoStack = [];                  // versions removed by ↶ (for ↷)
-    let tools = { tool: 'pen', color: 'ink', size: 1 };
+    // multi: false = one touch only (she can rest her palm), saved with the tools
+    let tools = { tool: 'pen', color: 'ink', size: 1, multi: false };
     try { Object.assign(tools, JSON.parse(localStorage.getItem(TOOLS_KEY)) || {}); } catch (e) { /* ignore */ }
 
-    let current = null;                  // the stroke being drawn
-    let activePointer = null;            // the finger / stylus that draws
-    let penSeen = false;                 // a stylus was used → ignore the palm
+    // Fingers / stylus touching the board right now (see part 7)
+    const drawing = new Map();           // pointer id → { stroke, path, touch }
+    const blocked = new Set();           // pointers ignored until they lift (her palm)
+    let eraserId = null;                 // the pointer that erases (only one)
+    let eraserPath = 0;                  // how far the eraser moved
+    let penSeen = false;                 // a stylus was used → ignore every touch
     let rect = null;                     // position of the board on screen
     let palette = {};                    // color key → real color (depends on the theme)
     let erasedAny = false;
@@ -90,6 +96,11 @@
         <div class="board__group">
           <button class="tool tool--icon" type="button" data-undo title="Annuler (Ctrl+Z)" aria-label="Annuler">${icon('undo')}</button>
           <button class="tool tool--icon" type="button" data-redo title="Refaire (Ctrl+Y)" aria-label="Refaire">${icon('redo')}</button>
+        </div>
+        <div class="board__group">
+          <button class="tool tool--multi" type="button" data-multi aria-pressed="false">
+            ${icon('palm')}<span class="tool__label">Touches multiples</span><span class="tool__short" aria-hidden="true">Multi</span><span class="tool__state" data-multi-state>Non</span>
+          </button>
         </div>
         <div class="board__group board__group--end">
           <label class="sr-only" for="board-bg">Fond du tableau</label>
@@ -214,9 +225,14 @@
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        clear(liveCtx);
-        if (current) drawStroke(liveCtx, current);
+        drawLiveNow();
       });
+    }
+
+    // The "live" layer = every line being drawn right now (one per finger)
+    function drawLiveNow() {
+      clear(liveCtx);
+      drawing.forEach((d) => drawStroke(liveCtx, d.stroke));
     }
 
 
@@ -281,55 +297,108 @@
       }
     }
 
+    /* Two modes (button "Touches multiples" in the toolbar, saved):
+       - OFF (default) = ONE touch writes. She can rest her hand on the screen:
+           · a very big touch (a palm) is ignored, when the screen tells its size
+           · a touch that lands WHILE she writes is ignored (her hand)
+           · if her palm landed FIRST and barely moved, the next finger takes
+             over: the palm's little mark disappears and the palm is ignored
+       - ON = every finger draws its own line at the same time.
+       With a stylus, touches are always ignored (the stylus is the pen). */
+    const PALM_SIZE = 42;      // a touch at least this big (px) = a palm, not a finger
+    const SMALL_PATH = 20;     // moved less than this (board units) = "barely moved"
+
+    const isPalm = (e) => e.pointerType === 'touch' && ((e.width || 0) >= PALM_SIZE || (e.height || 0) >= PALM_SIZE);
+
+    // Forget a line that was in fact the hand, and ignore that touch until it lifts
+    function dropPointer(id) {
+      drawing.delete(id);
+      blocked.add(id);
+      try { live.releasePointerCapture(id); } catch (err) { /* ignore */ }
+    }
+
     live.addEventListener('pointerdown', (e) => {
-      if (activePointer !== null) return;                 // one finger at a time
-      if (e.pointerType === 'pen') penSeen = true;
-      if (e.pointerType === 'touch' && penSeen) return;   // palm rejection
       if (e.button > 0) return;                           // right click
       e.preventDefault();
-      activePointer = e.pointerId;
-      try { live.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const id = e.pointerId;
+      const touch = e.pointerType === 'touch';
+
+      // A stylus: from now on touches are the hand. Lines started by a touch are dropped.
+      if (e.pointerType === 'pen') {
+        penSeen = true;
+        drawing.forEach((d, pid) => { if (d.touch) dropPointer(pid); });
+      }
+      if (touch && penSeen) { blocked.add(id); return; }  // palm rejection (stylus)
+      if (!tools.multi && isPalm(e)) { blocked.add(id); return; }
+
+      // Something is already touching the board
+      const busy = drawing.size > 0 || eraserId !== null;
+      if (busy && (!tools.multi || tools.tool === 'eraser')) {
+        // Was the first touch a palm resting there? (a touch that barely moved)
+        const palmFirst = touch && (eraserId !== null
+          ? eraserPath < SMALL_PATH && !erasedAny
+          : [...drawing.values()].every((d) => d.touch && d.path < SMALL_PATH));
+        if (!palmFirst) { blocked.add(id); return; }       // no: the new touch is the hand
+        // yes: the palm is ignored, this finger writes
+        if (eraserId !== null) { blocked.add(eraserId); eraserId = null; undoStack.pop(); }
+        [...drawing.keys()].forEach(dropPointer);
+        drawLiveNow();
+      }
+
+      try { live.setPointerCapture(id); } catch (err) { /* ignore */ }
       rect = paper.getBoundingClientRect();
       const pt = pointFrom(e);
 
       if (tools.tool === 'eraser') {
+        eraserId = id;
+        eraserPath = 0;
         remember();
         erasedAny = false;
         lastErase = null;
         eraseAt(pt);
       } else {
-        current = { tool: tools.tool, color: tools.color, size: tools.size, pts: [pt] };
+        drawing.set(id, { stroke: { tool: tools.tool, color: tools.color, size: tools.size, pts: [pt] }, path: 0, touch });
         scheduleLive();
       }
     });
 
     live.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== activePointer) return;
+      const id = e.pointerId;
+      if (blocked.has(id)) return;
+      const d = drawing.get(id);
+      if (!d && id !== eraserId) return;
       e.preventDefault();
       // getCoalescedEvents = all the small moves between two frames (smoother lines)
       const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       (events.length ? events : [e]).forEach((ev) => {
         const pt = pointFrom(ev);
-        if (tools.tool === 'eraser') { eraseAt(pt); return; }
-        const last = current.pts[current.pts.length - 1];
-        if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 1.2) current.pts.push(pt);
+        if (id === eraserId) {
+          if (lastErase) eraserPath += Math.hypot(pt[0] - lastErase[0], pt[1] - lastErase[1]);
+          eraseAt(pt);
+          return;
+        }
+        const last = d.stroke.pts[d.stroke.pts.length - 1];
+        const step = Math.hypot(pt[0] - last[0], pt[1] - last[1]);
+        if (step >= 1.2) { d.stroke.pts.push(pt); d.path += step; }
       });
-      if (current) scheduleLive();
+      if (d) scheduleLive();
     });
 
     function endStroke(e) {
-      if (e.pointerId !== activePointer) return;
-      activePointer = null;
-      if (tools.tool === 'eraser') {
+      const id = e.pointerId;
+      if (blocked.delete(id)) return;                     // a palm lifted: nothing to do
+      if (id === eraserId) {
+        eraserId = null;
         if (erasedAny) changed(); else undoStack.pop();   // nothing erased: forget the copy
         return;
       }
-      if (!current) return;
+      const d = drawing.get(id);
+      if (!d) return;
+      drawing.delete(id);
       remember();
-      page().strokes.push(current);
-      drawStroke(mainCtx, current);
-      current = null;
-      clear(liveCtx);
+      page().strokes.push(d.stroke);
+      drawStroke(mainCtx, d.stroke);
+      drawLiveNow();
       changed();
     }
 
@@ -357,6 +426,12 @@
       $('[data-page-prev]').disabled = pageIndex === 0;
       $('[data-page-next]').disabled = pageIndex === data.pages.length - 1;
       $('[data-page-delete]').hidden = data.pages.length < 2;
+      // "Touches multiples": Oui / Non
+      $('[data-multi]').setAttribute('aria-pressed', String(!!tools.multi));
+      $('[data-multi]').title = tools.multi
+        ? 'Touches multiples : chaque doigt écrit'
+        : 'Une seule touche : tu peux poser ta main sur l’écran';
+      $('[data-multi-state]').textContent = tools.multi ? 'Oui' : 'Non';
     }
 
     function goToPage(index) {
@@ -394,6 +469,13 @@
         if (tools.tool === 'eraser') tools.tool = 'pen';   // picking a color = back to the pen
       } else if (b.dataset.size) {
         tools.size = Number(b.dataset.size);
+      } else if (b.hasAttribute('data-multi')) {
+        tools.multi = !tools.multi;
+        if (BM.toast) {
+          BM.toast(tools.multi
+            ? 'Touches multiples : chaque doigt écrit.'
+            : 'Une seule touche : tu peux poser ta main sur l’écran.');
+        }
       } else if (b.hasAttribute('data-undo')) {
         undo();
       } else if (b.hasAttribute('data-redo')) {
