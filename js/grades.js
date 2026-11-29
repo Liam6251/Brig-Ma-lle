@@ -9,7 +9,8 @@
       4c. "Et si…": imaginary grades
       4d. "Objectif": which grade she needs
    5. The grade form (add / change / delete)
-   6. Navigation, clicks, keyboard
+   6. The branch form (add / rename / recolor / delete a branch)
+   7. Navigation, clicks, keyboard
 
    A grade is saved in bm-data → grades (see js/data.js):
    { id, branchId, semester: 1|2, value: 1–6, weight: 0.5|1|2,
@@ -46,6 +47,7 @@
   const hubView = $('[data-view="hub"]');
   const branchView = $('[data-view="branch"]');
   const gradeDialog = $('[data-grade-dialog]');
+  const branchDialog = $('[data-branch-dialog]');
 
   const findBranch = (id) => data.branches.find((b) => b.id === id) || null;
 
@@ -119,20 +121,59 @@
 
 
   /* ---------- 3. VIEW 1: ALL BRANCHES ---------- */
+  // Top: period + the 3 boxes (general average, best branch, branch to work on)
   function renderOverview() {
     document.querySelectorAll('[data-period]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.period === period)));
     const general = D.generalAverage(data, period);
-    const el = $('[data-general]');
-    el.textContent = D.format(general);
-    el.dataset.state = stateOf(general);
-    const bull = $('[data-general-bulletin]');
-    bull.hidden = general === null;
-    if (general !== null) {
-      bull.textContent = `bulletin ${bullText(bulletin(general))}`;
-      bull.className = `pill pill--bulletin is-${general < 4 ? 'low' : 'ok'}`;
-    }
     const count = data.branches.reduce((sum, b) => sum + gradesOf(b.id, period).length, 0);
     $('[data-general-count]').textContent = count ? `${count} note${count > 1 ? 's' : ''}` : '';
+
+    $('[data-general]').textContent = D.format(general);
+    const counted = data.branches.filter((b) => b.counts !== false && average(b.id, period) !== null).length;
+    $('[data-general-meta]').textContent = general === null
+      ? 'Pas encore de notes. Appuie sur « Note » pour en ajouter.'
+      : `Bulletin ${bullText(bulletin(general))} · ${counted} branche${counted > 1 ? 's' : ''} comptée${counted > 1 ? 's' : ''}`;
+
+    // Best and weakest branch of the period
+    const ranked = data.branches
+      .map((b) => ({ branch: b, avg: average(b.id, period) }))
+      .filter((x) => x.avg !== null)
+      .sort((x, y) => y.avg - x.avg);
+    showRanked('best', ranked[0], 'Pas encore de notes.');
+    showRanked('worst', ranked.length > 1 ? ranked[ranked.length - 1] : null,
+      ranked.length === 1 ? 'Il faut des notes dans 2 branches.' : 'Pas encore de notes.');
+  }
+
+  function showRanked(name, item, emptyText) {
+    const nameEl = $(`[data-${name}]`);
+    const metaEl = $(`[data-${name}-meta]`);
+    if (!item) {
+      nameEl.textContent = '—';
+      metaEl.textContent = emptyText;
+      return;
+    }
+    nameEl.style.setProperty('--hue', item.branch.hue);
+    nameEl.innerHTML = `${markSvg}<span>${esc(item.branch.name)}</span>`;
+    metaEl.textContent = `Moyenne ${D.format(item.avg)} sur 6`;
+  }
+
+  // Comparison: one bar per branch, from 1 (0 %) to 6 (100 %)
+  function renderComparison() {
+    const panel = $('[data-compare-panel]');
+    panel.hidden = !data.branches.length;
+    if (!data.branches.length) return;
+    const rows = data.branches.map((b) => {
+      const avg = average(b.id, period);
+      const width = avg === null ? 0 : ((avg - 1) / 5) * 100;
+      return `
+        <div class="chart__row ${b.counts === false ? 'is-off' : ''}" style="--hue: ${b.hue}">
+          <span class="chart__label">${markSvg}<span class="chart__name">${esc(b.name)}</span></span>
+          <span class="chart__track"><span class="chart__bar" style="width: ${width.toFixed(1)}%"></span></span>
+          <span class="chart__value ${avg !== null && avg < 4 ? 'v-low' : ''}">${D.format(avg)}</span>
+        </div>`;
+    }).join('');
+    const ticks = [1, 2, 3, 4, 5, 6].map((n) => `<span style="left: ${(n - 1) * 20}%">${n}</span>`).join('');
+    $('[data-chart]').innerHTML = rows + `<div class="chart__axis" aria-hidden="true"><span></span><span class="chart__ticks">${ticks}</span><span></span></div>`;
   }
 
   const FILTERS = [
@@ -206,12 +247,16 @@
     const states = data.branches.map((b) => stateOf(average(b.id, period)));
     renderFilters(states);
     const shown = data.branches.filter((b, i) => filter === 'all' || states[i] === filter);
-    $('[data-cards]').innerHTML = shown.map(card).join('');
+    // The last card "+ Ajouter une branche" (only in "Toutes")
+    const addCard = filter === 'all' && data.branches.length
+      ? `<li><button class="gcard-add" type="button" data-new-branch>${icon('plus')}<span>Ajouter une branche</span></button></li>` : '';
+    $('[data-cards]').innerHTML = shown.map(card).join('') + addCard;
     $('[data-empty]').hidden = shown.length > 0;
     $('[data-empty-link]').hidden = data.branches.length > 0;
     $('[data-empty-text]').textContent = !data.branches.length
-      ? 'Pas encore de branche. Ajoute-les d’abord dans « Mes branches ».'
+      ? 'Pas encore de branche. Commence par ajouter tes branches (Français, Maths…).'
       : 'Aucune branche ici. Bien joué !';
+    renderComparison();
   }
 
 
@@ -606,7 +651,131 @@
   gradeDialog.addEventListener('close', () => { editingId = null; });
 
 
-  /* ---------- 6. NAVIGATION, CLICKS, KEYBOARD ----------
+  /* ---------- 6. THE BRANCH FORM ----------
+     Add a branch, or change its name / color / "compte dans la moyenne".
+     Deleting a branch also deletes its grades, its tests (Agenda)
+     and her notes and photos of those tests (Révision). */
+  const COLORS = [
+    { hue: 350, name: 'Rouge' }, { hue: 22, name: 'Orange' }, { hue: 45, name: 'Jaune' },
+    { hue: 145, name: 'Vert' }, { hue: 185, name: 'Turquoise' }, { hue: 215, name: 'Bleu' },
+    { hue: 265, name: 'Violet' }, { hue: 318, name: 'Magenta' }
+  ];
+  const nameInput = $('#branch-name');
+  let editingBranchId = null;    // null = new branch
+  let pickedHue = 350;
+
+  // The first color nobody uses yet
+  function nextFreeHue() {
+    const used = data.branches.map((b) => b.hue);
+    const free = COLORS.find((c) => !used.includes(c.hue));
+    return free ? free.hue : COLORS[data.branches.length % COLORS.length].hue;
+  }
+
+  function renderSwatches() {
+    $('[data-bd-swatches]').innerHTML = COLORS.map((c) => `
+      <label class="swatch" style="--hue: ${c.hue}">
+        <input type="radio" name="bhue" value="${c.hue}" ${c.hue === pickedHue ? 'checked' : ''}>
+        <span class="sr-only">${c.name}</span>
+      </label>`).join('');
+  }
+
+  function showBranchConfirm(on) {
+    $('[data-bd-actions]').hidden = on;
+    $('[data-bd-confirm]').hidden = !on;
+    if (on) $('[data-bd-no]').focus();
+  }
+
+  function openBranchForm(branch) {
+    data = D.load();
+    editingBranchId = branch ? branch.id : null;
+    pickedHue = branch ? branch.hue : nextFreeHue();
+    $('[data-bd-title]').textContent = branch ? 'Modifier la branche' : 'Nouvelle branche';
+    $('[data-bd-submit]').textContent = branch ? 'Enregistrer' : 'Ajouter';
+    nameInput.value = branch ? branch.name : '';
+    $('#branch-counts').checked = branch ? branch.counts !== false : true;
+    $('[data-bd-error]').textContent = '';
+    $('[data-bd-delete]').hidden = !branch;
+    showBranchConfirm(false);
+    renderSwatches();
+    if (typeof branchDialog.showModal === 'function') branchDialog.showModal(); else branchDialog.setAttribute('open', '');
+    nameInput.focus();
+  }
+
+  function closeBranchForm() {
+    if (typeof branchDialog.close === 'function') branchDialog.close(); else branchDialog.removeAttribute('open');
+  }
+
+  // Returns an error message, or '' if the name is OK
+  function checkName(name) {
+    if (!name) return 'Écris le nom de la branche.';
+    const taken = data.branches.some((b) => b.id !== editingBranchId && b.name.toLowerCase() === name.toLowerCase());
+    return taken ? 'Cette branche existe déjà.' : '';
+  }
+
+  branchDialog.addEventListener('change', (e) => {
+    if (e.target.name === 'bhue') pickedHue = Number(e.target.value);
+  });
+
+  $('[data-branch-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    data = D.load();
+    const name = nameInput.value.trim();
+    const error = checkName(name);
+    $('[data-bd-error]').textContent = error;
+    if (error) { nameInput.focus(); return; }
+    const counts = $('#branch-counts').checked;
+    if (editingBranchId) {
+      Object.assign(findBranch(editingBranchId), { name, hue: pickedHue, counts });
+      save();
+      closeBranchForm();
+      render();
+      BM.toast('Branche modifiée.');
+    } else {
+      data.branches.push({ id: D.makeId(), name, hue: pickedHue, counts });
+      save();
+      render();
+      BM.toast(`« ${name} » ajoutée !`);
+      // The window stays open to add the next branch quickly
+      editingBranchId = null;
+      nameInput.value = '';
+      pickedHue = nextFreeHue();
+      renderSwatches();
+      nameInput.focus();
+    }
+  });
+
+  $('[data-bd-delete]').addEventListener('click', () => {
+    const grades = data.grades.filter((g) => g.branchId === editingBranchId).length;
+    const tests = (data.tests || []).filter((t) => t.branchId === editingBranchId).length;
+    const parts = [];
+    if (grades) parts.push(grades > 1 ? `ses ${grades} notes` : 'sa note');
+    if (tests) parts.push(tests > 1 ? `ses ${tests} tests` : 'son test');
+    $('[data-bd-confirm-text]').textContent = `Supprimer cette branche${parts.length ? ', ' + parts.join(' et ') : ''} ?`;
+    showBranchConfirm(true);
+  });
+  $('[data-bd-no]').addEventListener('click', () => { showBranchConfirm(false); $('[data-bd-delete]').focus(); });
+  $('[data-bd-yes]').addEventListener('click', () => {
+    const id = editingBranchId;
+    data = D.load();
+    const branch = findBranch(id);
+    (data.tests || []).filter((t) => t.branchId === id).forEach((t) => {
+      if (BM.notesDB) BM.notesDB.deleteKey(`test:${t.id}`);   // her notes and photos of this test
+    });
+    data.branches = data.branches.filter((b) => b.id !== id);
+    data.grades = data.grades.filter((g) => g.branchId !== id);
+    data.tests = (data.tests || []).filter((t) => t.branchId !== id);
+    save();
+    closeBranchForm();
+    if (branchId === id) go(''); else render();
+    BM.toast(`« ${branch ? branch.name : 'Branche'} » supprimée.`);
+  });
+
+  branchDialog.addEventListener('click', (e) => {
+    if (e.target === branchDialog || e.target.closest('[data-bd-close]')) closeBranchForm();
+  });
+
+
+  /* ---------- 7. NAVIGATION, CLICKS, KEYBOARD ----------
      notes.html#branche-ID = the page of one branch (back button works) */
   function render() {
     if (branchId) renderBranch(); else renderHub();
@@ -626,6 +795,16 @@
 
   function route() {
     const hash = decodeURIComponent(location.hash.slice(1));
+    // notes.html#nouvelle-branche (from other pages) = open the "new branch" window
+    if (hash === 'nouvelle-branche') {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+      branchId = null;
+      hubView.hidden = false;
+      branchView.hidden = true;
+      renderHub();
+      openBranchForm(null);
+      return;
+    }
     const id = hash.startsWith('branche-') ? hash.slice(8) : null;
     branchId = findBranch(id) ? id : null;
     hubView.hidden = !!branchId;
@@ -662,7 +841,9 @@
     if (weight) { form.weight = Number(weight.dataset.weight); renderGradeForm(); return; }
     const sem = t.closest('[data-sem]');
     if (sem) { form.semester = Number(sem.dataset.sem); renderGradeForm(); return; }
-    if (gradeDialog.open) return;
+    if (gradeDialog.open || branchDialog.open) return;
+    if (t.closest('[data-new-branch]')) { openBranchForm(null); return; }
+    if (t.closest('[data-edit-branch]')) { openBranchForm(findBranch(branchId)); return; }
 
     const per = t.closest('[data-period]');
     const gtab = t.closest('[data-gtab]');
@@ -706,7 +887,7 @@
 
   // Tabs: arrow keys. N = new grade. Escape = back to all branches.
   document.addEventListener('keydown', (e) => {
-    if (gradeDialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (gradeDialog.open || branchDialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest && e.target.closest('[role="tablist"]') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       const tabs = ['overview', 'list', 'whatif', 'goal'];
       tab = tabs[(tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 3)) % 4];
@@ -736,7 +917,7 @@
   window.addEventListener('popstate', route);
   window.addEventListener('hashchange', route);
   window.addEventListener('storage', (e) => {
-    if (e.key !== 'bm-data' || gradeDialog.open) return;
+    if (e.key !== 'bm-data' || gradeDialog.open || branchDialog.open) return;
     data = D.load();
     render();
   });

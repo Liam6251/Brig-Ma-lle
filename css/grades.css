@@ -31,28 +31,6 @@
   gap: 12px 20px;
 }
 
-.overview__avg {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin: 0;
-}
-
-.overview__label {
-  color: var(--muted);
-  font-weight: 800;
-}
-
-.overview__avg strong {
-  font: 700 2rem/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.overview__avg strong[data-state="low"] {
-  color: var(--hot);
-}
-
 .overview__count {
   color: var(--muted);
   font-size: 14px;
@@ -914,6 +892,255 @@
 }
 
 
+/* ---------- THE 3 BOXES, COLORS, COMPARISON (moved from "Mes branches") ---------- */
+/* The 3 boxes: general average, best branch, branch to work on */
+.stats {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 14px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--panel);
+}
+
+.stat__label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.stat__label svg {
+  width: 17px;
+  height: 17px;
+}
+
+.stat__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 1.35rem/1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.stat__meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The big one: general average, on a red → magenta card */
+.stat--main {
+  border-color: transparent;
+  background: linear-gradient(135deg, hsl(350 80% 40%), hsl(322 78% 42%));
+  color: #fff;
+}
+
+.stat--main .stat__label,
+.stat--main .stat__meta {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.stat__value {
+  margin: 0;
+  font: 700 clamp(2.6rem, 7cqi, 3.4rem)/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__value small {
+  margin-left: 4px;
+  font-size: 0.42em;
+  opacity: 0.8;
+}
+
+
+
+/* Color choice in the branch window */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 2px;
+}
+
+/* Each color is a radio button drawn as a round dot */
+.swatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: hsl(var(--hue) 80% var(--mark-l));
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+.swatch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.swatch:has(input:checked) {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px hsl(var(--hue) 80% var(--mark-l));
+}
+
+.swatch:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 5px;
+}
+
+/* Comparison chart ----------
+   Each row: name | bar (from 1 to 6) | average.
+   The dashed line marks 4 (= suffisant). */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart__row,
+.chart__axis {
+  display: grid;
+  grid-template-columns: minmax(80px, 170px) 1fr 3.2em;
+  align-items: center;
+  gap: 14px;
+}
+
+.chart__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chart__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart__track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+/* Dashed line at grade 4: (4 - 1) / (6 - 1) = 60% */
+.chart__track::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 60%;
+  border-left: 2px dashed var(--line-strong);
+}
+
+.chart__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.chart__value {
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__row.is-off {
+  opacity: 0.45;
+}
+
+/* Numbers 1 to 6 under the bars */
+.chart__ticks {
+  position: relative;
+  height: 1.2em;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chart__ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.chart__legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chart__legend-line {
+  height: 14px;
+  border-left: 2px dashed var(--line-strong);
+}
+
+.chart__empty {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+
+
+/* Last card: "+ Ajouter une branche" (dashed) */
+.gcard-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 24px;
+  background: none;
+  color: var(--muted);
+  font: 600 1.15rem/1.2 var(--font-display);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.gcard-add:hover {
+  border-color: var(--hot);
+  color: var(--text);
+}
+
+.gcard-add .ic {
+  width: 24px;
+  height: 24px;
+}
+
+.gview-head__edit {
+  margin-left: auto;
+}
+
+
 /* ---------- SMALLER SCREENS ---------- */
 @container (max-width: 640px) {
   .btn-test {
@@ -993,5 +1220,28 @@
 
   .seg--fill .seg__btn small {
     display: none;
+  }
+}
+
+/* Smaller screens: the 3 boxes and the comparison */
+@container (max-width: 720px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stat--main {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 420px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .chart__row,
+  .chart__axis {
+    grid-template-columns: minmax(64px, 96px) 1fr 2.8em;
+    gap: 10px;
   }
 }

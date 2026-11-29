@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Notes et moyennes · Brig Maëlle</title>
-  <meta name="description" content="Tes notes sur 6 et tes moyennes par branche : bulletin, progression, dernière note.">
+  <meta name="description" content="Tes branches, tes notes sur 6 et tes moyennes : bulletin, progression, comparaison.">
   <meta name="theme-color" content="#160a13">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff4f74'/%3E%3Cstop offset='1' stop-color='%23e5489f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='16,4 29,27 3,27' fill='url(%23g)' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 
@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/grades.css">
   <script src="js/common.js" defer></script>
   <script src="js/data.js" defer></script>
+  <script src="js/notes-db.js" defer></script>
   <script src="js/grades.js" defer></script>
 </head>
 <body>
@@ -174,7 +175,7 @@
       <header class="page-head grades-head">
         <div>
           <h1 class="page-title">Notes et moyennes</h1>
-          <p class="page-sub">Tes notes sur 6, branche par branche.</p>
+          <p class="page-sub">Tes branches et tes notes sur 6.</p>
         </div>
         <!-- THE BIG "NOTE" BUTTON -->
         <button class="btn-test" type="button" data-new-grade>
@@ -190,12 +191,26 @@
           <button class="seg__btn" type="button" role="radio" data-period="s2" aria-checked="false">Semestre 2</button>
           <button class="seg__btn" type="button" role="radio" data-period="year" aria-checked="false">Année</button>
         </div>
-        <p class="overview__avg">
-          <span class="overview__label">Moyenne générale</span>
-          <strong data-general>—</strong>
-          <span class="pill" data-general-bulletin hidden></span>
-          <span class="overview__count" data-general-count></span>
-        </p>
+        <span class="overview__count" data-general-count></span>
+      </section>
+
+      <!-- The 3 boxes (they follow the period) -->
+      <section class="stats" aria-label="Résumé">
+        <article class="stat stat--main">
+          <h2 class="stat__label">Moyenne générale</h2>
+          <p class="stat__value"><span data-general>—</span><small>/6</small></p>
+          <p class="stat__meta" data-general-meta>Pas encore de notes.</p>
+        </article>
+        <article class="stat">
+          <h2 class="stat__label"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Meilleure branche</h2>
+          <p class="stat__name" data-best>—</p>
+          <p class="stat__meta" data-best-meta></p>
+        </article>
+        <article class="stat">
+          <h2 class="stat__label"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>À travailler</h2>
+          <p class="stat__name" data-worst>—</p>
+          <p class="stat__meta" data-worst-meta></p>
+        </article>
       </section>
 
       <!-- Filters -->
@@ -205,8 +220,17 @@
       <ul class="gcards" data-cards></ul>
       <div class="empty-box" data-empty hidden>
         <p data-empty-text></p>
-        <a class="btn btn--primary" href="branches.html" data-empty-link hidden><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Ajouter mes branches</a>
+        <button class="btn btn--primary" type="button" data-new-branch data-empty-link hidden><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une branche</button>
       </div>
+
+      <!-- Comparison: one bar per branch (the dashed line = 4) -->
+      <section class="panel" aria-labelledby="chart-title" data-compare-panel>
+        <div class="section-head">
+          <h2 class="section-title" id="chart-title">Comparaison</h2>
+          <p class="chart__legend"><span class="chart__legend-line" aria-hidden="true"></span>4 = suffisant</p>
+        </div>
+        <div class="chart" data-chart></div>
+      </section>
       </div>
 
       <!-- ===== VIEW 2: ONE BRANCH (address: notes.html#branche-ID) ===== -->
@@ -219,6 +243,7 @@
           <svg class="mark gview-head__mark" aria-hidden="true"><use href="#i-tri"/></svg>
           <h1 class="gview-head__title" id="gv-title" data-gv-title tabindex="-1"></h1>
           <span class="pill pill--plain" data-gv-off hidden>Hors moyenne générale</span>
+          <button class="btn btn--ghost btn--sm gview-head__edit" type="button" data-edit-branch><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>Modifier</button>
         </header>
 
         <!-- 3 boxes: Semestre 1 / Semestre 2 / Année (click = choose the period) -->
@@ -287,6 +312,41 @@
       </div>
     </div>
   </main>
+
+  <!-- WINDOW: add or change a BRANCH -->
+  <dialog class="test-dialog" data-branch-dialog aria-labelledby="bd-title">
+    <form class="test-form" data-branch-form novalidate>
+      <div class="test-form__head">
+        <h2 class="test-form__title" id="bd-title" data-bd-title>Nouvelle branche</h2>
+        <button class="icon-btn" type="button" data-bd-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="field">
+        <label for="branch-name">Nom de la branche</label>
+        <input class="input" id="branch-name" maxlength="40" autocomplete="off" placeholder="Ex. : Mathématiques">
+      </div>
+      <fieldset class="field">
+        <legend>Couleur</legend>
+        <div class="swatches" data-bd-swatches></div>
+      </fieldset>
+      <label class="switch switch--big">
+        <input type="checkbox" id="branch-counts" checked>
+        <span class="switch__ui" aria-hidden="true"></span>
+        <span><strong>Compte dans la moyenne générale</strong><small>Éteins-le pour une branche qui ne compte pas.</small></span>
+      </label>
+      <p class="form-error" data-bd-error aria-live="polite"></p>
+      <div class="test-form__actions" data-bd-actions>
+        <button class="btn btn--ghost btn--danger-text" type="button" data-bd-delete hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+        <span class="spacer"></span>
+        <button class="btn btn--ghost" type="button" data-bd-close>Annuler</button>
+        <button class="btn btn--primary" type="submit" data-bd-submit>Ajouter</button>
+      </div>
+      <div class="test-form__actions test-form__confirm" data-bd-confirm hidden>
+        <p data-bd-confirm-text>Supprimer cette branche&nbsp;?</p>
+        <button class="btn btn--ghost" type="button" data-bd-no>Non</button>
+        <button class="btn btn--danger" type="button" data-bd-yes>Oui, supprimer</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- WINDOW 2: add or change a grade -->
   <dialog class="test-dialog" data-grade-dialog aria-labelledby="gd-title">

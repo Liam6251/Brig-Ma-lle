@@ -24,11 +24,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - General average = average of the branch averages, only for branches whose switch
   "Compte dans la moyenne" is on (each branch counts the same). She can switch branches off.
 - Numbers are shown with a comma: 4,75.
-- Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
-  best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
-- "Mes branches" cards show ONLY THE NAME (owner asked: no grades on these cards).
-  The whole card links to notes.html#branche-ID.
-  ✎ opens the edit form: name, color, switch "Compte dans la moyenne générale", Supprimer.
+- EVERYTHING about branches and grades is now in page 2 "Notes et moyennes" (owner asked):
+  add / rename / recolor / "compte dans la moyenne" / delete branches, the 3 boxes (general average,
+  best branch, branch to work on), the comparison bar chart, the grades.
+- Page 1 "Mes branches" (`branches.html`) is EMPTY for now: a short message + 2 buttons to
+  Notes et moyennes. The owner has to choose what goes there (ideas given: Devoirs, Flashcards / quiz,
+  or remove the section). Its old js/css files were deleted.
 
 ## Notes et moyennes (decided)
 - Design inspired by a grades screen the owner liked (NOT a copy): filter pills with counts
@@ -38,6 +39,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   "Dernière : 4,5 · 5 oct. · 2 notes".
 - Period: Semestre 1 / Semestre 2 / Année (saved in `bm-grades-period`; default = current semester).
   Semester 1 = August → January, semester 2 = February → July (auto from the date, can be changed).
+- Top: period + 3 boxes (Moyenne générale with bulletin, Meilleure branche, À travailler), all for the period.
+  Bottom: "Comparaison" (one bar per branch, 1 → 6, dashed line at 4).
+- Branches: dashed card "+ Ajouter une branche" at the end of the grid (filter "Toutes") and a
+  ✎ "Modifier" button on the branch page → window (name, 8 colors, switch "Compte dans la moyenne
+  générale", Supprimer with confirmation; deleting also removes its grades, tests and their notes/photos).
+  `notes.html#nouvelle-branche` opens the "new branch" window (used by links on other pages).
 - Big "Note" button → form: branch, grade (typed, comma OK, or quick buttons 3…6), type
   Petit test ×½ / Test ×1 / Examen ×2 (= weight), optional link to a past Agenda test (fills title
   + date), title, date, semester.
@@ -111,7 +118,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 
 ## Files
 - `index.html` + `css/home.css` + `js/home.js`: home page (title + 5 rounded triangles, hexagon on phones).
-- `branches.html` + `css/branches.css` + `js/branches.js`: page 1 "Mes branches".
+- `branches.html`: page 1 "Mes branches" (empty for now, see above; small inline style).
 - `notes.html` + `css/grades.css` + `js/grades.js`: page 2 "Notes et moyennes" (grades, not her written notes).
 - `revision.html` + `css/revision.css` + `js/revision.js`: page 3 "Révision" (+ `js/board.js`).
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: page 4 "Minuteurs".
