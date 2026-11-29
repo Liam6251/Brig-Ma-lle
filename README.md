@@ -1,5 +1,9 @@
 # Brig-Ma-lle
 
-A revision and school hub website. One home page, one section per subject.
+A revision and school hub website (interface in French). One home page, one section per subject.
 
-Status: planning. The site is not built yet. See `CLAUDE.md` for the decisions and the plan.
+Status: the home page is built (`index.html`). The other sections (Notes et moyennes,
+Révision, Minuteurs, Agenda) show a "bientôt" message for now.
+
+Plain HTML, CSS and JavaScript: open `index.html` in a browser, or publish with GitHub Pages.
+See `CLAUDE.md` for the decisions, the file list and the plan.
