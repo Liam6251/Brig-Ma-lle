@@ -2,8 +2,8 @@
    BRIG MAËLLE · "Notes et moyennes" page script
    1. Setup
    2. Math: averages, bulletin (rounded to ½), trend
-   3. View 1: period, general average, filters, branch cards OR table
-      3b. The table "like Excel" (used by view 1 AND tab 4b)
+   3. View 1: period, general average, filters, branch cards
+      3b. The table "like Excel" (used by tab 4b)
    4. View 2: one branch: 3 boxes + 4 tabs
       4a. "Mes notes": add button + progress chart
       4b. "Toutes les notes": the table, one row per semester
@@ -32,10 +32,6 @@
   let period = currentSemester() === 1 ? 's1' : 's2';
   try { const p = localStorage.getItem(PERIOD_KEY); if (['s1', 's2', 'year'].includes(p)) period = p; } catch (e) { /* ignore */ }
   let filter = 'all';
-  // How the branches are shown: 'cards' or 'table' (saved, like the period)
-  const LAYOUT_KEY = 'bm-grades-layout';
-  let layout = 'cards';
-  try { if (localStorage.getItem(LAYOUT_KEY) === 'table') layout = 'table'; } catch (e) { /* ignore */ }
   let branchId = null;           // the branch on screen (view 2)
   let tab = 'overview';
   let whatIf = [{ value: 5, weight: 1 }];   // imaginary grades ("Et si…")
@@ -274,18 +270,7 @@
     // The last card "+ Ajouter une branche" (only in "Toutes")
     const addCard = filter === 'all' && data.branches.length
       ? `<li><button class="gcard-add" type="button" data-new-branch>${icon('plus')}<span>Ajouter une branche</span></button></li>` : '';
-    // Cards OR table (the switch "Cartes / Tableau" is only moved, not redrawn)
-    segOnce(document.querySelector('.seg--layout'), '', 'data-layout', layout);
-    const asTable = layout === 'table' && shown.length > 0;
-    $('[data-cards]').hidden = asTable;
-    $('[data-sheet]').hidden = !asTable;
-    if (asTable) {
-      $('[data-cards]').innerHTML = '';
-      $('[data-sheet]').innerHTML = hubSheet(shown);
-    } else {
-      $('[data-sheet]').innerHTML = '';
-      $('[data-cards]').innerHTML = shown.map(card).join('') + addCard;
-    }
+    $('[data-cards]').innerHTML = shown.map(card).join('') + addCard;
     $('[data-empty]').hidden = shown.length > 0;
     $('[data-empty-link]').hidden = data.branches.length > 0;
     $('[data-empty-text]').textContent = !data.branches.length
@@ -296,14 +281,14 @@
 
 
   /* ---------- 3b. THE TABLE "LIKE EXCEL" ----------
-     A real <table>: one row per branch (or per semester), the grades from
+     A real <table>: one row per semester, the grades from
      left to right (oldest first), and the AVERAGE in the last column.
      The first column (names) and the last one (averages) stay in place
      when she scrolls sideways (position: sticky in grades.css).
      Each grade is a button: a click opens it to change or delete it.
 
      rows = [{ head: 'html of the first cell', hue, grades: [...], avg, off }]
-     foot = { label, avg } (optional last row, e.g. "Moyenne générale") */
+     foot = { label, avg } (optional last row, e.g. "Année") */
   const weightText = (w) => (Number(w) === 0.5 ? '×½' : `×${w}`);
 
   function sheetCell(g, prev) {
@@ -371,22 +356,6 @@
         </table>
       </div>
       <p class="sheet__hint">${icon('pencil')}Touche une note pour la changer · ×½ petit test · ×1 test · ×2 examen</p>`;
-  }
-
-  // View 1: one row per branch (the branches of the filter), for the period
-  function hubSheet(branches) {
-    const rows = branches.map((b) => ({
-      hue: b.hue,
-      off: b.counts === false,
-      grades: gradesOf(b.id, period),
-      avg: average(b.id, period),
-      head: `<button class="sheet__name" type="button" data-open-branch="${esc(b.id)}">
-               ${markSvg}<span>${esc(b.name)}</span>${b.counts === false ? '<small>hors moyenne</small>' : ''}
-             </button>`
-    }));
-    const label = period === 'year' ? 'l’année' : `le semestre ${period.slice(1)}`;
-    return sheetHtml('Branche', rows, { label: 'Moyenne générale', avg: D.generalAverage(data, period) },
-      `Toutes les notes pour ${label}`);
   }
 
 
@@ -966,7 +935,7 @@
 
   document.addEventListener('click', (e) => {
     // Buttons that redraw the page change smoothly (View Transition, js/common.js)
-    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-layout], [data-open-branch], [data-back], [data-wi-addrow], [data-wi-remove]') ? BM.vt : (fn) => fn();
+    const smooth = BM.vt && e.target.closest('[data-period], [data-gtab], [data-filter], [data-open-branch], [data-back], [data-wi-addrow], [data-wi-remove]') ? BM.vt : (fn) => fn();
     smooth(() => {
     const t = e.target;
     // Inside the grade form
@@ -997,11 +966,6 @@
     if (per) setPeriod(per.dataset.period);
     else if (gtab) { tab = gtab.dataset.gtab; renderBranch(); }
     else if (t.closest('[data-filter]')) { filter = t.closest('[data-filter]').dataset.filter; renderHub(); }
-    else if (t.closest('[data-layout]')) {
-      layout = t.closest('[data-layout]').dataset.layout;
-      try { localStorage.setItem(LAYOUT_KEY, layout); } catch (err) { /* ignore */ }
-      renderHub();
-    }
     else if (t.closest('[data-open-branch]')) go(`#branche-${t.closest('[data-open-branch]').dataset.openBranch}`);
     else if (t.closest('[data-back]')) go('');
     else if (t.closest('[data-new-grade]')) openGrade(null);
