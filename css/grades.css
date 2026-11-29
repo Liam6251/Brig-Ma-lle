@@ -9,7 +9,7 @@
    ============================================================= */
 
 /* Grade colors: under 4 = red, 4 and more = normal / green */
-.v-low { color: var(--hot); }
+.v-low { color: var(--bad); }
 .v-ok { color: var(--text); }
 .v-none { color: var(--faint); }
 
@@ -34,7 +34,7 @@
 .overview__count {
   color: var(--muted);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 
@@ -55,7 +55,7 @@
   border-radius: 999px;
   background: var(--panel);
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: border-color 0.2s ease;
 }
@@ -76,7 +76,7 @@
   font-size: 13px;
 }
 
-.filter--low .filter__count { color: var(--hot); }
+.filter--low .filter__count { color: var(--bad); }
 
 .filter[aria-checked="true"] {
   border-color: transparent;
@@ -110,7 +110,7 @@
   height: 100%;
   padding: 22px 22px 22px 24px;
   border: 1px solid var(--line-strong);
-  border-radius: 6px 24px 24px 24px;   /* the top-left corner meets the tab */
+  border-radius: 6px 16px 16px 16px;   /* the top-left corner meets the tab */
   background:
     radial-gradient(80% 90% at 0% 0%, hsl(var(--hue) 80% 50% / 0.22), transparent 70%),
     var(--panel);
@@ -149,7 +149,7 @@
 }
 
 .gcard__name {
-  font: 600 1.4rem/1.2 var(--font-display);
+  font: 650 1.2rem/1.2 var(--font-display);
   overflow-wrap: anywhere;
 }
 
@@ -170,7 +170,7 @@
   border-radius: 12px;
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gcard__small b {
@@ -189,7 +189,7 @@
 }
 
 .gcard__last b {
-  font-weight: 800;
+  font-weight: 650;
 }
 
 /* Pills of the cards */
@@ -204,8 +204,8 @@
 .pill--trend.is-down,
 .pill--alert {
   border-color: transparent;
-  background: color-mix(in srgb, var(--hot) 16%, transparent);
-  color: var(--hot);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+  color: var(--bad);
 }
 
 .pill--watch {
@@ -225,8 +225,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 118px;
-  height: 118px;
+  width: 100px;
+  height: 100px;
 }
 
 .gring svg {
@@ -240,25 +240,26 @@
 .gring__track {
   fill: none;
   stroke: var(--line);
-  stroke-width: 9;
+  stroke-width: 6;
 }
 
 .gring__bar {
   fill: none;
   stroke: hsl(var(--hue) 80% var(--mark-l));
-  stroke-width: 9;
+  stroke-width: 6;
   stroke-linecap: round;
   stroke-dasharray: 100;
   transition: stroke-dashoffset 0.6s var(--ease-out);
 }
 
 .gring__value {
-  font: 700 1.55rem/1 var(--font-display);
+  font: 650 1.25rem/1 var(--font-display);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .gcard.is-low .gring__value {
-  color: var(--hot);
+  color: var(--bad);
 }
 
 .empty-box {
@@ -268,7 +269,7 @@
   gap: 12px;
   padding: 26px 18px;
   border: 1.5px dashed var(--line-strong);
-  border-radius: 22px;
+  border-radius: 14px;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
@@ -309,7 +310,8 @@
 
 .gview-head__title {
   margin: 0;
-  font: 700 clamp(2rem, 5cqi, 2.8rem)/1.1 var(--font-display);
+  font: 650 clamp(1.8rem, 4.4cqi, 2.4rem)/1.1 var(--font-display);
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
@@ -332,7 +334,7 @@
   min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 14px;
   background: var(--panel);
   text-align: left;
   cursor: pointer;
@@ -351,20 +353,21 @@
 .gstat__label {
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .gstat__value {
-  font: 700 2rem/1 var(--font-display);
+  font: 650 1.7rem/1 var(--font-display);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .gstat__empty {
   color: var(--faint);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tabs--4 {
@@ -386,12 +389,12 @@
   gap: 8px;
   min-height: 56px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 12px;
   background: linear-gradient(135deg, var(--hot), var(--magenta));
   color: #fff;
   box-shadow: 0 8px 22px var(--glow);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: transform 0.2s var(--ease-out);
 }
@@ -433,7 +436,7 @@
 
 .gchart__axis {
   fill: var(--muted);
-  font: 700 12px var(--font-body);
+  font: 600 12px var(--font-body);
 }
 
 .gchart__fill-top {
@@ -461,7 +464,7 @@
 }
 
 .gchart__grade.is-low {
-  stroke: var(--hot);
+  stroke: var(--bad);
 }
 
 .gchart__end {
@@ -472,7 +475,7 @@
 
 .gchart__end-label {
   fill: var(--text);
-  font: 700 15px var(--font-display);
+  font: 600 15px var(--font-display);
 }
 
 .chart-legend {
@@ -482,7 +485,7 @@
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chart-legend__line {
@@ -511,19 +514,19 @@
 .gfacts div {
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--panel);
 }
 
 .gfacts dt {
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .gfacts dd {
   margin: 0;
-  font: 700 1.3rem/1.2 var(--font-display);
+  font: 600 1.3rem/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -554,11 +557,11 @@
 }
 
 .sim-row__label {
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .sim-row__value {
-  font: 700 1.5rem/1 var(--font-display);
+  font: 600 1.5rem/1 var(--font-display);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -590,12 +593,12 @@
   gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--panel);
 }
 
 .result__label {
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .result__values {
@@ -613,11 +616,11 @@
 
 .result__before {
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .result__values strong {
-  font: 700 1.2rem/1 var(--font-display);
+  font: 600 1.2rem/1 var(--font-display);
 }
 
 /* Bulletin targets: big buttons 4 / 4,5 / 5 / 5,5 / 6 */
@@ -634,20 +637,20 @@
   gap: 2px;
   padding: 12px 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--field);
   cursor: pointer;
   transition: border-color 0.2s ease;
 }
 
 .goal-target b {
-  font: 700 1.4rem/1 var(--font-display);
+  font: 600 1.4rem/1 var(--font-display);
 }
 
 .goal-target small {
   color: var(--muted);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .goal-target:hover {
@@ -672,7 +675,7 @@
 
 .field__label {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 /* The answer: one big number */
@@ -683,7 +686,7 @@
   gap: 6px;
   padding: 24px 20px;
   border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
-  border-radius: 24px;
+  border-radius: 16px;
   background:
     radial-gradient(70% 90% at 50% 0%, hsl(var(--hue) 80% 50% / 0.18), transparent 70%),
     var(--panel);
@@ -702,7 +705,7 @@
 }
 
 .goal-result__label {
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .goal-result .goal-result__big {
@@ -710,7 +713,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text);
-  font: 700 clamp(2.6rem, 9cqi, 3.6rem)/1.05 var(--font-display);
+  font: 600 clamp(2.6rem, 9cqi, 3.6rem)/1.05 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -724,7 +727,7 @@
 }
 
 .goal-result .goal-result__big.is-low {
-  color: var(--hot);
+  color: var(--bad);
 }
 
 .goal-result__big .ic {
@@ -749,7 +752,7 @@
   margin: 4px 0 8px;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -770,7 +773,7 @@
   width: 100%;
   padding: 8px 12px 8px 8px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--field);
   text-align: left;
   cursor: pointer;
@@ -789,7 +792,7 @@
   height: 42px;
   border-radius: 12px;
   background: hsl(var(--hue) 80% 50% / 0.14);
-  font: 700 1.2rem/1 var(--font-display);
+  font: 600 1.2rem/1 var(--font-display);
 }
 
 .grow__text {
@@ -800,14 +803,14 @@
 }
 
 .grow__title {
-  font-weight: 800;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
 .grow__meta {
   color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .grow > .ic {
@@ -828,7 +831,7 @@
 
 .value-input {
   width: 110px;
-  font: 700 1.4rem var(--font-display);
+  font: 600 1.4rem var(--font-display);
   text-align: center;
 }
 
@@ -851,7 +854,7 @@
 }
 
 .quick__btn.is-low {
-  color: var(--hot);
+  color: var(--bad);
 }
 
 .quick__btn[aria-pressed="true"] {
@@ -877,7 +880,7 @@
 
 .bpick__ui small {
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .bpick__ui .ic {
@@ -907,7 +910,7 @@
   min-width: 0;
   padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: 14px;
   background: var(--panel);
 }
 
@@ -919,7 +922,7 @@
   color: var(--muted);
   font-family: var(--font-body);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .stat__label svg {
@@ -947,7 +950,7 @@
 /* The big one: general average, on a red → magenta card */
 .stat--main {
   border-color: transparent;
-  background: linear-gradient(135deg, hsl(350 80% 40%), hsl(322 78% 42%));
+  background: linear-gradient(135deg, hsl(var(--h1) 80% 42%), hsl(var(--h2) 75% 40%));
   color: #fff;
 }
 
@@ -958,7 +961,8 @@
 
 .stat__value {
   margin: 0;
-  font: 700 clamp(2.6rem, 7cqi, 3.4rem)/1 var(--font-display);
+  font: 650 clamp(2.2rem, 5.5cqi, 2.8rem)/1 var(--font-display);
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1028,7 +1032,7 @@
   gap: 8px;
   min-width: 0;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chart__name {
@@ -1062,7 +1066,7 @@
 }
 
 .chart__value {
-  font-weight: 800;
+  font-weight: 650;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -1077,7 +1081,7 @@
   height: 1.2em;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chart__ticks span {
@@ -1092,7 +1096,7 @@
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chart__legend-line {
@@ -1118,7 +1122,7 @@
   height: 100%;
   min-height: 150px;
   border: 2px dashed var(--line-strong);
-  border-radius: 24px;
+  border-radius: 16px;
   background: none;
   color: var(--muted);
   font: 600 1.15rem/1.2 var(--font-display);

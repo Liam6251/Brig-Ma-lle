@@ -33,7 +33,8 @@
   /* ---------- 1. SETUP ---------- */
   const KEY = 'bm-timer';
   const MIN = 60000;                 // one minute in milliseconds
-  const BREAK_MIN = 5;               // length of a break
+  // Length of a break (Réglages → Minuteur, 5 min by default)
+  const breakMinutes = () => Number(BM.settings && BM.settings.get('breakMin')) || 5;
 
   let data = D.load();               // branches + tests (from the other pages)
   let timer = loadTimer();
@@ -137,7 +138,7 @@
       kind: isBreak ? 'break' : 'study',
       branchId: isBreak ? null : timer.branchId,
       testId: isBreak ? null : timer.testId,
-      planned: (isBreak ? BREAK_MIN : timer.minutes) * MIN,   // 0 = Libre (counts up)
+      planned: (isBreak ? breakMinutes() : timer.minutes) * MIN,   // 0 = Libre (counts up)
       startedAt: Date.now(),
       before: 0,
       status: 'running'
@@ -247,7 +248,9 @@
 
   function ring() {
     if (!audio) return;   // no click on this page yet: the browser blocks sound and vibration
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    const want = (key) => !BM.settings || BM.settings.get(key) !== false;   // Réglages → Minuteur
+    if (want('vibrate') && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (!want('sound')) return;
     try {
       [0, 0.35, 0.7].forEach((delay) => {
         const osc = audio.createOscillator();
@@ -361,6 +364,7 @@
     const free = locked && !r.planned;
     document.querySelectorAll('[data-add]').forEach((b) => { b.hidden = free; });
     $('[data-after]').hidden = status !== 'done' || r.kind !== 'study';
+    $('[data-break-label]').textContent = `Pause ${breakMinutes()} min`;
 
     renderChips();
     renderTests();

@@ -381,4 +381,6 @@
 
   renderAll();
   fromHash();
+  // The search window can change the address while the page is open
+  window.addEventListener('hashchange', fromHash);
 })();

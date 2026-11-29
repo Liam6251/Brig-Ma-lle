@@ -52,7 +52,7 @@
 .cal__title {
   min-width: 9em;
   margin: 0 6px;
-  font: 600 1.35rem/1.2 var(--font-display);
+  font: 650 1.15rem/1.2 var(--font-display);
   text-align: center;
 }
 
@@ -80,7 +80,7 @@
   padding-bottom: 2px;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
   text-align: center;
 }
 
@@ -92,7 +92,7 @@
   min-height: 108px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--field);
   cursor: pointer;
   transition: border-color 0.2s ease;
@@ -155,7 +155,7 @@
   background: hsl(var(--hue) 80% 50% / 0.18);
   color: var(--text);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
   text-align: left;
   cursor: pointer;
 }
@@ -183,7 +183,7 @@
   padding-left: 6px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 /* Dots: only on small screens (instead of the chips) */
@@ -217,7 +217,7 @@
   min-height: 240px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--field);
 }
 
@@ -240,7 +240,7 @@
 .wday__name {
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .wday__num {
@@ -326,7 +326,7 @@
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--field);
   text-align: left;
   cursor: pointer;
@@ -347,16 +347,16 @@
   justify-content: center;
   width: 50px;
   height: 50px;
-  border-radius: 14px;
+  border-radius: 10px;
   background: hsl(var(--hue) 80% 50% / 0.16);
   color: hsl(var(--hue) 80% var(--mark-l));
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 650;
   line-height: 1.1;
 }
 
 .test-card__date b {
-  font: 700 1.25rem/1 var(--font-display);
+  font: 600 1.25rem/1 var(--font-display);
 }
 
 .test-card__body {
@@ -372,7 +372,7 @@
   gap: 5px;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .test-card__branch .mark {

@@ -8,18 +8,28 @@
   <meta name="theme-color" content="#160a13">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff4f74'/%3E%3Cstop offset='1' stop-color='%23e5489f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='16,4 29,27 3,27' fill='url(%23g)' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 
-  <!-- Apply the saved theme BEFORE the page draws (no flash) -->
+  <!-- Apply the saved settings BEFORE the page draws (no flash of the wrong colors).
+       Settings are saved by the Réglages page in localStorage "bm-settings". -->
   <script>
     (function () {
-      var theme = 'dark';
-      try { theme = localStorage.getItem('bm-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
-      document.documentElement.setAttribute('data-theme', theme);
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem('bm-settings')) || {}; } catch (e) {}
+      var theme = s.theme;
+      if (!theme) { try { theme = localStorage.getItem('bm-theme'); } catch (e) {} }
+      if (theme === 'auto') theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      var root = document.documentElement;
+      root.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+      root.setAttribute('data-palette', s.palette || 'framboise');
+      root.setAttribute('data-text', s.text || 'normal');
+      root.setAttribute('data-motion', s.motion || 'full');
+      root.setAttribute('data-bg', s.bg === false ? 'off' : 'on');
+      root.setAttribute('data-density', s.density || 'comfy');
     })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap">
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/minuteurs.css">
@@ -76,10 +86,14 @@
     <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5"/></symbol>
     <!-- small rounded triangle = the color mark of a branch -->
     <symbol id="i-tri" viewBox="0 0 24 24"><polygon points="12,5 20.5,19 3.5,19" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
+    <!-- shell icons: search, settings -->
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
   </svg>
 
   <!-- BACKGROUND: soft color clouds -->
-  <div class="backdrop" aria-hidden="true"></div>
+  <div class="backdrop" aria-hidden="true"><span class="blob blob--1"></span><span class="blob blob--2"></span><span class="blob blob--3"></span></div>
 
   <!-- SIDE MENU (same on every page; the current page has is-active) -->
   <aside class="side" aria-label="Menu">
@@ -100,10 +114,16 @@
       <span class="side__brand">Brig Maëlle <span class="side__tag">Révisions &amp; école</span></span>
     </a>
 
+    <!-- Search everything (Ctrl K) -->
+    <button class="side__search" type="button" data-open-search>
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>Ctrl K</kbd>
+    </button>
+
     <nav class="nav" aria-label="Navigation principale">
+      <span class="nav__indicator" aria-hidden="true"></span>
       <ol class="nav__list">
         <li>
-          <a class="nav__link" href="notes.html" data-key="1" style="--hue: 342">
+          <a class="nav__link" href="notes.html" data-key="1">
             <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-chart"/></svg></span>
             <span class="nav__label">Notes et moyennes</span>
             <span class="nav__short" aria-hidden="true">Notes</span>
@@ -111,7 +131,7 @@
           </a>
         </li>
         <li>
-          <a class="nav__link" href="revision.html" data-key="2" style="--hue: 334">
+          <a class="nav__link" href="revision.html" data-key="2">
             <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-book"/></svg></span>
             <span class="nav__label">Révision</span>
             <span class="nav__short" aria-hidden="true">Révision</span>
@@ -119,7 +139,7 @@
           </a>
         </li>
         <li>
-          <a class="nav__link is-active" href="minuteurs.html" aria-current="page" data-key="3" style="--hue: 326">
+          <a class="nav__link is-active" href="minuteurs.html" aria-current="page" data-key="3">
             <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-timer"/></svg></span>
             <span class="nav__label">Minuteurs</span>
             <span class="nav__short" aria-hidden="true">Minuteurs</span>
@@ -127,7 +147,7 @@
           </a>
         </li>
         <li>
-          <a class="nav__link" href="agenda.html" data-key="4" style="--hue: 318">
+          <a class="nav__link" href="agenda.html" data-key="4">
             <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
             <span class="nav__label">Agenda</span>
             <span class="nav__short" aria-hidden="true">Agenda</span>
@@ -138,11 +158,11 @@
     </nav>
 
     <div class="side__foot">
-      <p class="side__hint">
-        <strong>Raccourcis clavier</strong>
-        <kbd>1</kbd> à <kbd>4</kbd> ouvrir une section<br>
-        <kbd>T</kbd> changer le thème
-      </p>
+      <a class="side__link" href="reglages.html" data-settings-link>
+        <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-gear"/></svg></span>
+        <span>Réglages</span><kbd>,</kbd>
+      </a>
+      <p class="side__hint"><kbd>1</kbd>–<kbd>4</kbd> sections · <kbd>T</kbd> thème</p>
     </div>
   </aside>
 
@@ -153,10 +173,18 @@
   <main id="main" class="main">
     <div class="topbar">
       <a class="back-link" href="index.html"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Accueil</a>
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Passer en mode clair" aria-pressed="false">
+      <div class="topbar__tools">
+        <button class="tool-btn" type="button" data-open-search aria-label="Rechercher (Ctrl K)">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="tool-btn__label">Rechercher</span><kbd>Ctrl K</kbd>
+        </button>
+        <a class="tool-btn tool-btn--icon tool-btn--gear" href="reglages.html" aria-label="Réglages" title="Réglages (,)">
+          <svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>
+        </a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Passer en mode clair" aria-pressed="false">
         <svg class="icon-sun ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="icon-moon ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>
       </button>
+      </div>
     </div>
 
     <div class="content">
@@ -240,7 +268,7 @@
 
           <!-- After a session: take a break? -->
           <div class="after" data-after hidden>
-            <button class="btn btn--ghost" type="button" data-break><svg class="ic" aria-hidden="true"><use href="#i-cup"/></svg>Pause 5 min</button>
+            <button class="btn btn--ghost" type="button" data-break><svg class="ic" aria-hidden="true"><use href="#i-cup"/></svg><span data-break-label>Pause 5 min</span></button>
             <button class="btn btn--ghost" type="button" data-again><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Encore une session</button>
           </div>
 

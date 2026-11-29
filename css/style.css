@@ -2,101 +2,135 @@
    BRIG MAËLLE · shared styles
    -------------------------------------------------------------
    Every page of the hub loads this file. It holds:
-     1. Design tokens (colors, fonts, sizes) for dark + light
+     1. Design tokens: colors (3 palettes × dark / light), fonts, sizes
      2. Base reset
-     3. Background (soft color clouds)
-     4. Side menu (desktop) / icon rail (tablet) / bottom bar (phone)
-     5. Theme button, toast message
-     6. Reduced motion
+     3. Animated background (soft color clouds, dots, grain)
+     4. The app shell: floating side menu, top bar, page layout
+     5. Shared components (buttons, fields, switch, pills, tabs...)
+     6. Theme button, toast, search window ("Rechercher")
+     7. Responsive menu (tablet rail, phone dock), animations, settings
    Page-specific styles live in their own file (home.css, ...).
    ============================================================= */
 
 
 /* ---------- 1. DESIGN TOKENS ----------
-   Layout idea: a menu on the left (like the sketch), a big friendly
-   title on top, a row of rounded triangles below.
-   Dark is the default. The light theme only changes the values. */
+   Every color is built from TWO hues (numbers on the color wheel):
+     --h1 = main color, --h2 = second color.
+   The 3 palettes (chosen in Réglages) only change these 2 numbers:
+     Framboise (red → magenta), Océan (blue → turquoise), Lavande (violet → pink).
+   Dark is the default; the light theme changes the lightness. */
 :root {
+  --h1: 348;                           /* Framboise: raspberry red */
+  --h2: 322;                           /* ... towards magenta */
+
   /* Surfaces */
-  --bg: #160a13;                       /* page: deep plum, warm */
-  --panel: rgb(38 17 32 / 0.7);        /* soft glass panels (menu, buttons) */
-  --panel-solid: #24111e;              /* opaque panels (toast, tooltips) */
-  --line: rgb(255 140 175 / 0.12);     /* thin borders */
-  --line-strong: rgb(255 140 175 / 0.26);
+  --bg: hsl(var(--h1) 40% 5%);         /* page: very dark, slightly tinted */
+  --panel: hsl(var(--h1) 30% 12% / 0.55);   /* glass panels */
+  --panel-hi: hsl(var(--h1) 40% 18% / 0.55);/* top of a panel (soft light) */
+  --panel-solid: hsl(var(--h1) 28% 11%);    /* opaque panels (windows, toast) */
+  --line: hsl(var(--h1) 100% 85% / 0.1);    /* thin borders */
+  --line-strong: hsl(var(--h1) 100% 85% / 0.2);
 
   /* Text */
-  --text: #fff1f5;
-  --muted: #c6a5b5;
-  --faint: #8d6b7b;
-  --on-shard: #ffffff;                 /* text on the colorful triangles (both themes) */
+  --text: hsl(var(--h1) 100% 97%);
+  --muted: hsl(var(--h1) 16% 72%);
+  --faint: hsl(var(--h1) 10% 50%);
+  --on-shard: #ffffff;                 /* text on the colorful triangles */
 
-  /* Accents: dark red → magenta */
-  --hot: #ff4f74;
-  --magenta: #e5489f;
-  --glow: rgb(255 79 116 / 0.26);
-  --shadow: rgb(0 0 0 / 0.4);
-  --danger: #d62839;                   /* delete buttons (both themes) */
-  --field: #1f0e1a;                    /* background of text fields */
-  --mark-l: 64%;                       /* lightness of branch colors (dots, bars) */
+  /* Accents */
+  --hot: hsl(var(--h1) 100% 66%);
+  --magenta: hsl(var(--h2) 80% 62%);
+  --glow: hsl(var(--h1) 100% 66% / 0.28);
+  --shadow: rgb(0 0 0 / 0.45);
+  --danger: #d62839;                   /* delete buttons (every palette) */
+  --bad: hsl(355 90% 66%);             /* bad grade: always red, whatever the palette */
   --ok: #5fd39a;                       /* good news: "Enregistré", grade ≥ 4, going up */
+  --field: hsl(var(--h1) 30% 7% / 0.85);    /* text fields */
+  --mark-l: 64%;                       /* lightness of branch colors (dots, bars) */
 
-  /* Lightness used by triangles and menu icons.
-     The hue (red → magenta) is set on each item with --hue. */
-  --shard-dark: 34%;                   /* darker corner of a triangle */
-  --shard-light: 52%;                  /* lighter corner of a triangle */
-  --shadow-l: 6%;                      /* triangle shadow color */
-  --shadow-a: 0.5;                     /* triangle shadow strength */
-  --accent-l: 70%;                     /* menu icons and numbers */
+  /* Triangles of the home page and menu icons (hue set on each item) */
+  --shard-dark: 34%;
+  --shard-light: 54%;
+  --shadow-l: 6%;
+  --shadow-a: 0.5;
+  --accent-l: 72%;
 
   /* Background clouds */
-  --aura-1: rgb(255 79 116 / 0.18);
-  --aura-2: rgb(229 72 159 / 0.14);
-  --aura-3: rgb(150 30 75 / 0.26);
+  --aura-1: hsl(var(--h1) 100% 60% / 0.26);
+  --aura-2: hsl(var(--h2) 90% 58% / 0.2);
+  --aura-3: hsl(calc(var(--h1) + 40) 90% 55% / 0.14);
+  --dots: hsl(var(--h1) 100% 90% / 0.07);
+  --grain: 0.06;
 
   /* Big title gradient */
-  --title-grad: linear-gradient(90deg, #ffe3ea 0%, #ffb3c6 30%, var(--hot) 62%, var(--magenta) 95%);
+  --title-grad: linear-gradient(95deg, hsl(var(--h1) 100% 96%) 0%, hsl(var(--h1) 100% 84%) 30%, var(--hot) 62%, var(--magenta) 96%);
+  --brand-grad: linear-gradient(135deg, var(--hot), var(--magenta));
 
-  /* Fonts: round + fun for titles, easy to read for text */
-  --font-display: "Fredoka", "Nunito", "Trebuchet MS", system-ui, sans-serif;
-  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Font: one modern, clean family for titles and text (owner: "more stylish") */
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
 
   /* Sizes and motion curves */
-  --sidebar-w: 272px;
+  --sidebar-w: 284px;                  /* room taken by the floating menu */
   --radius: 16px;
+  --ui-zoom: 1;                        /* text size (Réglages) */
+  --gap: 28px;                         /* space between blocks (Réglages: compact) */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);       /* fast start, soft stop */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* small bounce */
 
   color-scheme: dark;
 }
 
-/* Light theme: same names, new values. Set by the theme button. */
+/* The 2 other palettes */
+:root[data-palette="ocean"] {
+  --h1: 205;                           /* Océan: blue */
+  --h2: 172;                           /* ... towards turquoise */
+}
+
+:root[data-palette="lavande"] {
+  --h1: 266;                           /* Lavande: violet */
+  --h2: 316;                           /* ... towards pink */
+}
+
+/* Light theme: same names, new values (works with the 3 palettes) */
 :root[data-theme="light"] {
-  --bg: #fff5f7;
-  --panel: rgb(255 255 255 / 0.75);
+  --bg: hsl(var(--h1) 70% 97%);
+  --panel: hsl(0 0% 100% / 0.66);
+  --panel-hi: hsl(0 0% 100% / 0.9);
   --panel-solid: #ffffff;
-  --line: rgb(190 40 90 / 0.12);
-  --line-strong: rgb(190 40 90 / 0.25);
-  --text: #2d0d1a;
-  --muted: #7d5566;
-  --faint: #b0909e;
-  --hot: #e8355e;
-  --magenta: #c42b86;
-  --glow: rgb(232 53 94 / 0.18);
-  --shadow: rgb(140 30 70 / 0.14);
-  --field: #ffffff;
-  --mark-l: 42%;
+  --line: hsl(var(--h1) 60% 35% / 0.12);
+  --line-strong: hsl(var(--h1) 60% 35% / 0.24);
+  --text: hsl(var(--h1) 50% 12%);
+  --muted: hsl(var(--h1) 16% 38%);
+  --faint: hsl(var(--h1) 10% 62%);
+  --hot: hsl(var(--h1) 80% 50%);
+  --magenta: hsl(var(--h2) 70% 44%);
+  --glow: hsl(var(--h1) 80% 50% / 0.2);
+  --shadow: hsl(var(--h1) 60% 30% / 0.16);
+  --bad: hsl(355 75% 46%);
   --ok: #12864b;
+  --field: hsl(0 0% 100% / 0.9);
+  --mark-l: 42%;
   --shard-dark: 40%;
-  --shard-light: 56%;
+  --shard-light: 58%;
   --shadow-l: 40%;
   --shadow-a: 0.32;
-  --accent-l: 46%;
-  --aura-1: rgb(255 120 155 / 0.28);
-  --aura-2: rgb(240 130 205 / 0.22);
-  --aura-3: rgb(255 190 205 / 0.4);
-  --title-grad: linear-gradient(90deg, #a3123a 0%, var(--hot) 50%, var(--magenta) 95%);
+  --accent-l: 45%;
+  --aura-1: hsl(var(--h1) 100% 70% / 0.32);
+  --aura-2: hsl(var(--h2) 90% 72% / 0.28);
+  --aura-3: hsl(calc(var(--h1) + 40) 90% 75% / 0.26);
+  --dots: hsl(var(--h1) 60% 30% / 0.08);
+  --grain: 0.035;
+  --title-grad: linear-gradient(95deg, hsl(var(--h1) 75% 30%) 0%, var(--hot) 50%, var(--magenta) 96%);
   color-scheme: light;
 }
+
+/* Text size (Réglages → Apparence) */
+:root[data-text="small"] { --ui-zoom: 0.92; }
+:root[data-text="large"] { --ui-zoom: 1.1; }
+
+/* Density (Réglages → Apparence) */
+:root[data-density="compact"] { --gap: 18px; }
 
 
 /* ---------- 2. BASE ---------- */
@@ -129,6 +163,10 @@ a {
   color: inherit;
 }
 
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
 /* Anything with the "hidden" attribute stays hidden,
    even if a class gives it display: grid / flex */
 [hidden] {
@@ -149,7 +187,7 @@ kbd {
   border-radius: 7px;
   background: var(--panel);
   color: var(--text);
-  font: 700 0.8em/1.2 var(--font-body);
+  font: 600 0.8em/1.2 var(--font-body);
   text-align: center;
 }
 
@@ -206,39 +244,114 @@ kbd {
 }
 
 
-/* ---------- 3. BACKGROUND ----------
-   Three soft color clouds. They don't move: calm and simple. */
+/* ---------- 3. ANIMATED BACKGROUND ----------
+   - 3 big soft color clouds that drift very slowly (.blob)
+   - a fine grid of dots that fades towards the bottom
+   - a light grain (like paper) on top
+   Réglages can turn the movement off ("Fond animé"). */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(38% 34% at 66% 20%, var(--aura-1), transparent 70%),
-    radial-gradient(34% 40% at 18% 86%, var(--aura-2), transparent 70%),
-    radial-gradient(30% 30% at 94% 94%, var(--aura-3), transparent 70%);
+  background: radial-gradient(120% 80% at 50% -10%, hsl(var(--h1) 60% 20% / 0.35), transparent 60%);
+}
+
+:root[data-theme="light"] .backdrop {
+  background: radial-gradient(120% 80% at 50% -10%, hsl(var(--h1) 100% 90% / 0.7), transparent 60%);
+}
+
+/* Dots: a radial-gradient repeated every 22 px, faded with a mask */
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--dots) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 75%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 75%);
+}
+
+/* Grain: a tiny noise picture drawn by the browser (SVG filter) */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.blob {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.9;
+  will-change: transform;
+}
+
+.blob--1 {
+  top: -18vmax;
+  right: -8vmax;
+  background: var(--aura-1);
+  animation: drift-1 26s ease-in-out infinite alternate;
+}
+
+.blob--2 {
+  bottom: -20vmax;
+  left: 4vmax;
+  background: var(--aura-2);
+  animation: drift-2 32s ease-in-out infinite alternate;
+}
+
+.blob--3 {
+  top: 30%;
+  left: 40%;
+  width: 30vmax;
+  height: 30vmax;
+  background: var(--aura-3);
+  animation: drift-3 38s ease-in-out infinite alternate;
+}
+
+/* Slow, small moves (only transform: smooth 60 fps) */
+@keyframes drift-1 {
+  to { transform: translate(-12vmax, 10vmax) scale(1.15); }
+}
+
+@keyframes drift-2 {
+  to { transform: translate(14vmax, -8vmax) scale(0.9); }
+}
+
+@keyframes drift-3 {
+  to { transform: translate(-16vmax, -12vmax) scale(1.2); }
 }
 
 
-/* ---------- 4. SIDE MENU ----------
-   Desktop: a soft glass column on the left. Each row = icon bubble,
-   name, and its number (same numbers as the triangles). */
+/* ---------- 4. THE APP SHELL ----------
+   Desktop: a floating glass menu on the left, with a highlight that
+   SLIDES to the active / hovered section (.nav__indicator, js/common.js). */
 .side {
   position: fixed;
-  inset: 0 auto 0 0;
+  top: 14px;
+  bottom: 14px;
+  left: max(14px, env(safe-area-inset-left, 0px));
   z-index: 20;
-  width: var(--sidebar-w);
+  width: calc(var(--sidebar-w) - 30px);
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  border-right: 1px solid var(--line);
-  background: var(--panel);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  gap: 18px;
+  padding: 18px 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: 0 30px 60px -30px var(--shadow), inset 0 1px 0 hsl(0 0% 100% / 0.05);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
 }
 
-/* Logo + name at the top: a link back to the home page */
+/* Logo + name: a link to the home page */
 .side__head {
   display: flex;
   align-items: center;
@@ -258,6 +371,7 @@ kbd {
   width: 44px;
   height: 36px;
   flex: none;
+  filter: drop-shadow(0 4px 10px var(--glow));
 }
 
 .side__brand {
@@ -270,50 +384,116 @@ kbd {
   color: var(--muted);
   font-family: var(--font-body);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
+}
+
+/* "Rechercher" button (opens the search window) */
+.side__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.side__search:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.side__search .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.side__search kbd {
+  margin-left: auto;
+}
+
+.nav {
+  position: relative;
 }
 
 .nav__list {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Each section has its own shade of the palette */
+.nav__list > li:nth-child(1) .nav__link { --hue: var(--h1); }
+.nav__list > li:nth-child(2) .nav__link { --hue: calc(var(--h1) - 9); }
+.nav__list > li:nth-child(3) .nav__link { --hue: calc(var(--h1) - 18); }
+.nav__list > li:nth-child(4) .nav__link { --hue: calc(var(--h1) - 27); }
+
+/* The sliding highlight behind the active section */
+.nav__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, hsl(var(--h1) 90% 60% / 0.24), hsl(var(--h2) 90% 60% / 0.06));
+  box-shadow: 0 10px 24px -12px var(--glow);
+  opacity: 0;
+  transform: translateY(var(--y, 0));
+  transition: transform 0.45s var(--ease-out), height 0.45s var(--ease-out), opacity 0.3s ease;
+}
+
+.nav__indicator.is-on {
+  opacity: 1;
+}
+
 .nav__link {
   position: relative;
   display: grid;
-  grid-template-columns: 38px 1fr 28px;
+  grid-template-columns: 34px 1fr 24px;
   align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 0 12px 0 10px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 10px 0 9px;
   border-radius: var(--radius);
-  color: var(--text);
+  color: var(--muted);
   text-decoration: none;
-  transition: background-color 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 .nav__link:hover,
-.nav__link:focus-visible {
-  background: hsl(var(--hue) 85% 55% / 0.1);
-}
-
+.nav__link:focus-visible,
 .nav__link.is-active {
-  background: linear-gradient(90deg, hsl(var(--hue) 85% 55% / 0.22), hsl(var(--hue) 85% 55% / 0.06));
+  color: var(--text);
 }
 
 /* Rounded square behind each icon */
 .nav__bubble {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: hsl(var(--hue) 85% 55% / 0.14);
-  color: hsl(var(--hue) 90% var(--accent-l));
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  transition: transform 0.3s var(--ease-spring), background-color 0.3s ease;
+}
+
+.nav__link:hover .nav__bubble {
+  transform: translateX(2px);
 }
 
 .nav__icon {
@@ -322,13 +502,18 @@ kbd {
 }
 
 .nav__link.is-active .nav__bubble {
-  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  background: var(--brand-grad);
   color: #fff;
+  box-shadow: 0 4px 12px var(--glow);
+}
+
+.nav__link:hover .nav__bubble {
+  color: var(--text);
 }
 
 .nav__label {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
   line-height: 1.25;
 }
 
@@ -336,22 +521,16 @@ kbd {
   display: none;
 }
 
-/* Number in a small circle = keyboard shortcut */
+/* Number = keyboard shortcut */
 .nav__num {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
   background: var(--line);
   color: var(--muted);
-  font: 600 13px/1 var(--font-display);
-  transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-.nav__link:hover .nav__num {
-  background: hsl(var(--hue) 85% 55% / 0.25);
-  color: var(--text);
+  font: 600 12.5px/1 var(--font-display);
 }
 
 .nav__link.is-active .nav__num {
@@ -360,24 +539,50 @@ kbd {
 }
 
 .side__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-top: auto;
-  padding: 14px 16px;
-  border: 1px dashed var(--line-strong);
+}
+
+/* "Réglages" link at the bottom of the menu */
+.side__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px 0 9px;
   border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.side__link:hover,
+.side__link.is-active {
+  background: var(--line);
+  color: var(--text);
+}
+
+.side__link .nav__bubble {
+  --hue: var(--h2);
+}
+
+.side__link kbd {
+  margin-left: auto;
 }
 
 .side__hint {
   margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 2;
-}
-
-.side__hint strong {
-  display: block;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.6;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.9;
 }
 
 
@@ -391,18 +596,79 @@ kbd {
   margin-left: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  padding-block: clamp(14px, 3vh, 26px) clamp(18px, 4vh, 36px);
+  padding-block: clamp(14px, 3vh, 24px) clamp(18px, 4vh, 36px);
   padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
   padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
   /* Lets children size themselves from the width of <main> (cqi units) */
   container-type: inline-size;
 }
 
+/* Top bar: back link (or date) on the left, tools on the right */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  animation: fade-in 0.5s ease backwards;
+}
+
+.topbar__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Round tool buttons: search, settings, theme */
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--ease-out);
+}
+
+.tool-btn--icon {
+  padding: 0;
+}
+
+.tool-btn:hover {
+  border-color: var(--hot);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+.tool-btn:active {
+  transform: scale(0.95);
+}
+
+.tool-btn .ic {
+  width: 19px;
+  height: 19px;
+}
+
+.tool-btn.is-active {
+  border-color: var(--hot);
+}
+
+/* The gear turns a little on hover */
+.tool-btn--gear:hover .ic {
+  transform: rotate(60deg);
+}
+
+.tool-btn--gear .ic {
+  transition: transform 0.5s var(--ease-out);
 }
 
 /* "← Accueil" link at the top of inner pages */
@@ -410,19 +676,22 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px 0 12px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--panel);
   color: var(--text);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
   text-decoration: none;
-  transition: border-color 0.25s ease;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.25s ease, gap 0.25s var(--ease-out);
 }
 
 .back-link:hover {
+  gap: 12px;
   border-color: var(--hot);
 }
 
@@ -434,34 +703,83 @@ kbd {
 /* Centered column for the content of inner pages */
 .content {
   width: 100%;
-  max-width: 1040px;
+  max-width: 1080px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--gap);
   padding-block: clamp(20px, 4vh, 40px) 12px;
+  zoom: var(--ui-zoom);                /* text size from Réglages */
+}
+
+/* Page entry: the blocks rise in one after the other (once) */
+.content > *,
+.view > * {
+  animation: rise-in 0.6s var(--ease-out) backwards;
+}
+
+.content > :nth-child(2), .view > :nth-child(2) { animation-delay: 0.06s; }
+.content > :nth-child(3), .view > :nth-child(3) { animation-delay: 0.12s; }
+.content > :nth-child(4), .view > :nth-child(4) { animation-delay: 0.18s; }
+.content > :nth-child(5), .view > :nth-child(5) { animation-delay: 0.24s; }
+.content > :nth-child(n + 6), .view > :nth-child(n + 6) { animation-delay: 0.3s; }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
 }
 
 .page-head {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* Small label above the big titles ("Section 1", ...) */
+.page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0;
+  padding: 5px 12px 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.page-eyebrow .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--hot);
 }
 
 .page-title {
   width: fit-content;
   margin: 0;
-  background: var(--title-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font: 700 clamp(2.2rem, 5.5cqi, 3.2rem)/1.15 var(--font-display);
+  color: var(--text);
+  font: 650 clamp(1.9rem, 4.4cqi, 2.6rem)/1.1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+/* The title gradient slides slowly (a soft shine) */
+@keyframes title-shine {
+  to { background-position: 100% 0; }
 }
 
 .page-sub {
   max-width: 60ch;
   margin: 0;
   color: var(--muted);
+  font-size: 15.5px;
   font-weight: 600;
 }
 
@@ -477,35 +795,44 @@ kbd {
 
 .section-title {
   margin: 0;
-  font: 600 1.3rem/1.2 var(--font-display);
+  font: 650 1.1rem/1.2 var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .section-title .count {
   color: var(--muted);
-  font: 700 0.8em var(--font-body);
+  font: 600 0.8em var(--font-body);
 }
 
+/* Glass panel: soft light on top, thin border, deep soft shadow */
 .panel {
-  padding: clamp(16px, 2.5vw, 24px);
+  padding: clamp(16px, 2.5vw, 26px);
   border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--panel);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel) 40%);
+  box-shadow: 0 18px 40px -30px var(--shadow), inset 0 1px 0 hsl(0 0% 100% / 0.04);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+:root[data-density="compact"] .panel {
+  padding: 14px 16px;
 }
 
 
-/* ---------- SHARED COMPONENTS: buttons, fields, switch ---------- */
+/* ---------- 5. SHARED COMPONENTS: buttons, fields, switch ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: none;
-  font-size: 14.5px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.2s var(--ease-out), border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -520,7 +847,7 @@ kbd {
 }
 
 .btn--primary {
-  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  background: var(--brand-grad);
   color: #fff;
   box-shadow: 0 6px 16px var(--glow);
 }
@@ -582,7 +909,7 @@ kbd {
 .field > legend {
   padding: 0;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .input {
@@ -590,7 +917,7 @@ kbd {
   min-height: 46px;
   padding: 0 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--field);
   color: var(--text);
   font: inherit;
@@ -611,9 +938,9 @@ kbd {
 .form-error {
   min-height: 1.2em;
   margin: 0;
-  color: var(--hot);
+  color: var(--bad);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* On/off switch (a real checkbox, styled) */
@@ -624,7 +951,7 @@ kbd {
   gap: 10px;
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -696,7 +1023,7 @@ kbd {
   border-radius: 999px;
   color: var(--text);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -743,7 +1070,7 @@ kbd {
   border-radius: 999px;
   background: none;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
 }
 
@@ -777,26 +1104,25 @@ kbd {
 }
 
 
-/* Big main button of a page ("Test" in Agenda, "Note" in Notes et moyennes) */
+/* Main button of a page ("Test" in Agenda, "Note" in Notes et moyennes): slim, one line */
 .btn-test {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  padding: 0 30px 0 14px;
+  gap: 10px;
+  height: 46px;
+  padding: 0 20px 0 14px;
   border: 0;
-  border-radius: 26px;
-  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  border-radius: 12px;
+  background: var(--brand-grad);
   color: #fff;
-  box-shadow: 0 10px 26px var(--glow);
-  text-align: left;
+  box-shadow: 0 8px 22px -8px var(--glow);
   cursor: pointer;
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
 }
 
 .btn-test:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px var(--glow), 0 0 0 5px var(--glow);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px var(--glow);
 }
 
 .btn-test:active {
@@ -806,28 +1132,22 @@ kbd {
 .btn-test__plus {
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.92);
-  color: var(--hot);
 }
 
 .btn-test__plus .ic {
-  width: 26px;
-  height: 26px;
-  stroke-width: 2.6;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
 }
 
+/* The big word ("Test" / "Note") is hidden: only the clear sentence shows */
 .btn-test__text {
-  display: flex;
-  flex-direction: column;
-  font: 700 1.7rem/1.05 var(--font-display);
+  font-size: 0;
 }
 
 .btn-test__text small {
-  font: 700 13px/1.3 var(--font-body);
-  opacity: 0.85;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* Form window (<dialog>) used by Agenda and Notes et moyennes */
@@ -836,7 +1156,7 @@ kbd {
   max-height: calc(100dvh - 24px);
   padding: 0;
   border: 1px solid var(--line-strong);
-  border-radius: 26px;
+  border-radius: 16px;
   background: var(--panel-solid);
   color: var(--text);
   box-shadow: 0 30px 80px var(--shadow);
@@ -866,7 +1186,7 @@ kbd {
 
 .test-form__title {
   margin: 0;
-  font: 700 1.5rem/1.2 var(--font-display);
+  font: 600 1.5rem/1.2 var(--font-display);
 }
 
 .optional {
@@ -908,7 +1228,7 @@ kbd {
   padding: 0 16px 0 12px;
   border: 1.5px solid var(--line-strong);
   border-radius: 999px;
-  font-weight: 800;
+  font-weight: 650;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
@@ -950,7 +1270,7 @@ kbd {
   gap: 8px;
   align-self: flex-start;
   color: var(--hot);
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .open-rev .ic {
@@ -976,7 +1296,7 @@ kbd {
 .test-form__confirm p {
   flex-basis: 100%;
   margin: 0;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .muted-line {
@@ -993,7 +1313,7 @@ kbd {
   gap: 6px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 14px;
   background: var(--panel);
 }
 
@@ -1006,10 +1326,10 @@ kbd {
   min-height: 48px;
   padding: 0 10px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 11px;
   background: none;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -1020,6 +1340,7 @@ kbd {
 }
 
 .tab[aria-selected="true"] {
+  font-weight: 650;
   background: linear-gradient(135deg, var(--hot), var(--magenta));
   color: #fff;
   box-shadow: 0 6px 16px var(--glow);
@@ -1044,7 +1365,7 @@ kbd {
   display: none;
 }
 
-/* ---------- 5. THEME BUTTON, TOAST ---------- */
+/* ---------- 6. THEME BUTTON, TOAST, SEARCH WINDOW ---------- */
 .theme-toggle {
   position: relative;
   display: grid;
@@ -1058,17 +1379,24 @@ kbd {
   background: var(--panel);
   color: var(--text);
   cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .theme-toggle:hover {
   border-color: var(--hot);
-  box-shadow: 0 0 0 5px var(--glow);
+  box-shadow: 0 0 0 4px var(--glow);
 }
 
 .theme-toggle svg {
   width: 20px;
   height: 20px;
+  transition: transform 0.5s var(--ease-spring);
+}
+
+.theme-toggle:hover svg {
+  transform: rotate(-25deg) scale(1.1);
 }
 
 /* Dark theme shows the sun (click = go light), light theme shows the moon */
@@ -1086,21 +1414,34 @@ kbd {
   position: fixed;
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   left: calc(50% + var(--sidebar-w) / 2);
-  z-index: 50;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   max-width: calc(100vw - 32px);
-  padding: 12px 20px;
+  padding: 12px 20px 12px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--panel-solid);
-  box-shadow: 0 12px 36px var(--shadow);
+  box-shadow: 0 16px 40px var(--shadow);
   color: var(--text);
   font-size: 15px;
-  font-weight: 700;
-  text-align: center;
+  font-weight: 600;
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 18px) scale(0.96);
   transition: opacity 0.3s ease, transform 0.45s var(--ease-spring);
+}
+
+/* A small colored dot before the message */
+.toast::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand-grad);
+  box-shadow: 0 0 10px var(--glow);
 }
 
 .toast.is-visible {
@@ -1108,17 +1449,170 @@ kbd {
   transform: translate(-50%, 0) scale(1);
 }
 
+/* SEARCH WINDOW (Ctrl K or /): built by js/common.js */
+.search {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  margin: 12vh auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--panel-solid);
+  color: var(--text);
+  box-shadow: 0 40px 100px var(--shadow);
+}
 
-/* ---------- RESPONSIVE MENU ---------- */
+.search[open] {
+  display: flex;
+  flex-direction: column;
+  animation: pop-in 0.3s var(--ease-out);
+}
 
-/* Tablet: the menu becomes a thin rail with icons + numbers.
+.search::backdrop {
+  background: rgb(8 3 8 / 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+}
+
+.search__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search__bar .ic {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--hot);
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 18px var(--font-body);
+  outline: none;
+}
+
+.search__input::placeholder {
+  color: var(--faint);
+}
+
+.search__list {
+  flex: 1;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.search__group {
+  padding: 10px 10px 4px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.search__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search__item[aria-selected="true"] {
+  background: linear-gradient(90deg, hsl(var(--h1) 90% 60% / 0.2), hsl(var(--h2) 90% 60% / 0.06));
+}
+
+.search__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: hsl(var(--hue, var(--h1)) 80% 55% / 0.16);
+  color: hsl(var(--hue, var(--h1)) 85% var(--accent-l));
+  font: 600 15px/1 var(--font-display);
+}
+
+.search__icon .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.search__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.search__title {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.search__sub {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.search__go {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.search__empty {
+  padding: 26px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.search__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+
+/* ---------- 7. RESPONSIVE MENU ---------- */
+
+/* Tablet: the menu becomes a thin floating rail with icons + numbers.
    The name appears as a tooltip on hover. */
 @media (min-width: 821px) and (max-width: 1179px) {
-  :root { --sidebar-w: 88px; }
+  :root { --sidebar-w: 104px; }
 
   .side {
-    gap: 24px;
-    padding-inline: 12px;
+    gap: 16px;
+    padding-inline: 10px;
   }
 
   .side__head {
@@ -1127,34 +1621,45 @@ kbd {
   }
 
   .side__brand,
-  .side__foot {
+  .side__hint,
+  .side__search kbd,
+  .side__search span,
+  .side__link span:not(.nav__bubble),
+  .side__link kbd {
     display: none;
+  }
+
+  .side__search,
+  .side__link {
+    justify-content: center;
+    padding: 0;
   }
 
   .nav__link {
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 6px;
+    gap: 4px;
     min-height: 0;
-    padding: 10px 0;
+    padding: 9px 0;
   }
 
   .nav__num {
     width: 20px;
-    height: 20px;
+    height: 18px;
     font-size: 11px;
   }
 
   .nav__label {
     position: absolute;
     top: 50%;
-    left: calc(100% + 14px);
+    left: calc(100% + 16px);
     z-index: 5;
     padding: 7px 12px;
     border: 1px solid var(--line-strong);
     border-radius: 12px;
     background: var(--panel-solid);
     box-shadow: 0 8px 24px var(--shadow);
+    color: var(--text);
     font-size: 14px;
     white-space: nowrap;
     opacity: 0;
@@ -1168,26 +1673,44 @@ kbd {
     opacity: 1;
     transform: translate(0, -50%);
   }
+
+  .tool-btn__label,
+  .tool-btn kbd {
+    display: none;
+  }
+
+  .tool-btn {
+    padding: 0;
+  }
 }
 
-/* Phone: the menu becomes a bar at the bottom of the screen */
+/* Phone: the menu becomes a floating dock at the bottom of the screen */
 @media (max-width: 820px) {
   :root { --sidebar-w: 0px; }
 
   .side {
-    inset: auto 0 0 0;
+    top: auto;
+    right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: max(10px, env(safe-area-inset-left, 0px));
     width: auto;
     flex-direction: row;
     gap: 0;
-    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
-    border-top: 1px solid var(--line);
-    border-right: 0;
+    padding: 6px;
+    border-radius: 16px;
   }
 
   .side__head,
   .side__foot,
-  .nav__num {
+  .side__search,
+  .nav__num,
+  .tool-btn__label,
+  .tool-btn kbd {
     display: none;
+  }
+
+  .tool-btn {
+    padding: 0;
   }
 
   .nav {
@@ -1200,6 +1723,10 @@ kbd {
     gap: 2px;
   }
 
+  .nav__indicator {
+    display: none;
+  }
+
   .nav__link {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -1209,7 +1736,7 @@ kbd {
   }
 
   .nav__link.is-active {
-    background: none;
+    background: hsl(var(--h1) 90% 60% / 0.14);
   }
 
   .nav__bubble {
@@ -1234,7 +1761,7 @@ kbd {
     overflow: hidden;
     color: var(--muted);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1244,18 +1771,52 @@ kbd {
   }
 
   .toast {
-    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Leave room for the bottom bar */
+  .search {
+    margin-top: 6vh;
+  }
+
+  /* Leave room for the dock */
   .main {
-    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
 }
 
 
-/* ---------- 6. REDUCED MOTION ----------
-   If the system asks for less motion, stop the animations. */
+/* ---------- ANIMATIONS: page changes and settings ----------
+   Going from one page to another fades softly (browsers that support it). */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+
+/* Réglages → "Fond animé" off: the clouds stop moving */
+:root[data-bg="off"] .blob {
+  animation: none;
+}
+
+/* Réglages → Animations "Réduites", or the system asks for less motion:
+   (almost) no animation at all. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion="reduced"] .blob {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1265,5 +1826,13 @@ kbd {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .blob {
+    animation: none !important;
+  }
+
+  @view-transition {
+    navigation: none;
   }
 }

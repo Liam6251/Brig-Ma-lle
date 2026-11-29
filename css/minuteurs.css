@@ -26,10 +26,10 @@
   gap: clamp(20px, 4vw, 44px);
   padding: clamp(18px, 3.5vw, 34px);
   border: 1px solid var(--line-strong);
-  border-radius: 30px;
+  border-radius: 20px;
   background:
     radial-gradient(70% 80% at 0% 0%, hsl(var(--hue) 85% 52% / 0.42), transparent 70%),
-    radial-gradient(60% 70% at 100% 100%, rgb(229 72 159 / 0.16), transparent 70%),
+    radial-gradient(60% 70% at 100% 100%, hsl(var(--h2) 80% 55% / 0.16), transparent 70%),
     var(--panel);
   transition: --hue 0.6s ease;
 }
@@ -49,7 +49,8 @@
 
 .timer__title {
   margin: 0;
-  font: 700 clamp(1.5rem, 3.5cqi, 2rem)/1.15 var(--font-display);
+  font: 650 clamp(1.35rem, 3cqi, 1.7rem)/1.15 var(--font-display);
+  letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -64,7 +65,7 @@
   margin: 0;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -88,14 +89,14 @@
 .ring__track {
   fill: none;
   stroke: var(--line);
-  stroke-width: 10;
+  stroke-width: 6;
 }
 
 /* pathLength="100" in the HTML: the dash goes from 0 to 100 */
 .ring__bar {
   fill: none;
   stroke: url(#ring-grad);
-  stroke-width: 10;
+  stroke-width: 6;
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
@@ -120,14 +121,14 @@
 .ring__label {
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 /* The big time: tabular numbers so the digits don't jump */
 .ring__time {
-  font: 800 clamp(2.4rem, 7cqi, 3.4rem)/1 var(--font-body);
+  font: 600 clamp(2.2rem, 6cqi, 3rem)/1 var(--font-body);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
@@ -135,7 +136,7 @@
 .ring__sub {
   color: var(--muted);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -172,7 +173,7 @@
   border-radius: 999px;
   background: var(--panel);
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -204,7 +205,7 @@
 
 .chip-b--test small {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   opacity: 0.7;
 }
 
@@ -232,7 +233,7 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .own-time__input {
@@ -261,14 +262,14 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 62px;
-  padding: 0 32px 0 26px;
+  min-height: 50px;
+  padding: 0 26px 0 20px;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--hot), var(--magenta));
   color: #fff;
   box-shadow: 0 10px 26px var(--glow);
-  font: 800 1.15rem/1 var(--font-body);
+  font: 600 1rem/1 var(--font-body);
   cursor: pointer;
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
 }
@@ -290,13 +291,13 @@
 .round-btn {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background: var(--panel);
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: border-color 0.2s ease;
 }
@@ -330,10 +331,10 @@
   width: 100%;
   padding: 12px 14px;
   border: 1.5px dashed hsl(var(--hue) 80% var(--mark-l) / 0.55);
-  border-radius: 18px;
+  border-radius: 12px;
   background: none;
   text-align: left;
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -395,7 +396,7 @@
 .stat-total {
   margin: 0;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
@@ -429,7 +430,7 @@
   gap: 7px;
   min-width: 0;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .wbar__name span {
@@ -454,7 +455,7 @@
 
 .wbar__value {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -479,14 +480,14 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--field);
 }
 
 .session__time {
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
@@ -495,7 +496,7 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
-  font-weight: 800;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
@@ -503,11 +504,11 @@
   display: block;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .session__min {
-  font-weight: 800;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
@@ -523,7 +524,7 @@
   background: none;
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
 }
 
@@ -545,7 +546,7 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .goal-form__input {

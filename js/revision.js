@@ -65,7 +65,7 @@
   /* ---------- 2. ITEMS OF A BRANCH ----------
      "Français", "francais" and " FRANÇAIS " all become "francais". */
   function normalize(name) {
-    return String(name || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return String(name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
   const findBranch = (id) => data.branches.find((b) => b.id === id) || null;
@@ -434,7 +434,10 @@
       if (!currentItem || currentItem.key !== key) return;   // she already left
       // Tablet (touch screen) → start "À la main"; computer → "Écrire"
       const touch = window.matchMedia('(pointer: coarse)').matches;
-      notes = saved || { text: '', board: null, mode: touch ? 'hand' : 'type' };
+      // Réglages → Révision: "auto" (tablet = by hand), "type" or "hand"
+      const pref = BM.settings ? BM.settings.get('notesMode') : 'auto';
+      const startMode = pref === 'type' || pref === 'hand' ? pref : (touch ? 'hand' : 'type');
+      notes = saved || { text: '', board: null, mode: startMode };
       textEl.value = notes.text || '';
       textEl.disabled = false;
       if (board) board.load(notes.board);

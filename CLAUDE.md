@@ -13,10 +13,42 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   1 Notes et moyennes, 2 Révision, 3 Minuteurs, 4 Agenda.
   ("Mes branches" was REMOVED by the owner: everything about branches is in Notes et moyennes.)
   The logo + "Brig Maëlle" at the top of the menu links to the home page.
+  Plus a "Réglages" page (`reglages.html`), linked at the bottom of the menu and by the gear
+  in the top bar (key ","). Not numbered.
 - Status:
   - ALL PAGES BUILT: home (`index.html`), 1 Notes et moyennes (`notes.html`), 2 Révision
     (`revision.html`), 3 Minuteurs (`minuteurs.html`), 4 Agenda (`agenda.html`).
     `data-soon` (in common.js) stays available for future pages.
+
+## Look and shell (big redesign, owner asked: "10x better", then "more stylish, less fun / chunky")
+- ONE font: Plus Jakarta Sans (Google Fonts, wght 400..800). Weights 600/650 (not 800), headings
+  with tight letter-spacing, smaller titles, page titles in solid text color (only the home title
+  keeps the gradient). Corners tighter (panels 14–16 px), thin rings (stroke 6), slim buttons.
+- 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
+  Lavande (266 / 316). Every color in style.css is built from --h1 / --h2, in dark AND light.
+  `--bad` = always red (bad grades), `--ok` = green. Never hard-code the accent: use the tokens.
+- Shell: floating glass side menu (desktop) with a highlight that slides to the hovered / active
+  section (`.nav__indicator`, js/common.js), "Rechercher" button, "Réglages" link; thin floating
+  rail on tablet; floating bottom dock on phone. Top bar on every page: back link (or greeting on
+  home), Rechercher (Ctrl K), gear (Réglages), theme button.
+- Background: 3 soft color blobs that drift slowly (`.blob`), a dot grid fading down, light grain.
+- Animations: blocks rise in one after the other on page load, cross-page fade (View Transitions),
+  small hover lifts. All off with Réglages → Animations "Réduites" or prefers-reduced-motion.
+- SEARCH WINDOW (Ctrl K, / or buttons, js/common.js): pages, actions (add grade / test / branch,
+  theme, palettes), her branches (notes + révision) and tests. ↑ ↓ Enter, Escape.
+- Home: greeting with her first name, "Aujourd'hui" (next test, general average of the current
+  semester, minutes studied today vs goal; can be hidden in Réglages), the 4 triangles (float gently).
+
+## Réglages (decided)
+- Saved in localStorage `bm-settings` via `BM.settings` (js/common.js: get / set / all / reset).
+  The <head> script of EVERY page applies them before drawing (data-theme, data-palette,
+  data-text, data-motion, data-bg, data-density on <html>). Keep it the same on every page.
+- Groups: Apparence (palette cards, Thème Sombre / Clair / Auto, Taille du texte = `zoom` on
+  .content, Animations, Fond animé, Espacement), Profil (prénom, résumé du jour), École (début du
+  semestre 2 → grades.js), Minuteur (durée de la pause, son, vibration → minuteurs.js), Agenda
+  (affichage de départ = `bm-agenda-view`), Révision (mode des notes → revision.js), Données
+  (counts, copy backup, restore from text / file, reset settings, erase everything in 2 clicks),
+  Raccourcis, À propos.
 
 ## Grades (decided)
 - Grades are out of 6 (Swiss system: 6 = best, 4 = "suffisant", shown as a dashed line).
@@ -118,24 +150,26 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 ## Files
 - `index.html` + `css/home.css` + `js/home.js`: home page (title + 4 rounded triangles ▲▼▲▼;
   on phones 2 lines that fit into each other: ▲▼ on top, shifted ▲▼ below).
-- `notes.html` + `css/grades.css` + `js/grades.js`: page 2 "Notes et moyennes" (grades, not her written notes).
-- `revision.html` + `css/revision.css` + `js/revision.js`: page 3 "Révision" (+ `js/board.js`).
-- `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: page 4 "Minuteurs".
-- `agenda.html` + `css/agenda.css` + `js/agenda.js`: page 5 "Agenda".
+- `notes.html` + `css/grades.css` + `js/grades.js`: section 1 "Notes et moyennes" (grades, not her written notes).
+- `revision.html` + `css/revision.css` + `js/revision.js`: section 2 "Révision" (+ `js/board.js`).
+- `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: section 3 "Minuteurs".
+- `agenda.html` + `css/agenda.css` + `js/agenda.js`: section 4 "Agenda".
 - `js/revisions.js`: the CONTENT of the revision sheets (written by Liam).
 - `js/notes-db.js`: IndexedDB storage for her notes, drawings and files.
 - `js/board.js`: the handwriting board.
 - `css/style.css`: shared: tokens (colors, fonts), menu, page layout, buttons, fields, switch, toast,
   branch mark, pills, segmented buttons (`.seg`), big page button (`.btn-test`), form windows
   (`.test-dialog`, `.test-form`, branch pills `.bpick`), `--ok` green.
-- `js/common.js`: shared: theme (saved), toast, "coming soon" links, shortcuts 1–5 and T.
+- `js/common.js`: shared: settings (BM.settings), theme, toast, "coming soon" links, sliding menu
+  highlight, search window, shortcuts (1–4, T, /, Ctrl K, comma).
+- `reglages.html` + `css/settings.css` + `js/settings.js`: the Réglages page.
 - `js/data.js`: shared data (branches + grades) and average math.
 - Every page repeats the same menu HTML and icon list (no build step). Keep them in sync.
 - The owner views the site as a claude.ai Artifact:
   https://claude.ai/artifact/WiEKzZctvo4LotNnzCtRz1
   `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
   other pages as full documents).
-  Build: `python3 tools/build_artifact.py . OUT notes.html revision.html agenda.html minuteurs.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
+  Build: `python3 tools/build_artifact.py . OUT notes.html revision.html agenda.html minuteurs.html reglages.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)
@@ -145,13 +179,13 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 
 ## Design rules
 - Dark mode by default, with a light mode toggle.
-- Colors: dark red → magenta (each section has its own hue: 342, 334, 326, 318).
-  Branches can use 8 colors (red, orange, yellow, green, turquoise, blue, purple, magenta).
-- KEEP IT SIMPLE. The owner said the first version was "overkill". No floating shapes,
-  no things moving in every direction, no mouse-follow effects, no stacked animations.
-  One gentle intro fade at most, and a small lift on hover. When in doubt, do less.
-- It is a school site: fun and friendly, NOT a "gaming" look. Slightly rounded shapes,
-  round fonts (Fredoka for titles, Nunito for text), soft glows only, no neon/HUD style.
+- Colors come from the chosen palette (see "Look and shell"); each menu section / home triangle is
+  a shade of --h1 (nth-child in CSS, no inline hue). Branches keep their own 8 colors.
+- Animations: the owner asked for more (background, page entry, smooth transitions) but the very
+  first version was "overkill": keep them slow, soft and few. No mouse-follow effects.
+- STYLISH and calm (owner: the round "fun" version was "too fun, big and chunky"):
+  Plus Jakarta Sans, medium weights, tight headings, slightly rounded shapes, soft glows only,
+  no neon/HUD style, no gaming look.
 - Colors, fonts and mood are defined once as CSS variables, so the whole site stays consistent.
 - Short, strong titles. Understandable within a few seconds.
 - Respect `prefers-reduced-motion`. Fully responsive (desktop, tablet, phone). Fast loading.

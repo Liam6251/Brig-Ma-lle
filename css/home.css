@@ -18,7 +18,7 @@
 
 .topbar__date span {
   color: var(--text);
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .stage {
@@ -67,7 +67,7 @@
   background: var(--panel);
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .hero__badge strong {
@@ -91,10 +91,10 @@
   background-clip: text;
   color: transparent;
   font-family: var(--font-display);
-  font-size: clamp(2.8rem, 10.5cqi, 7.6rem);
-  font-weight: 700;
+  font-size: clamp(2.4rem, 7cqi, 4.6rem);
+  font-weight: 600;
   line-height: 1.12;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
@@ -107,7 +107,23 @@
   text-wrap: balance;
 }
 
-/* The only intro animation: content rises in gently, once */
+/* The title gradient slides slowly, like the other page titles */
+.title {
+  background-size: 200% 100%;
+  animation: title-shine 9s ease-in-out infinite alternate;
+}
+
+/* The triangles float very gently, each with its own rhythm */
+.shard__face {
+  animation: float 7s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.7s);
+}
+
+@keyframes float {
+  50% { transform: translateY(-5px); }
+}
+
+/* The intro animation: content rises in gently, once */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(12px); }
 }
@@ -125,7 +141,7 @@
 }
 
 .strip {
-  --tw: clamp(170px, calc((100vw - var(--sidebar-w) - 120px) / 2.65), 350px);
+  --tw: clamp(160px, calc((100vw - var(--sidebar-w) - 120px) / 2.65), 290px);
   --th: calc(var(--tw) * 0.87);  /* triangle height */
   --u: calc(var(--tw) / 100);    /* 1% of a triangle: used for text sizes */
   position: relative;
@@ -134,11 +150,17 @@
 }
 
 @supports (width: 1cqi) {
-  .strip { --tw: clamp(170px, calc(100cqi / 2.65), 350px); }
+  .strip { --tw: clamp(160px, calc(100cqi / 2.8), 290px); }
 }
 
 /* One triangle: .shard (position) → .shard__body (hover + shadow)
    → .shard__face (the link) */
+/* Each triangle: a shade of the palette (Réglages → Couleurs) */
+.shard:nth-child(1) { --hue: var(--h1); }
+.shard:nth-child(2) { --hue: calc(var(--h1) - 9); }
+.shard:nth-child(3) { --hue: calc(var(--h1) - 18); }
+.shard:nth-child(4) { --hue: calc(var(--h1) - 27); }
+
 .shard {
   --c1: hsl(var(--hue) 82% var(--shard-dark));
   --c2: hsl(calc(var(--hue) + 8) 88% var(--shard-light));
@@ -231,7 +253,7 @@
   border-radius: 50%;
   background: rgb(255 255 255 / 0.92);
   color: hsl(var(--hue) 80% 38%);
-  font: 700 calc(var(--u) * 6)/1 var(--font-display);
+  font: 600 calc(var(--u) * 6)/1 var(--font-display);
 }
 
 .shard__icon {
@@ -260,7 +282,7 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 0.2);
   font-size: max(10.5px, calc(var(--u) * 3.3));
-  font-weight: 800;
+  font-weight: 650;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -300,6 +322,132 @@
 /* Press feedback (mouse and touch) */
 .shard:active .shard__body {
   transform: scale(0.98);
+}
+
+
+/* ---------- "AUJOURD'HUI": 3 glass boxes under the title ---------- */
+.today {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 860px);
+  zoom: var(--ui-zoom);
+  animation: fade-up 0.6s var(--ease-out) 0.1s backwards;
+}
+
+.today__card {
+  --hue: var(--h1);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: 0 20px 40px -28px var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition: transform 0.25s var(--ease-out), border-color 0.25s ease;
+}
+
+.today__card:hover {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.6);
+  transform: translateY(-3px);
+}
+
+.today__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: hsl(var(--hue) 85% 55% / 0.16);
+  color: hsl(var(--hue) 90% var(--accent-l));
+}
+
+.today__icon .ic {
+  width: 21px;
+  height: 21px;
+}
+
+.today__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.today__label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.today__value {
+  overflow: hidden;
+  font: 600 1.15rem/1.25 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.today__value.is-low {
+  color: var(--bad);
+}
+
+.today__meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "dans 4 jours" bubble, next to the branch name (warmer when it's soon) */
+.today__badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: hsl(var(--hue) 80% 50% / 0.18);
+  color: hsl(var(--hue) 85% var(--mark-l));
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.today__badge[hidden] {
+  display: none;
+}
+
+.today__badge.is-soon {
+  background: var(--brand-grad);
+  color: #fff;
+}
+
+/* Progress towards the daily goal */
+.today__bar {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.today__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-grad);
+  transition: width 0.8s var(--ease-out);
 }
 
 
@@ -350,4 +498,8 @@
   .shard__title { max-width: 6.5em; font-size: 14.5px; }  /* long names wrap on 2 lines */
   .shard__desc { display: none; }
   .chip { font-size: 10px; }
+
+  .today {
+    grid-template-columns: 1fr;
+  }
 }

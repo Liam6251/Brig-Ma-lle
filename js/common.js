@@ -1,15 +1,19 @@
 /* =============================================================
    BRIG MAËLLE · shared JavaScript (every page uses this file)
    1. Safe storage (localStorage that never crashes)
-   2. Theme: dark / light, saved in the browser
-   3. Toast: small pop-up messages
-   4. "Coming soon" links
-   5. Keyboard shortcuts (1–4, T)
+   2. Settings ("Réglages"): read, save, apply
+   3. Theme: dark / light / automatic
+   4. Toast: small pop-up messages
+   5. "Coming soon" links
+   6. Menu: the highlight that slides to the active section
+   7. Search window (Ctrl K or /): pages, actions, branches, tests
+   8. Keyboard shortcuts (1–4, T, /, Ctrl K, comma)
    ============================================================= */
 (function () {
   'use strict';
 
   var root = document.documentElement;
+  var BM = (window.BM = window.BM || {});
 
   /* ---------- 1. SAFE STORAGE ----------
      localStorage can crash (private mode, blocked cookies...),
@@ -20,42 +24,108 @@
     },
     set: function (key, value) {
       try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+    },
+    remove: function (key) {
+      try { window.localStorage.removeItem(key); } catch (e) { /* ignore */ }
     }
   };
-
-  // One shared object, so page scripts (like home.js) can use these tools
-  var BM = (window.BM = window.BM || {});
   BM.store = store;
 
 
-  /* ---------- 2. THEME ---------- */
-  var THEME_KEY = 'bm-theme';
-  var themeButton = document.querySelector('[data-theme-toggle]');
+  /* ---------- 2. SETTINGS ----------
+     Everything chosen in "Réglages", saved under "bm-settings".
+     DEFAULTS = the value used when she never changed it. */
+  var SETTINGS_KEY = 'bm-settings';
+  var DEFAULTS = {
+    theme: 'dark',          // 'dark' | 'light' | 'auto'
+    palette: 'framboise',   // 'framboise' | 'ocean' | 'lavande'
+    text: 'normal',         // 'small' | 'normal' | 'large'
+    motion: 'full',         // 'full' | 'reduced'
+    bg: true,               // animated background
+    density: 'comfy',       // 'comfy' | 'compact'
+    name: '',               // her first name (home greeting)
+    summary: true,          // "Aujourd'hui" boxes on the home page
+    s2Month: 2,             // month when semester 2 starts (2 = February)
+    breakMin: 5,            // break after a timer session
+    sound: true,            // sound at the end of the timer
+    vibrate: true,          // vibration at the end of the timer
+    notesMode: 'auto'       // Révision → Mes notes: 'auto' | 'type' | 'hand'
+  };
+
+  function readSettings() {
+    var saved = {};
+    try { saved = JSON.parse(store.get(SETTINGS_KEY)) || {}; } catch (e) { saved = {}; }
+    // Old sites saved the theme alone under "bm-theme"
+    if (!saved.theme && store.get('bm-theme')) saved.theme = store.get('bm-theme');
+    var all = {};
+    Object.keys(DEFAULTS).forEach(function (k) { all[k] = k in saved ? saved[k] : DEFAULTS[k]; });
+    return all;
+  }
+
+  var settings = readSettings();
+
+  // The real theme: "auto" follows the device (dark or light)
+  var systemLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  function realTheme() {
+    if (settings.theme === 'auto') return systemLight && systemLight.matches ? 'light' : 'dark';
+    return settings.theme === 'light' ? 'light' : 'dark';
+  }
+
+  // Put the settings on <html> (the CSS reads these attributes)
+  function applySettings() {
+    root.setAttribute('data-theme', realTheme());
+    root.setAttribute('data-palette', settings.palette);
+    root.setAttribute('data-text', settings.text);
+    root.setAttribute('data-motion', settings.motion);
+    root.setAttribute('data-bg', settings.bg ? 'on' : 'off');
+    root.setAttribute('data-density', settings.density);
+    syncThemeButton();
+  }
+
+  BM.settings = {
+    get: function (key) { return settings[key]; },
+    all: function () { return Object.assign({}, settings); },
+    defaults: DEFAULTS,
+    set: function (key, value) {
+      settings[key] = value;
+      store.set(SETTINGS_KEY, JSON.stringify(settings));
+      if (key === 'theme') store.set('bm-theme', realTheme());
+      applySettings();
+    },
+    reset: function () {
+      settings = Object.assign({}, DEFAULTS);
+      store.remove(SETTINGS_KEY);
+      applySettings();
+    }
+  };
+
+  if (systemLight && systemLight.addEventListener) {
+    systemLight.addEventListener('change', function () { if (settings.theme === 'auto') applySettings(); });
+  }
+
+
+  /* ---------- 3. THEME BUTTON ---------- */
+  var themeButtons = document.querySelectorAll('[data-theme-toggle]');
   var themeColorMeta = document.querySelector('meta[name="theme-color"]');
 
-  function applyTheme(theme) {
-    root.setAttribute('data-theme', theme);
-    if (themeButton) {
-      themeButton.setAttribute('aria-pressed', String(theme === 'light'));
-      themeButton.setAttribute('aria-label', theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre');
-    }
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'light' ? '#fff5f7' : '#160a13');
-    }
+  function syncThemeButton() {
+    var light = realTheme() === 'light';
+    themeButtons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(light));
+      b.setAttribute('aria-label', light ? 'Passer en mode sombre' : 'Passer en mode clair');
+    });
+    if (themeColorMeta) themeColorMeta.setAttribute('content', light ? '#fff6f9' : '#12070d');
   }
 
   function toggleTheme() {
-    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    store.set(THEME_KEY, next);
-    applyTheme(next);
+    BM.settings.set('theme', realTheme() === 'light' ? 'dark' : 'light');
   }
 
-  // Sync the button with the theme chosen in <head>
-  applyTheme(store.get(THEME_KEY) === 'light' ? 'light' : 'dark');
-  if (themeButton) themeButton.addEventListener('click', toggleTheme);
+  themeButtons.forEach(function (b) { b.addEventListener('click', toggleTheme); });
+  applySettings();
 
 
-  /* ---------- 3. TOAST ---------- */
+  /* ---------- 4. TOAST ---------- */
   var toastEl = document.querySelector('[data-toast]');
   var toastTimer = 0;
 
@@ -68,30 +138,232 @@
   };
 
 
-  /* ---------- 4. "COMING SOON" LINKS ----------
-     Links with data-soon point to pages that don't exist yet.
-     Instead of a broken page, show a friendly message. */
+  /* ---------- 5. "COMING SOON" LINKS ----------
+     Links with data-soon point to pages that don't exist yet. */
   document.addEventListener('click', function (event) {
     var link = event.target.closest('[data-soon]');
     if (!link) return;
     event.preventDefault();
     var name = link.getAttribute('data-name') || 'Cette section';
-    BM.toast('« ' + name + ' » arrive bientôt !');
+    BM.toast('« ' + name + ' » arrive bientôt !');
   });
 
 
-  /* ---------- 5. KEYBOARD SHORTCUTS ----------
-     1 to 4 = open a section (same numbers as the menu), T = theme. */
+  /* ---------- 6. MENU: SLIDING HIGHLIGHT ----------
+     One rounded box moves (with an animation) to the section under
+     the mouse, then back to the active section when the mouse leaves. */
+  var nav = document.querySelector('.nav');
+  var indicator = document.querySelector('.nav__indicator');
+  var activeLink = document.querySelector('.nav__link.is-active');
+
+  // The settings page has no section: light up "Réglages" instead
+  if (/reglages\.html$/.test(location.pathname)) {
+    var settingsLink = document.querySelector('[data-settings-link]');
+    if (settingsLink) settingsLink.classList.add('is-active');
+  }
+
+  function moveIndicator(link) {
+    if (!indicator || !nav) return;
+    if (!link) { indicator.classList.remove('is-on'); return; }
+    var navBox = nav.getBoundingClientRect();
+    var box = link.getBoundingClientRect();
+    indicator.style.setProperty('--y', (box.top - navBox.top) + 'px');
+    indicator.style.height = box.height + 'px';
+    indicator.classList.add('is-on');
+  }
+
+  if (nav && indicator) {
+    // First placement without animation
+    indicator.style.transition = 'none';
+    moveIndicator(activeLink);
+    requestAnimationFrame(function () { indicator.style.transition = ''; });
+    nav.addEventListener('mouseover', function (e) {
+      var link = e.target.closest('.nav__link');
+      if (link) moveIndicator(link);
+    });
+    nav.addEventListener('mouseleave', function () { moveIndicator(activeLink); });
+    window.addEventListener('resize', function () { moveIndicator(activeLink); });
+  }
+
+
+  /* ---------- 7. SEARCH WINDOW ----------
+     Opens with Ctrl K (Cmd K on Mac), "/" or the "Rechercher" buttons.
+     It lists pages, quick actions, her branches and her tests.
+     Type to filter; ↑ ↓ to move; Enter to open; Escape to close. */
+  var esc = function (text) {
+    return String(text).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var ico = function (name) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; };
+  // "Français" → "francais" (search ignores capitals and accents)
+  var norm = function (text) {
+    return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  };
+
+  var searchEl = null;
+  var results = [];
+  var selected = 0;
+
+  function buildEntries() {
+    var entries = [
+      { group: 'Pages', title: 'Accueil', sub: 'La page de départ', icon: 'sparkle', href: 'index.html' },
+      { group: 'Pages', title: 'Notes et moyennes', sub: 'Tes branches et tes notes', icon: 'chart', href: 'notes.html' },
+      { group: 'Pages', title: 'Révision', sub: 'Tes tests, tes notes et tes photos', icon: 'book', href: 'revision.html' },
+      { group: 'Pages', title: 'Minuteurs', sub: 'Lance une session de révision', icon: 'timer', href: 'minuteurs.html' },
+      { group: 'Pages', title: 'Agenda', sub: 'Tes tests au mois ou à la semaine', icon: 'calendar', href: 'agenda.html' },
+      { group: 'Pages', title: 'Réglages', sub: 'Couleurs, thème, texte, données…', icon: 'gear', href: 'reglages.html' },
+      { group: 'Actions', title: 'Ajouter une note', sub: 'Notes et moyennes', icon: 'plus', href: 'notes.html#nouvelle-note' },
+      { group: 'Actions', title: 'Ajouter un test', sub: 'Agenda', icon: 'plus', href: 'agenda.html#nouveau-' },
+      { group: 'Actions', title: 'Ajouter une branche', sub: 'Notes et moyennes', icon: 'plus', href: 'notes.html#nouvelle-branche' },
+      { group: 'Actions', title: 'Changer de thème (clair / sombre)', sub: 'Touche T', icon: 'sparkle', run: toggleTheme },
+      { group: 'Actions', title: 'Couleurs : Framboise', sub: 'Rouge et magenta', icon: 'sparkle', run: function () { BM.settings.set('palette', 'framboise'); } },
+      { group: 'Actions', title: 'Couleurs : Océan', sub: 'Bleu et turquoise', icon: 'sparkle', run: function () { BM.settings.set('palette', 'ocean'); } },
+      { group: 'Actions', title: 'Couleurs : Lavande', sub: 'Violet et rose', icon: 'sparkle', run: function () { BM.settings.set('palette', 'lavande'); } }
+    ];
+    // Her branches and tests (read straight from the saved data)
+    var data = {};
+    try { data = JSON.parse(store.get('bm-data')) || {}; } catch (e) { data = {}; }
+    var branches = Array.isArray(data.branches) ? data.branches : [];
+    var byId = {};
+    branches.forEach(function (b) {
+      byId[b.id] = b;
+      entries.push({ group: 'Branches', title: b.name, sub: 'Notes et moyennes', letter: b.name.charAt(0).toUpperCase(), hue: b.hue, href: 'notes.html#branche-' + b.id });
+      entries.push({ group: 'Branches', title: 'Réviser ' + b.name, sub: 'Révision', letter: b.name.charAt(0).toUpperCase(), hue: b.hue, href: 'revision.html#branche-' + b.id });
+    });
+    (Array.isArray(data.tests) ? data.tests : []).slice().sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); })
+      .forEach(function (t) {
+        var b = byId[t.branchId];
+        if (!b) return;
+        var d = t.date ? new Date(t.date + 'T00:00').toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+        entries.push({
+          group: 'Tests', title: t.title, sub: b.name + (d ? ' · ' + d : ''), icon: 'flag', hue: b.hue,
+          href: t.inRevision !== false ? 'revision.html#test-' + t.id : 'agenda.html#test-' + t.id
+        });
+      });
+    return entries;
+  }
+
+  function renderResults(query) {
+    var words = norm(query).split(/\s+/).filter(Boolean);
+    var all = buildEntries();
+    results = all.filter(function (e) {
+      var hay = norm(e.title + ' ' + e.sub + ' ' + e.group);
+      return words.every(function (w) { return hay.indexOf(w) !== -1; });
+    });
+    // Without a search: pages + actions + the next tests only
+    if (!words.length) results = results.filter(function (e) { return e.group !== 'Branches'; }).slice(0, 16);
+    selected = 0;
+    var list = searchEl.querySelector('[data-search-list]');
+    if (!results.length) {
+      list.innerHTML = '<li class="search__empty">Rien trouvé. Essaie un autre mot.</li>';
+      return;
+    }
+    var html = '';
+    var lastGroup = '';
+    results.forEach(function (e, i) {
+      if (e.group !== lastGroup) {
+        html += '<li class="search__group" role="presentation">' + e.group + '</li>';
+        lastGroup = e.group;
+      }
+      html += '<li role="presentation"><button class="search__item" type="button" role="option" data-result="' + i + '" aria-selected="' + (i === 0) + '"' +
+        (e.hue !== undefined ? ' style="--hue: ' + e.hue + '"' : '') + '>' +
+        '<span class="search__icon">' + (e.letter ? esc(e.letter) : ico(e.icon)) + '</span>' +
+        '<span class="search__text"><span class="search__title">' + esc(e.title) + '</span><span class="search__sub">' + esc(e.sub) + '</span></span>' +
+        '<span class="search__go">' + (e.run ? 'Faire' : 'Ouvrir') + '</span></button></li>';
+    });
+    list.innerHTML = html;
+  }
+
+  function highlight(i) {
+    var items = searchEl.querySelectorAll('[data-result]');
+    if (!items.length) return;
+    selected = (i + items.length) % items.length;
+    items.forEach(function (it, k) { it.setAttribute('aria-selected', String(k === selected)); });
+    items[selected].scrollIntoView({ block: 'nearest' });
+  }
+
+  function choose(i) {
+    var e = results[i];
+    if (!e) return;
+    closeSearch();
+    if (e.run) { e.run(); BM.toast('C’est fait !'); return; }
+    var target = new URL(e.href, location.href);
+    // Same page, other #address: the page reacts to the change by itself
+    if (target.pathname === location.pathname && target.hash) location.hash = target.hash;
+    else location.href = e.href;
+  }
+
+  function buildSearch() {
+    searchEl = document.createElement('dialog');
+    searchEl.className = 'search';
+    searchEl.setAttribute('aria-label', 'Rechercher');
+    searchEl.innerHTML =
+      '<div class="search__bar">' + ico('search') +
+      '<input class="search__input" type="search" placeholder="Chercher une page, une branche, un test…" aria-label="Rechercher" data-search-input autocomplete="off">' +
+      '<kbd>Échap</kbd></div>' +
+      '<ul class="search__list" role="listbox" data-search-list></ul>' +
+      '<div class="search__foot"><span><kbd>↑</kbd> <kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Ctrl K</kbd> ou <kbd>/</kbd> ouvrir la recherche</span></div>';
+    document.body.appendChild(searchEl);
+    var input = searchEl.querySelector('[data-search-input]');
+    input.addEventListener('input', function () { renderResults(input.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); highlight(selected + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(selected - 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); choose(selected); }
+    });
+    searchEl.addEventListener('click', function (e) {
+      var item = e.target.closest('[data-result]');
+      if (item) choose(Number(item.dataset.result));
+      else if (e.target === searchEl) closeSearch();   // click on the dark background
+    });
+  }
+
+  function openSearch() {
+    if (!searchEl) buildSearch();
+    if (searchEl.open) return;
+    var input = searchEl.querySelector('[data-search-input]');
+    input.value = '';
+    renderResults('');
+    if (typeof searchEl.showModal === 'function') searchEl.showModal(); else searchEl.setAttribute('open', '');
+    input.focus();
+  }
+
+  function closeSearch() {
+    if (!searchEl) return;
+    if (typeof searchEl.close === 'function') searchEl.close(); else searchEl.removeAttribute('open');
+  }
+
+  BM.openSearch = openSearch;
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-open-search]')) openSearch();
+  });
+
+
+  /* ---------- 8. KEYBOARD SHORTCUTS ----------
+     1–4 = open a section, T = theme, / or Ctrl K = search, comma = Réglages. */
   document.addEventListener('keydown', function (event) {
+    // Ctrl K / Cmd K works everywhere, even while typing
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;   // don't steal typing
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target.isContentEditable) return;
+    if (document.querySelector('dialog[open]')) return;   // a window is open
 
     if (/^[1-4]$/.test(event.key)) {
       var link = document.querySelector('.nav__link[data-key="' + event.key + '"]');
       if (link) link.click();
     } else if (event.key === 't' || event.key === 'T') {
       toggleTheme();
+    } else if (event.key === '/') {
+      event.preventDefault();
+      openSearch();
+    } else if (event.key === ',') {
+      location.href = 'reglages.html';
     }
   });
 })();

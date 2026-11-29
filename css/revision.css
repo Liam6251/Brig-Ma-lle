@@ -44,7 +44,7 @@
   margin: 0;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -61,7 +61,7 @@
   margin: 0;
   padding: 22px 18px;
   border: 1.5px dashed var(--line-strong);
-  border-radius: 22px;
+  border-radius: 14px;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
@@ -96,10 +96,10 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 78px;
-  padding: 12px 14px 12px 12px;
+  min-height: 66px;
+  padding: 10px 14px 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: 14px;
   background:
     radial-gradient(90% 120% at 0% 0%, hsl(var(--hue) 80% 50% / 0.12), transparent 65%),
     var(--panel);
@@ -134,11 +134,11 @@
   place-items: center;
   width: 50px;
   height: 50px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: linear-gradient(135deg, hsl(var(--hue) 85% 60%), hsl(calc(var(--hue) + 18) 80% 42%));
   box-shadow: 0 6px 14px hsl(var(--hue) 80% 35% / 0.3);
   color: #fff;
-  font: 700 1.35rem/1 var(--font-display);
+  font: 650 1.05rem/1 var(--font-display);
 }
 
 .rev-branch__text {
@@ -164,7 +164,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 /* Number of tests, in a bubble */
@@ -178,7 +178,7 @@
   border-radius: 999px;
   background: hsl(var(--hue) 80% 50% / 0.2);
   color: hsl(var(--hue) 80% var(--mark-l));
-  font: 700 14px/1 var(--font-display);
+  font: 600 14px/1 var(--font-display);
 }
 
 .rev-branch.is-active .rev-branch__badge {
@@ -194,7 +194,7 @@
   gap: 16px;
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
-  border-radius: 24px;
+  border-radius: 16px;
   background:
     linear-gradient(160deg, hsl(var(--hue) 80% 50% / 0.12), transparent 60%),
     var(--panel);
@@ -214,7 +214,7 @@
 
 .rev-panel__title {
   margin: 0;
-  font: 700 1.6rem/1.15 var(--font-display);
+  font: 600 1.6rem/1.15 var(--font-display);
   overflow-wrap: anywhere;
 }
 
@@ -243,7 +243,7 @@
   width: 100%;
   padding: 14px 14px 14px 14px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--field);
   text-align: left;
   cursor: pointer;
@@ -360,7 +360,7 @@
   gap: 10px;
   padding: clamp(24px, 5vw, 44px) 20px;
   border: 1.5px dashed var(--line-strong);
-  border-radius: 24px;
+  border-radius: 16px;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
@@ -405,7 +405,7 @@
   gap: 10px;
   padding: clamp(18px, 3vw, 28px);
   border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
-  border-radius: 24px;
+  border-radius: 16px;
   background:
     linear-gradient(150deg, hsl(var(--hue) 80% 50% / 0.16), transparent 65%),
     var(--panel);
@@ -419,7 +419,7 @@
   margin: 0;
   color: hsl(var(--hue) 80% var(--mark-l));
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .fiche-head__branch .ic {
@@ -429,7 +429,8 @@
 
 .fiche-head__title {
   margin: 0;
-  font: 700 clamp(1.8rem, 5cqi, 2.5rem)/1.15 var(--font-display);
+  font: 650 clamp(1.6rem, 4cqi, 2.1rem)/1.15 var(--font-display);
+  letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -458,7 +459,7 @@
   min-width: 0;
   padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--field);
 }
 
@@ -468,7 +469,7 @@
   gap: 6px;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .fiche-meta dt .ic {
@@ -482,7 +483,7 @@
   align-items: center;
   gap: 6px;
   margin: 2px 0 0;
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -494,7 +495,7 @@
 .toc {
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 14px;
   background: var(--panel);
 }
 
@@ -529,7 +530,7 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -662,7 +663,7 @@
   gap: 10px;
   padding: 16px 18px 18px;
   border: 1.5px solid hsl(var(--box-hue) 75% var(--mark-l) / 0.45);
-  border-radius: 20px;
+  border-radius: 14px;
   background: hsl(var(--box-hue) 80% 50% / 0.08);
   font-size: 16px;
 }
@@ -677,7 +678,7 @@
   border-radius: 999px;
   background: hsl(var(--box-hue) 80% 50% / 0.18);
   color: hsl(var(--box-hue) 85% var(--mark-l));
-  font: 800 12.5px/1.3 var(--font-body);
+  font: 650 12.5px/1.3 var(--font-body);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -731,7 +732,7 @@
 .b-table th {
   color: var(--muted);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .b-table tr:last-child td {
@@ -739,12 +740,12 @@
 }
 
 .b-table td:first-child {
-  font-weight: 800;
+  font-weight: 650;
 }
 
 /* "Teste-toi": the answer is hidden until she clicks */
 .box__question {
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .answer summary {
@@ -756,7 +757,7 @@
   border-radius: 999px;
   color: hsl(var(--box-hue) 85% var(--mark-l));
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
   list-style: none;
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -782,9 +783,9 @@
 .answer__text {
   margin-top: 10px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--field);
-  font-weight: 700;
+  font-weight: 600;
   animation: rise 0.3s var(--ease-out);
 }
 
@@ -806,7 +807,7 @@
   margin: 0;
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .save-state[data-state="ok"] {
@@ -814,7 +815,7 @@
 }
 
 .save-state[data-state="error"] {
-  color: var(--hot);
+  color: var(--bad);
 }
 
 .save-state .ic {
@@ -833,7 +834,7 @@
   min-height: 60vh;
   padding: 16px 20px;
   border: 1px solid var(--line-strong);
-  border-radius: 20px;
+  border-radius: 14px;
   background-color: var(--board-bg);
   background-image: linear-gradient(to bottom, transparent 31px, var(--board-line) 31px);
   background-size: 100% 32px;
@@ -868,7 +869,7 @@
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 14px;
   background: var(--panel);
 }
 
@@ -896,11 +897,11 @@
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: none;
   color: var(--text);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -929,7 +930,7 @@
 }
 
 .tool--danger {
-  color: var(--hot);
+  color: var(--bad);
 }
 
 /* Color dots */
@@ -988,10 +989,10 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--field);
   color: var(--text);
-  font: 700 14px var(--font-body);
+  font: 600 14px var(--font-body);
 }
 
 /* The paper: always 4:3. touch-action: none = the finger draws
@@ -1003,7 +1004,7 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 20px;
+  border-radius: 14px;
   background-color: var(--board-bg);
   touch-action: none;
   -webkit-user-select: none;
@@ -1050,7 +1051,7 @@
 .board__page-num {
   min-width: 7em;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -1112,7 +1113,7 @@ body.board-open .main {
   min-width: 0;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--panel);
 }
 
@@ -1128,7 +1129,7 @@ body.board-open .main {
   border-radius: 12px;
   background: var(--field);
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 650;
   text-decoration: none;
   cursor: zoom-in;
 }
@@ -1160,7 +1161,7 @@ body.board-open .main {
 .doc__name {
   overflow: hidden;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1168,7 +1169,7 @@ body.board-open .main {
 .doc__meta {
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .doc__confirm {
@@ -1177,7 +1178,7 @@ body.board-open .main {
   grid-column: 1 / -1;
   align-items: center;
   gap: 6px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 /* Big photo view */
@@ -1227,14 +1228,14 @@ body.board-open .main {
 .lightbox__figure img {
   max-width: 100%;
   max-height: 80vh;
-  border-radius: 14px;
+  border-radius: 10px;
   object-fit: contain;
 }
 
 .lightbox__figure figcaption {
   color: rgb(255 255 255 / 0.8);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
   overflow-wrap: anywhere;
 }

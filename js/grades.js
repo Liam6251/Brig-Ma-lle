@@ -55,10 +55,13 @@
     if (!D.save(data)) BM.toast('Impossible d’enregistrer dans ce navigateur.');
   }
 
-  /* Swiss school year: semester 1 = August → January, semester 2 = February → July */
+  /* Swiss school year: semester 1 = August → January, semester 2 = February → July
+     (the start of semester 2 can be changed in Réglages → École) */
   function currentSemester(date) {
-    const m = (date || new Date()).getMonth();   // 0 = January
-    return m >= 7 || m === 0 ? 1 : 2;
+    const m = (date || new Date()).getMonth() + 1;     // 1 = January … 12 = December
+    // Réglages → École: the month when semester 2 starts (February by default)
+    const s2 = Number(BM.settings && BM.settings.get('s2Month')) || 2;
+    return m >= s2 && m < 8 ? 2 : 1;                   // August → (s2 − 1) = semester 1
   }
 
   // "5,5" or "5.5" → 5.5 (null if it's not a grade from 1 to 6)
@@ -796,6 +799,16 @@
   function route() {
     const hash = decodeURIComponent(location.hash.slice(1));
     // notes.html#nouvelle-branche (from other pages) = open the "new branch" window
+    // notes.html#nouvelle-note (search window) = open the "new grade" window
+    if (hash === 'nouvelle-note') {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+      branchId = null;
+      hubView.hidden = false;
+      branchView.hidden = true;
+      renderHub();
+      openGrade(null);
+      return;
+    }
     if (hash === 'nouvelle-branche') {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
       branchId = null;
