@@ -453,4 +453,21 @@
       if (tilted) { tilted.classList.remove('is-tilting'); tilted = null; }
     });
   }
+  /* d) Windows close softly: we add .is-closing, wait 0.22 s, then really close.
+        (We change the browser's own close() for every <dialog> of the site.) */
+  if (window.HTMLDialogElement && HTMLDialogElement.prototype.close) {
+    var nativeClose = HTMLDialogElement.prototype.close;
+    HTMLDialogElement.prototype.close = function (value) {
+      var dialog = this;
+      if (!dialog.open || dialog.classList.contains('is-closing') || !motionOn()) {
+        if (!dialog.classList.contains('is-closing')) nativeClose.call(dialog, value);
+        return;
+      }
+      dialog.classList.add('is-closing');
+      setTimeout(function () {
+        dialog.classList.remove('is-closing');
+        nativeClose.call(dialog, value);
+      }, 220);
+    };
+  }
 })();

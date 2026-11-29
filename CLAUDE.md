@@ -33,6 +33,11 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   (perspective + rotateX); blocks BELOW the screen get `.reveal` and come in when scrolled to
   (IntersectionObserver, once); cards tilt a little towards the mouse (`.is-tilting`, max ~4°,
   mouse only). Smooth scrolling. All off with Animations "Réduites" / prefers-reduced-motion.
+- OPENING ANIMATIONS (owner: "things open up smoothly, Apple style"), ease `--ease-apple`:
+  windows (`dialog-in`: up from below, depth, blur → sharp; backdrop fades), and they CLOSE softly
+  too (js/common.js wraps HTMLDialogElement.close: `.is-closing` 0.22 s, then real close);
+  tab contents `pane-in`; Révision branch panel `panel-open` (unrolls from the top); big photo and
+  full-screen board `zoom-in`; Agenda calendar slides in on each change.
 - 3 PALETTES (Réglages → Couleurs): Framboise (--h1 348 / --h2 322), Océan (205 / 172),
   Lavande (266 / 316). Every color in style.css is built from --h1 / --h2, in dark AND light.
   `--bad` = always red (bad grades), `--ok` = green. Never hard-code the accent: use the tokens.

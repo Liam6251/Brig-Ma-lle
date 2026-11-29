@@ -198,7 +198,7 @@
   background:
     linear-gradient(160deg, hsl(var(--hue) 80% 50% / 0.12), transparent 60%),
     var(--panel);
-  animation: rise 0.35s var(--ease-out);
+  animation: panel-open 0.7s var(--ease-apple);
 }
 
 .rev-panel__head {
@@ -349,7 +349,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: rise 0.3s var(--ease-out);
+  animation: pane-in 0.55s var(--ease-apple);
 }
 
 /* Tab 1 locked: Liam hasn't written the revision yet */
@@ -409,7 +409,6 @@
   background:
     linear-gradient(150deg, hsl(var(--hue) 80% 50% / 0.16), transparent 65%),
     var(--panel);
-  animation: rise 0.35s var(--ease-out);
 }
 
 .fiche-head__branch {
@@ -786,7 +785,7 @@
   border-radius: 12px;
   background: var(--field);
   font-weight: 600;
-  animation: rise 0.3s var(--ease-out);
+  animation: pane-in 0.45s var(--ease-apple);
 }
 
 
@@ -1058,6 +1057,7 @@
 
 /* "Agrandir": the board fills the whole screen */
 .board.is-focus {
+  animation: zoom-in 0.5s var(--ease-apple);
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -1194,7 +1194,7 @@ body.board-open .main {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: rgb(10 4 8 / 0.9);
-  animation: rise 0.25s var(--ease-out);
+  animation: fade-in 0.3s ease;
 }
 
 .lightbox .icon-btn {
@@ -1226,6 +1226,7 @@ body.board-open .main {
 }
 
 .lightbox__figure img {
+  animation: zoom-in 0.55s var(--ease-apple);
   max-width: 100%;
   max-height: 80vh;
   border-radius: 12px;

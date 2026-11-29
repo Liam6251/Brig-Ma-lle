@@ -319,7 +319,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  animation: rise 0.3s var(--ease-out);
+  animation: pane-in 0.5s var(--ease-apple);
 }
 
 
