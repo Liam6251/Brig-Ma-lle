@@ -114,9 +114,9 @@
 
 
 /* ---------- 3. THE TRIANGLES ----------
-   5 triangles that fit into each other (up, down, up, down, up).
+   4 triangles that fit into each other (up, down, up, down).
    Each triangle is as wide as --tw; the next one starts half a
-   triangle later, so 5 triangles take exactly 3 widths. */
+   triangle later, so 4 triangles take exactly 2,5 widths. */
 .scene {
   display: flex;
   justify-content: center;
@@ -125,16 +125,16 @@
 }
 
 .strip {
-  --tw: clamp(170px, calc((100vw - var(--sidebar-w) - 120px) / 3.15), 330px);
+  --tw: clamp(170px, calc((100vw - var(--sidebar-w) - 120px) / 2.65), 350px);
   --th: calc(var(--tw) * 0.87);  /* triangle height */
   --u: calc(var(--tw) / 100);    /* 1% of a triangle: used for text sizes */
   position: relative;
-  width: calc(var(--tw) * 3);
+  width: calc(var(--tw) * 2.5);
   height: var(--th);
 }
 
 @supports (width: 1cqi) {
-  .strip { --tw: clamp(170px, calc(100cqi / 3.15), 330px); }
+  .strip { --tw: clamp(170px, calc(100cqi / 2.65), 350px); }
 }
 
 /* One triangle: .shard (position) → .shard__body (hover + shadow)
@@ -304,31 +304,10 @@
 
 
 /* ---------- 4. PHONE LAYOUT ----------
-   Not enough width for 5 triangles in one row, so they make a
-   HEXAGON: 3 on top, 2 below + 1 empty glass piece to close it.
-       ▲ ▼ ▲
-       ▼ ▲ ◇   (◇ = the glass piece, only on phones) */
-.shard--ghost {
-  display: none;
-}
-
-/* The glass piece: see-through, dashed outline, no text, no click */
-.shard--ghost .shard__shape {
-  fill: hsl(var(--hue) 85% 60% / 0.1);
-  stroke: none;
-  pointer-events: none;
-  cursor: default;
-}
-
-.shard--ghost .shard__ring {
-  stroke: hsl(var(--hue) 85% var(--accent-l) / 0.5);
-  stroke-dasharray: 5 7;
-}
-
-.shard--ghost .shard__body {
-  filter: none;
-}
-
+   Not enough width for 4 triangles in one row, so they go on
+   2 lines that fit into each other (a slanted shape):
+         ▲ ▼        1 2
+       ▲ ▼        3 4          */
 @media (max-width: 820px) {
   .stage {
     justify-content: flex-start;
@@ -344,20 +323,14 @@
   }
 
   /* --col = horizontal slot (each slot is half a triangle), --row = line */
-  .shard:nth-child(1) { --col: 0; --row: 0; }
-  .shard:nth-child(2) { --col: 1; --row: 0; }
-  .shard:nth-child(3) { --col: 2; --row: 0; }
-  .shard:nth-child(4) { --col: 0; --row: 1; }
-  .shard:nth-child(5) { --col: 1; --row: 1; }
-  .shard:nth-child(6) { --col: 2; --row: 1; }
+  .shard:nth-child(1) { --col: 1; --row: 0; }
+  .shard:nth-child(2) { --col: 2; --row: 0; }
+  .shard:nth-child(3) { --col: 0; --row: 1; }
+  .shard:nth-child(4) { --col: 1; --row: 1; }
 
   .shard {
     top: calc(var(--row) * var(--th));
     left: calc(var(--col) * var(--tw) / 2);
-  }
-
-  .shard--ghost {
-    display: block;
   }
 
   /* Thinner rounded edge, so the small triangles keep a gap */

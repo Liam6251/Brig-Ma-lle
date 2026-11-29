@@ -4,7 +4,7 @@
    2. Theme: dark / light, saved in the browser
    3. Toast: small pop-up messages
    4. "Coming soon" links
-   5. Keyboard shortcuts (1–5, T)
+   5. Keyboard shortcuts (1–4, T)
    ============================================================= */
 (function () {
   'use strict';
@@ -81,13 +81,13 @@
 
 
   /* ---------- 5. KEYBOARD SHORTCUTS ----------
-     1 to 5 = open a section (same numbers as the menu), T = theme. */
+     1 to 4 = open a section (same numbers as the menu), T = theme. */
   document.addEventListener('keydown', function (event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;   // don't steal typing
 
-    if (/^[1-5]$/.test(event.key)) {
+    if (/^[1-4]$/.test(event.key)) {
       var link = document.querySelector('.nav__link[data-key="' + event.key + '"]');
       if (link) link.click();
     } else if (event.key === 't' || event.key === 'T') {

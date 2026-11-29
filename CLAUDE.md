@@ -9,13 +9,14 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Structure: one hub for all subjects (not one site per subject).
 - Interface language: French (menus, buttons, labels). Subject content can be in any language.
 - Subjects are called "branches" (Swiss word). Do not invent branches: she adds her own.
-- Sections, in this order, numbered 1–5 (keys 1–5 open them):
-  1 Mes branches, 2 Notes et moyennes, 3 Révision, 4 Minuteurs, 5 Agenda.
+- Sections, in this order, numbered 1–4 (keys 1–4 open them):
+  1 Notes et moyennes, 2 Révision, 3 Minuteurs, 4 Agenda.
+  ("Mes branches" was REMOVED by the owner: everything about branches is in Notes et moyennes.)
   The logo + "Brig Maëlle" at the top of the menu links to the home page.
 - Status:
-  - ALL 5 PAGES BUILT: home (`index.html`), 1 Mes branches (`branches.html`),
-    2 Notes et moyennes (`notes.html`), 3 Révision (`revision.html`), 4 Minuteurs (`minuteurs.html`),
-    5 Agenda (`agenda.html`). `data-soon` (in common.js) stays available for future pages.
+  - ALL PAGES BUILT: home (`index.html`), 1 Notes et moyennes (`notes.html`), 2 Révision
+    (`revision.html`), 3 Minuteurs (`minuteurs.html`), 4 Agenda (`agenda.html`).
+    `data-soon` (in common.js) stays available for future pages.
 
 ## Grades (decided)
 - Grades are out of 6 (Swiss system: 6 = best, 4 = "suffisant", shown as a dashed line).
@@ -24,12 +25,10 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - General average = average of the branch averages, only for branches whose switch
   "Compte dans la moyenne" is on (each branch counts the same). She can switch branches off.
 - Numbers are shown with a comma: 4,75.
-- EVERYTHING about branches and grades is now in page 2 "Notes et moyennes" (owner asked):
+- EVERYTHING about branches and grades is in "Notes et moyennes" (owner asked):
   add / rename / recolor / "compte dans la moyenne" / delete branches, the 3 boxes (general average,
   best branch, branch to work on), the comparison bar chart, the grades.
-- Page 1 "Mes branches" (`branches.html`) is EMPTY for now: a short message + 2 buttons to
-  Notes et moyennes. The owner has to choose what goes there (ideas given: Devoirs, Flashcards / quiz,
-  or remove the section). Its old js/css files were deleted.
+  The old "Mes branches" page was deleted.
 
 ## Notes et moyennes (decided)
 - Design inspired by a grades screen the owner liked (NOT a copy): filter pills with counts
@@ -59,7 +58,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
      grade needed = (need × (weights + new) − points) ÷ new. Saved per branch in `bm-grade-goals`.
   "Et si…" and "Objectif" use the chosen semester (Année → the current semester).
 - Grade: `{ id, branchId, semester, value, weight, date, title, testId, createdAt }`. Averages use
-  `BM.data.branchStats` / `generalAverage`, so "Mes branches" shows the same numbers. N = new grade.
+  `BM.data.branchStats` / `generalAverage`. N = new grade.
 
 ## Minuteurs (decided)
 - Design inspired by a study-timer card the owner liked (NOT a copy): ring on the left, eyebrow + title,
@@ -117,8 +116,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Deleting a branch also deletes its grades, its tests and their notes/photos.
 
 ## Files
-- `index.html` + `css/home.css` + `js/home.js`: home page (title + 5 rounded triangles, hexagon on phones).
-- `branches.html`: page 1 "Mes branches" (empty for now, see above; small inline style).
+- `index.html` + `css/home.css` + `js/home.js`: home page (title + 4 rounded triangles ▲▼▲▼;
+  on phones 2 lines that fit into each other: ▲▼ on top, shifted ▲▼ below).
 - `notes.html` + `css/grades.css` + `js/grades.js`: page 2 "Notes et moyennes" (grades, not her written notes).
 - `revision.html` + `css/revision.css` + `js/revision.js`: page 3 "Révision" (+ `js/board.js`).
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: page 4 "Minuteurs".
@@ -136,7 +135,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   https://claude.ai/artifact/WiEKzZctvo4LotNnzCtRz1
   `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
   other pages as full documents).
-  Build: `python3 tools/build_artifact.py . OUT branches.html notes.html revision.html agenda.html minuteurs.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
+  Build: `python3 tools/build_artifact.py . OUT notes.html revision.html agenda.html minuteurs.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)
@@ -146,7 +145,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 
 ## Design rules
 - Dark mode by default, with a light mode toggle.
-- Colors: dark red → magenta (each section has its own hue: 350, 342, 334, 326, 318).
+- Colors: dark red → magenta (each section has its own hue: 342, 334, 326, 318).
   Branches can use 8 colors (red, orange, yellow, green, turquoise, blue, purple, magenta).
 - KEEP IT SIMPLE. The owner said the first version was "overkill". No floating shapes,
   no things moving in every direction, no mouse-follow effects, no stacked animations.

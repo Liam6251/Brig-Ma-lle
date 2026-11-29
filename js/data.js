@@ -2,7 +2,7 @@
    BRIG MAËLLE · shared data: branches and grades
    -------------------------------------------------------------
    Everything is saved in the browser (localStorage), under one key.
-   Pages that use it: Mes branches, Révision, Agenda (Notes et moyennes later).
+   Pages that use it: Notes et moyennes, Révision, Minuteurs, Agenda.
 
    What is saved looks like this:
    {

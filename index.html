@@ -69,43 +69,35 @@
     <nav class="nav" aria-label="Navigation principale">
       <ol class="nav__list">
         <li>
-          <a class="nav__link" href="branches.html" data-key="1" style="--hue: 350">
-            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-grid"/></svg></span>
-            <span class="nav__label">Mes branches</span>
-            <span class="nav__short" aria-hidden="true">Branches</span>
+          <a class="nav__link" href="notes.html" data-key="1" style="--hue: 342">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-chart"/></svg></span>
+            <span class="nav__label">Notes et moyennes</span>
+            <span class="nav__short" aria-hidden="true">Notes</span>
             <span class="nav__num" aria-hidden="true">1</span>
           </a>
         </li>
         <li>
-          <a class="nav__link" href="notes.html" data-key="2" style="--hue: 342">
-            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-chart"/></svg></span>
-            <span class="nav__label">Notes et moyennes</span>
-            <span class="nav__short" aria-hidden="true">Notes</span>
+          <a class="nav__link" href="revision.html" data-key="2" style="--hue: 334">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-book"/></svg></span>
+            <span class="nav__label">Révision</span>
+            <span class="nav__short" aria-hidden="true">Révision</span>
             <span class="nav__num" aria-hidden="true">2</span>
           </a>
         </li>
         <li>
-          <a class="nav__link" href="revision.html" data-key="3" style="--hue: 334">
-            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-book"/></svg></span>
-            <span class="nav__label">Révision</span>
-            <span class="nav__short" aria-hidden="true">Révision</span>
+          <a class="nav__link" href="minuteurs.html" data-key="3" style="--hue: 326">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-timer"/></svg></span>
+            <span class="nav__label">Minuteurs</span>
+            <span class="nav__short" aria-hidden="true">Minuteurs</span>
             <span class="nav__num" aria-hidden="true">3</span>
           </a>
         </li>
         <li>
-          <a class="nav__link" href="minuteurs.html" data-key="4" style="--hue: 326">
-            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-timer"/></svg></span>
-            <span class="nav__label">Minuteurs</span>
-            <span class="nav__short" aria-hidden="true">Minuteurs</span>
-            <span class="nav__num" aria-hidden="true">4</span>
-          </a>
-        </li>
-        <li>
-          <a class="nav__link" href="agenda.html" data-key="5" style="--hue: 318">
+          <a class="nav__link" href="agenda.html" data-key="4" style="--hue: 318">
             <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
             <span class="nav__label">Agenda</span>
             <span class="nav__short" aria-hidden="true">Agenda</span>
-            <span class="nav__num" aria-hidden="true">5</span>
+            <span class="nav__num" aria-hidden="true">4</span>
           </a>
         </li>
       </ol>
@@ -114,7 +106,7 @@
     <div class="side__foot">
       <p class="side__hint">
         <strong>Raccourcis clavier</strong>
-        <kbd>1</kbd> à <kbd>5</kbd> ouvrir une section<br>
+        <kbd>1</kbd> à <kbd>4</kbd> ouvrir une section<br>
         <kbd>T</kbd> changer le thème
       </p>
     </div>
@@ -141,16 +133,15 @@
         <p class="hero__tag">Révise, organise, progresse. Tout est au même endroit.</p>
       </header>
 
-      <!-- THE 5 TRIANGLES (same order and numbers as the menu).
-           --i = position (0 to 4), --hue = color (350 red → 318 magenta).
+      <!-- THE 4 TRIANGLES (same order and numbers as the menu).
+           --i = position (0 to 3), --hue = color (342 red → 318 magenta).
            shard--a points up, shard--b points down.
            Each SVG needs its own gradient id (sg-1, sg-2, ...). -->
       <section class="scene" aria-label="Sections du hub">
         <div class="strip" data-strip>
-
-          <div class="shard shard--a" style="--i: 0; --hue: 350">
+          <div class="shard shard--a" style="--i: 0; --hue: 342">
             <div class="shard__body">
-              <a class="shard__face" href="branches.html" data-key="1">
+              <a class="shard__face" href="notes.html" data-key="1">
                 <svg class="shard__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                   <defs><linearGradient id="sg-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
                   <polygon class="shard__shape" points="50,6.67 95,96.67 5,96.67" fill="url(#sg-1)" stroke="url(#sg-1)"/>
@@ -160,28 +151,6 @@
                 <span class="shard__content">
                   <span class="shard__head">
                     <span class="shard__num" aria-hidden="true">1</span>
-                    <svg class="shard__icon ic" aria-hidden="true"><use href="#i-grid"/></svg>
-                  </span>
-                  <span class="shard__title">Mes branches</span>
-                  <span class="shard__desc">Tes branches et tes stats</span>
-                  <span class="chip chip--ready">Ouvrir</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <div class="shard shard--b" style="--i: 1; --hue: 342">
-            <div class="shard__body">
-              <a class="shard__face" href="notes.html" data-key="2">
-                <svg class="shard__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <defs><linearGradient id="sg-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
-                  <polygon class="shard__shape" points="5,3.33 95,3.33 50,93.33" fill="url(#sg-2)" stroke="url(#sg-2)"/>
-                  <polygon class="shard__ring" points="5,3.33 95,3.33 50,93.33"/>
-                </svg>
-                <span class="shard__shine" aria-hidden="true"></span>
-                <span class="shard__content">
-                  <span class="shard__head">
-                    <span class="shard__num" aria-hidden="true">2</span>
                     <svg class="shard__icon ic" aria-hidden="true"><use href="#i-chart"/></svg>
                   </span>
                   <span class="shard__title">Notes et moyennes</span>
@@ -192,18 +161,18 @@
             </div>
           </div>
 
-          <div class="shard shard--a" style="--i: 2; --hue: 334">
+          <div class="shard shard--b" style="--i: 1; --hue: 334">
             <div class="shard__body">
-              <a class="shard__face" href="revision.html" data-key="3">
+              <a class="shard__face" href="revision.html" data-key="2">
                 <svg class="shard__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <defs><linearGradient id="sg-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
-                  <polygon class="shard__shape" points="50,6.67 95,96.67 5,96.67" fill="url(#sg-3)" stroke="url(#sg-3)"/>
-                  <polygon class="shard__ring" points="50,6.67 95,96.67 5,96.67"/>
+                  <defs><linearGradient id="sg-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
+                  <polygon class="shard__shape" points="5,3.33 95,3.33 50,93.33" fill="url(#sg-2)" stroke="url(#sg-2)"/>
+                  <polygon class="shard__ring" points="5,3.33 95,3.33 50,93.33"/>
                 </svg>
                 <span class="shard__shine" aria-hidden="true"></span>
                 <span class="shard__content">
                   <span class="shard__head">
-                    <span class="shard__num" aria-hidden="true">3</span>
+                    <span class="shard__num" aria-hidden="true">2</span>
                     <svg class="shard__icon ic" aria-hidden="true"><use href="#i-book"/></svg>
                   </span>
                   <span class="shard__title">Révision</span>
@@ -214,18 +183,18 @@
             </div>
           </div>
 
-          <div class="shard shard--b" style="--i: 3; --hue: 326">
+          <div class="shard shard--a" style="--i: 2; --hue: 326">
             <div class="shard__body">
-              <a class="shard__face" href="minuteurs.html" data-key="4">
+              <a class="shard__face" href="minuteurs.html" data-key="3">
                 <svg class="shard__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <defs><linearGradient id="sg-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
-                  <polygon class="shard__shape" points="5,3.33 95,3.33 50,93.33" fill="url(#sg-4)" stroke="url(#sg-4)"/>
-                  <polygon class="shard__ring" points="5,3.33 95,3.33 50,93.33"/>
+                  <defs><linearGradient id="sg-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
+                  <polygon class="shard__shape" points="50,6.67 95,96.67 5,96.67" fill="url(#sg-3)" stroke="url(#sg-3)"/>
+                  <polygon class="shard__ring" points="50,6.67 95,96.67 5,96.67"/>
                 </svg>
                 <span class="shard__shine" aria-hidden="true"></span>
                 <span class="shard__content">
                   <span class="shard__head">
-                    <span class="shard__num" aria-hidden="true">4</span>
+                    <span class="shard__num" aria-hidden="true">3</span>
                     <svg class="shard__icon ic" aria-hidden="true"><use href="#i-timer"/></svg>
                   </span>
                   <span class="shard__title">Minuteurs</span>
@@ -236,18 +205,18 @@
             </div>
           </div>
 
-          <div class="shard shard--a" style="--i: 4; --hue: 318">
+          <div class="shard shard--b" style="--i: 3; --hue: 318">
             <div class="shard__body">
-              <a class="shard__face" href="agenda.html" data-key="5">
+              <a class="shard__face" href="agenda.html" data-key="4">
                 <svg class="shard__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <defs><linearGradient id="sg-5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
-                  <polygon class="shard__shape" points="50,6.67 95,96.67 5,96.67" fill="url(#sg-5)" stroke="url(#sg-5)"/>
-                  <polygon class="shard__ring" points="50,6.67 95,96.67 5,96.67"/>
+                  <defs><linearGradient id="sg-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-light"/><stop offset="1" class="stop-dark"/></linearGradient></defs>
+                  <polygon class="shard__shape" points="5,3.33 95,3.33 50,93.33" fill="url(#sg-4)" stroke="url(#sg-4)"/>
+                  <polygon class="shard__ring" points="5,3.33 95,3.33 50,93.33"/>
                 </svg>
                 <span class="shard__shine" aria-hidden="true"></span>
                 <span class="shard__content">
                   <span class="shard__head">
-                    <span class="shard__num" aria-hidden="true">5</span>
+                    <span class="shard__num" aria-hidden="true">4</span>
                     <svg class="shard__icon ic" aria-hidden="true"><use href="#i-calendar"/></svg>
                   </span>
                   <span class="shard__title">Agenda</span>
@@ -255,16 +224,6 @@
                   <span class="chip chip--ready">Ouvrir</span>
                 </span>
               </a>
-            </div>
-          </div>
-
-          <!-- Glass piece: only visible on phones, closes the hexagon -->
-          <div class="shard shard--b shard--ghost" style="--i: 5; --hue: 330" aria-hidden="true">
-            <div class="shard__body">
-              <svg class="shard__svg" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-                <polygon class="shard__shape" points="5,3.33 95,3.33 50,93.33"/>
-                <polygon class="shard__ring" points="5,3.33 95,3.33 50,93.33"/>
-              </svg>
             </div>
           </div>
 

@@ -556,7 +556,7 @@
     showConfirm(false);
     renderGradeForm();
     if (typeof gradeDialog.showModal === 'function') gradeDialog.showModal(); else gradeDialog.setAttribute('open', '');
-    if (!data.branches.length) $('[data-gd-error]').textContent = 'Ajoute d’abord une branche dans « Mes branches ».';
+    if (!data.branches.length) $('[data-gd-error]').textContent = 'Ajoute d’abord une branche avec « + Ajouter une branche ».';
     if (!form.branchId) {
       const first = gradeDialog.querySelector('input[name="gbranch"]');
       if (first) first.focus();

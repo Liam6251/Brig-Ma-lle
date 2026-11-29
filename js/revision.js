@@ -10,7 +10,7 @@
    8. Navigation (the address #branche-ID / #test-ID / #fiche-ID)
 
    Where things come from:
-   - branches + tests → js/data.js (made in "Mes branches" and "Agenda")
+   - branches + tests → js/data.js (made in "Notes et moyennes" and "Agenda")
    - Liam's sheets    → js/revisions.js
    - notes + photos   → js/notes-db.js (IndexedDB, on her device)
    ============================================================= */
