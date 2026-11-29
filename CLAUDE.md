@@ -13,8 +13,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   1 Mes branches, 2 Notes et moyennes, 3 Révision, 4 Minuteurs, 5 Agenda.
   The logo + "Brig Maëlle" at the top of the menu links to the home page.
 - Status:
-  - BUILT: home (`index.html`), 1 Mes branches (`branches.html`).
-  - NOT BUILT: 2–5. Their links carry `data-soon` and show a "bientôt" message.
+  - BUILT: home (`index.html`), 1 Mes branches (`branches.html`), 3 Révision (`revision.html`).
+  - NOT BUILT: 2, 4, 5. Their links carry `data-soon` and show a "bientôt" message.
     When a page is ready, create it (e.g. `notes.html`) and remove `data-soon` from
     its links (menu on every page + triangle on the home page).
   - NEXT: 2 Notes et moyennes (where she types her grades).
@@ -29,6 +29,21 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
   best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
 
+## Révision (decided)
+- Branches appear by themselves on the Révision page (from `bm-data`). Click a branch → a panel
+  opens ON TOP ("Révision · Français") with its sheets. Click a sheet → the sheet view.
+- A sheet ("fiche") = title, optional description, date, linked test, then content made of BLOCKS.
+- Liam writes the sheets (with Claude) in `js/revisions.js` → `BM.revisions`. She can't edit them.
+- A sheet finds its branch by NAME (`branch: 'Français'`), ignoring capitals/accents,
+  because branch ids are random and only exist in her browser.
+- Block types: heading, text, list, steps, definition, remember, example, warning, tip,
+  vocab, question. Text supports **bold** and ==highlight==. Full guide at the top of `js/revisions.js`.
+- `BM.revisionExample` = a sheet showing every block, opened by "Voir un exemple de fiche"
+  (hide with `BM.revisionSettings.showExample = false`).
+- Address: `revision.html#branche-ID` / `#fiche-ID` (back button works).
+- LATER (Agenda): when she adds a test, link it to a sheet. Hook = `testOf(sheet)` in `js/revision.js`.
+  For now `test` and `date` are written by hand in the sheet.
+
 ## Shared data (`js/data.js`)
 - Saved in localStorage under `bm-data`:
   `{ version: 1, branches: [{id, name, hue, counts}], grades: [{id, branchId, semester, value, weight}] }`
@@ -38,6 +53,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 ## Files
 - `index.html` + `css/home.css` + `js/home.js`: home page (title + 5 rounded triangles, hexagon on phones).
 - `branches.html` + `css/branches.css` + `js/branches.js`: page 1 "Mes branches".
+- `revision.html` + `css/revision.css` + `js/revision.js`: page 3 "Révision".
+- `js/revisions.js`: the CONTENT of the revision sheets (written by Liam).
 - `css/style.css`: shared: tokens (colors, fonts), menu, page layout, buttons, fields, switch, toast.
 - `js/common.js`: shared: theme (saved), toast, "coming soon" links, shortcuts 1–5 and T.
 - `js/data.js`: shared data (branches + grades) and average math.
@@ -45,7 +62,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - The owner views the site as a claude.ai Artifact:
   https://claude.ai/artifact/WiEKzZctvo4LotNnzCtRz1
   `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
-  other pages as full documents). Republish to the SAME Artifact URL, with the other pages as `files`.
+  other pages as full documents).
+  Build: `python3 tools/build_artifact.py . OUT branches.html revision.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)

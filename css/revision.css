@@ -1,0 +1,764 @@
+/* =============================================================
+   BRIG MAËLLE · "Révision" page styles
+   1. Branch buttons
+   2. The panel on top (sheets of one branch)
+   3. Sheet cards + pills
+   4. One sheet: header, sommaire
+   5. Blocks: text, lists, steps, boxes, table, question
+   6. Previous / next
+   (Layout, buttons and fields come from style.css)
+   ============================================================= */
+
+/* Color mark of a branch (small rounded triangle) */
+.mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.mark--big {
+  width: 26px;
+  height: 26px;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.faint {
+  color: var(--faint);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 22px 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 22px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* One gentle fade when something opens (nothing else moves) */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+
+/* ---------- 1. BRANCH BUTTONS ---------- */
+.rev-branches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rev-branch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+
+.rev-branch:hover {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.6);
+  transform: translateY(-2px);
+}
+
+.rev-branch > .ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+
+/* The open branch: border + soft glow in its color */
+.rev-branch.is-active {
+  border-color: hsl(var(--hue) 80% var(--mark-l));
+  box-shadow: 0 0 0 3px hsl(var(--hue) 80% var(--mark-l) / 0.18);
+}
+
+.rev-branch.is-active > .ic {
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.rev-branch__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rev-branch__name {
+  font: 600 1.1rem/1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.rev-branch__count {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+
+/* ---------- 2. PANEL ON TOP ---------- */
+.rev-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
+  border-radius: 24px;
+  background:
+    linear-gradient(160deg, hsl(var(--hue) 80% 50% / 0.12), transparent 60%),
+    var(--panel);
+  animation: rise 0.35s var(--ease-out);
+}
+
+.rev-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rev-panel__titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.rev-panel__title {
+  margin: 0;
+  font: 700 1.6rem/1.15 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.rev-panel__title:focus {
+  outline: none;
+}
+
+.empty--panel {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.35);
+}
+
+
+/* ---------- 3. SHEET CARDS + PILLS ---------- */
+.fiche-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fiche-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 14px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--field);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.fiche-card:hover {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
+  transform: translateY(-2px);
+}
+
+.fiche-card > .ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+
+.fiche-card__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: hsl(var(--hue) 80% 50% / 0.16);
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.fiche-card__icon .ic {
+  width: 21px;
+  height: 21px;
+}
+
+.fiche-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fiche-card__title {
+  font: 600 1.08rem/1.25 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+/* Description: 2 lines max on the card */
+.fiche-card__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.fiche-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.fiche-card__meta:empty {
+  display: none;
+}
+
+/* Small rounded labels: date, test, number of parts */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.pill--plain {
+  border-color: transparent;
+  background: var(--line);
+  color: var(--muted);
+}
+
+/* Date within 7 days: warm color so she sees it */
+.pill--soon {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+  color: #fff;
+}
+
+.pill--past {
+  color: var(--faint);
+}
+
+
+/* ---------- 4. ONE SHEET ---------- */
+.fiche {
+  max-width: 800px;
+  width: 100%;
+  margin-inline: auto;
+  gap: 20px;
+}
+
+.back-link--btn {
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+/* Header card, in the branch color */
+.fiche-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid hsl(var(--hue) 80% var(--mark-l) / 0.45);
+  border-radius: 24px;
+  background:
+    linear-gradient(150deg, hsl(var(--hue) 80% 50% / 0.16), transparent 65%),
+    var(--panel);
+  animation: rise 0.35s var(--ease-out);
+}
+
+.fiche-head__branch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: hsl(var(--hue) 80% var(--mark-l));
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.fiche-head__branch .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.fiche-head__title {
+  margin: 0;
+  font: 700 clamp(1.8rem, 5cqi, 2.5rem)/1.15 var(--font-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.fiche-head__title:focus {
+  outline: none;
+}
+
+.fiche-head__desc {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Date + test, side by side, each in its own small frame */
+.fiche-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 6px 0 0;
+}
+
+.fiche-meta__item {
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--field);
+}
+
+.fiche-meta dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.fiche-meta dt .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.fiche-meta dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.fiche-meta dd:first-letter {
+  text-transform: uppercase;
+}
+
+/* Sommaire */
+.toc {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.toc__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 600 1.05rem/1.2 var(--font-display);
+}
+
+.toc__title .ic {
+  width: 18px;
+  height: 18px;
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.toc__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.toc__link:hover {
+  background: var(--line);
+}
+
+.toc__num,
+.b-heading__num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: hsl(var(--hue) 80% 50% / 0.18);
+  color: hsl(var(--hue) 80% var(--mark-l));
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.toc__num {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+
+/* ---------- 5. BLOCKS ---------- */
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.blocks p {
+  margin: 0;
+}
+
+.blocks mark {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: hsl(45 95% 55% / 0.35);
+  color: inherit;
+}
+
+/* A numbered part. Space above it separates the parts. */
+.b-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 0;
+  font: 600 1.45rem/1.2 var(--font-display);
+  text-wrap: balance;
+  scroll-margin-top: 20px;
+}
+
+.b-heading:first-child {
+  margin-top: 0;
+}
+
+.b-heading__num {
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+}
+
+.b-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 68ch;
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+
+.b-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.b-list li::marker {
+  color: hsl(var(--hue) 80% var(--mark-l));
+}
+
+.b-list--solo {
+  font-size: 16.5px;
+}
+
+/* Numbered steps: number in a circle */
+.b-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 16.5px;
+}
+
+.b-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  counter-increment: step;
+}
+
+.b-steps li::before {
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid hsl(var(--hue) 80% var(--mark-l) / 0.6);
+  border-radius: 50%;
+  color: hsl(var(--hue) 80% var(--mark-l));
+  font: 600 14px/1 var(--font-display);
+}
+
+/* BOXES ("encadrés"): each kind has its own color (--box-hue).
+   A tinted background + a border + a label at the top. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 18px;
+  border: 1.5px solid hsl(var(--box-hue) 75% var(--mark-l) / 0.45);
+  border-radius: 20px;
+  background: hsl(var(--box-hue) 80% 50% / 0.08);
+  font-size: 16px;
+}
+
+.box__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 12px 4px 9px;
+  border-radius: 999px;
+  background: hsl(var(--box-hue) 80% 50% / 0.18);
+  color: hsl(var(--box-hue) 85% var(--mark-l));
+  font: 800 12.5px/1.3 var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.box__label .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.box__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.box .b-list li::marker {
+  color: hsl(var(--box-hue) 85% var(--mark-l));
+}
+
+.box__term {
+  font: 600 1.2rem/1.25 var(--font-display);
+}
+
+/* "À retenir" is the most important box: a bit stronger */
+.box--remember {
+  border-color: hsl(var(--box-hue) 80% var(--mark-l) / 0.7);
+  background: hsl(var(--box-hue) 80% 50% / 0.12);
+  box-shadow: 0 0 22px hsl(var(--box-hue) 80% 50% / 0.12);
+}
+
+/* Vocabulary table (scrolls sideways on its own if too wide) */
+.table-wrap {
+  overflow-x: auto;
+}
+
+.b-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+
+.b-table th,
+.b-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid hsl(var(--box-hue) 70% var(--mark-l) / 0.22);
+  text-align: left;
+  vertical-align: top;
+}
+
+.b-table th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.b-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.b-table td:first-child {
+  font-weight: 800;
+}
+
+/* "Teste-toi": the answer is hidden until she clicks */
+.box__question {
+  font-weight: 800;
+}
+
+.answer summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid hsl(var(--box-hue) 75% var(--mark-l) / 0.55);
+  border-radius: 999px;
+  color: hsl(var(--box-hue) 85% var(--mark-l));
+  font-size: 14px;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.answer summary::-webkit-details-marker {
+  display: none;
+}
+
+.answer summary:hover {
+  background: hsl(var(--box-hue) 80% 50% / 0.14);
+}
+
+.answer__hide,
+.answer[open] .answer__show {
+  display: none;
+}
+
+.answer[open] .answer__hide {
+  display: inline;
+}
+
+.answer__text {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--field);
+  font-weight: 700;
+  animation: rise 0.3s var(--ease-out);
+}
+
+
+/* ---------- 6. PREVIOUS / NEXT ---------- */
+.fiche-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.fiche-nav__btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.fiche-nav__btn:hover {
+  border-color: hsl(var(--hue) 80% var(--mark-l) / 0.7);
+}
+
+.fiche-nav__btn--next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.fiche-nav__btn .ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.fiche-nav__btn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fiche-nav__btn small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+
+/* ---------- SMALLER SCREENS ---------- */
+@container (max-width: 520px) {
+  .fiche-meta,
+  .fiche-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .fiche-card__icon {
+    display: none;
+  }
+}
