@@ -10,3 +10,6 @@ dist/
 # Computer-specific junk files
 .DS_Store
 Thumbs.db
+
+# Temporary copies used by Claude helper agents (never upload)
+.claude/worktrees/
