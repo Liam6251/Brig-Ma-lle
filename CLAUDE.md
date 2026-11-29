@@ -3,36 +3,49 @@
 Project notes for every Claude session, on any computer. Read this first.
 
 ## What this project is
-A website for revision and school. One hub with a home page and one section per subject.
+A website for revision and school, for Maëlle (a student). One hub: a home page and one page per section.
 
 ## Decisions already made (do not re-ask)
 - Structure: one hub for all subjects (not one site per subject).
 - Interface language: French (menus, buttons, labels). Subject content can be in any language.
-- Subjects: the owner will add them later. Do not invent subjects.
-- Sections (from the owner's sketch, in this order, numbered 1–5):
-  1 Brig Maëlle (home), 2 Notes et moyennes, 3 Révision, 4 Minuteurs, 5 Agenda.
-- Status: HOME PAGE BUILT (`index.html`). Sections 2–5 are not built yet: their links
-  carry `data-soon` and show a "bientôt" message. When a page is ready, create it
-  (e.g. `notes.html`) and remove `data-soon` from its links (menu + triangle).
+- Subjects are called "branches" (Swiss word). Do not invent branches: she adds her own.
+- Sections, in this order, numbered 1–5 (keys 1–5 open them):
+  1 Mes branches, 2 Notes et moyennes, 3 Révision, 4 Minuteurs, 5 Agenda.
+  The logo + "Brig Maëlle" at the top of the menu links to the home page.
+- Status:
+  - BUILT: home (`index.html`), 1 Mes branches (`branches.html`).
+  - NOT BUILT: 2–5. Their links carry `data-soon` and show a "bientôt" message.
+    When a page is ready, create it (e.g. `notes.html`) and remove `data-soon` from
+    its links (menu on every page + triangle on the home page).
+  - NEXT: 2 Notes et moyennes (where she types her grades).
+
+## Grades (decided)
+- Grades are out of 6 (Swiss system: 6 = best, 4 = "suffisant", shown as a dashed line).
+- 2 semesters. Branch semester average = weighted average of its grades.
+  Branch year average = average of its semester averages.
+- General average = average of the branch averages, only for branches whose switch
+  "Compte dans la moyenne" is on (each branch counts the same). She can switch branches off.
+- Numbers are shown with a comma: 4,75.
+- Page 1 "Mes branches": add / rename / recolor / delete branches + stats (general average,
+  best branch, branch to work on, bar chart). Page 2 "Notes et moyennes": type the grades.
+
+## Shared data (`js/data.js`)
+- Saved in localStorage under `bm-data`:
+  `{ version: 1, branches: [{id, name, hue, counts}], grades: [{id, branchId, semester, value, weight}] }`
+- `BM.data` gives: load, save, makeId, branchStats, generalAverage, format.
+- Deleting a branch also deletes its grades.
 
 ## Files
-- `index.html`: home page (side menu + title + 5 rounded triangles, as in the sketch).
-- `css/style.css`: shared styles: design tokens (colors, fonts), menu, theme button, toast.
-- `css/home.css`: home page only (title, triangles, phone hexagon layout).
+- `index.html` + `css/home.css` + `js/home.js`: home page (title + 5 rounded triangles, hexagon on phones).
+- `branches.html` + `css/branches.css` + `js/branches.js`: page 1 "Mes branches".
+- `css/style.css`: shared: tokens (colors, fonts), menu, page layout, buttons, fields, switch, toast.
 - `js/common.js`: shared: theme (saved), toast, "coming soon" links, shortcuts 1–5 and T.
-- `js/home.js`: home page only: greeting, date, school year.
-- New pages reuse the same menu HTML, `style.css` and `common.js`.
-- The owner also views the page as a claude.ai Artifact. To update it, inline the CSS and JS
-  into one file without `<html>/<head>/<body>` tags and republish to the same Artifact.
-
-## Decided for "Notes et moyennes" (section 2, not built yet)
-- Grades are out of 6.
-- The school year has 2 semesters (an average per semester + the year average).
-- Subjects: the owner adds them on the page ("Ajouter une matière"), saved in the browser.
-
-## Button 1 "Brig Maëlle"
-- The owner finds it useless as a plain "you are here" home tile. Ideas were proposed;
-  wait for the owner's choice before building anything for it.
+- `js/data.js`: shared data (branches + grades) and average math.
+- Every page repeats the same menu HTML and icon list (no build step). Keep them in sync.
+- The owner views the site as a claude.ai Artifact:
+  https://claude.ai/artifact/WiEKzZctvo4LotNnzCtRz1
+  `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
+  other pages as full documents). Republish to the SAME Artifact URL, with the other pages as `files`.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)
@@ -43,22 +56,22 @@ A website for revision and school. One hub with a home page and one section per 
 ## Design rules
 - Dark mode by default, with a light mode toggle.
 - Colors: dark red → magenta (each section has its own hue: 350, 342, 334, 326, 318).
+  Branches can use 8 colors (red, orange, yellow, green, turquoise, blue, purple, magenta).
 - KEEP IT SIMPLE. The owner said the first version was "overkill". No floating shapes,
   no things moving in every direction, no mouse-follow effects, no stacked animations.
   One gentle intro fade at most, and a small lift on hover. When in doubt, do less.
 - It is a school site: fun and friendly, NOT a "gaming" look. Slightly rounded shapes,
   round fonts (Fredoka for titles, Nunito for text), soft glows only, no neon/HUD style.
-- Simple and professional, but fun: a few colorful accents (soft highlights, gradients).
 - Colors, fonts and mood are defined once as CSS variables, so the whole site stays consistent.
 - Short, strong titles. Understandable within a few seconds.
-- Smooth 60 fps animations. Respect `prefers-reduced-motion`.
-- Fully responsive (desktop, tablet, phone). Fast loading, no heavy files.
+- Respect `prefers-reduced-motion`. Fully responsive (desktop, tablet, phone). Fast loading.
 - No 3D tilt effects: a soft shadow and a small lift on hover are enough.
 
 ## Code rules
 - Plain HTML, CSS and JavaScript with no build step, so it works as-is on GitHub Pages.
 - Write clear comments: the owner is learning to code.
-- Save user progress in the browser (`localStorage`), wrapped in try/catch.
+- Save user data in the browser (`localStorage`), wrapped in try/catch.
+- Never use alert/confirm/prompt: confirmations are built into the page (they don't work in the Artifact).
 
 ## Working on two computers
 - Pull before you start (`git pull`), push when you finish.

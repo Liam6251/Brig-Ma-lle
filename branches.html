@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mes branches · Brig Maëlle</title>
+  <meta name="description" content="Tes branches et tes moyennes sur 6 : moyenne générale, meilleure branche et graphique.">
+  <meta name="theme-color" content="#160a13">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff4f74'/%3E%3Cstop offset='1' stop-color='%23e5489f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='16,4 29,27 3,27' fill='url(%23g)' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- Apply the saved theme BEFORE the page draws (no flash) -->
+  <script>
+    (function () {
+      var theme = 'dark';
+      try { theme = localStorage.getItem('bm-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/branches.css">
+  <script src="js/common.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/branches.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <!-- ICONS: drawn once here, reused with <use href="#..."> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6.5"/><path d="M15.5 7.5H20V12"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5h-6A1.5 1.5 0 0 1 2 17z"/><path d="M22 4.5A1.5 1.5 0 0 0 20.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h6A1.5 1.5 0 0 0 22 17z"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M9.5 2.5h5"/><path d="M12 2.5V6"/><path d="m18.5 6.5 1.5-1.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18"/><path d="M8 2.5v4"/><path d="M16 2.5v4"/><path d="M7.5 13.5h3"/><path d="M13.5 13.5h3"/><path d="M7.5 17h3"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="m14.5 5.5 3 3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <!-- small rounded triangle = the color mark of a branch -->
+    <symbol id="i-tri" viewBox="0 0 24 24"><polygon points="12,5 20.5,19 3.5,19" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <!-- BACKGROUND: soft color clouds -->
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <!-- SIDE MENU (same on every page; the current page has is-active) -->
+  <aside class="side" aria-label="Menu">
+    <a class="side__head" href="index.html">
+      <svg class="logo" viewBox="0 0 46 38" aria-hidden="true">
+        <defs>
+          <linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color: var(--hot)"/>
+            <stop offset="1" style="stop-color: var(--magenta)"/>
+          </linearGradient>
+        </defs>
+        <g fill="url(#logo-grad)" stroke="url(#logo-grad)" stroke-width="3" stroke-linejoin="round">
+          <polygon points="11.5,4 20,34 3,34"/>
+          <polygon points="15,3 31,3 23,31" opacity="0.5"/>
+          <polygon points="34.5,4 43,34 26,34" opacity="0.85"/>
+        </g>
+      </svg>
+      <span class="side__brand">Brig Maëlle <span class="side__tag">Révisions &amp; école</span></span>
+    </a>
+
+    <nav class="nav" aria-label="Navigation principale">
+      <ol class="nav__list">
+        <li>
+          <a class="nav__link is-active" href="branches.html" aria-current="page" data-key="1" style="--hue: 350">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-grid"/></svg></span>
+            <span class="nav__label">Mes branches</span>
+            <span class="nav__short" aria-hidden="true">Branches</span>
+            <span class="nav__num" aria-hidden="true">1</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav__link" href="notes.html" data-soon data-name="Notes et moyennes" data-key="2" style="--hue: 342">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-chart"/></svg></span>
+            <span class="nav__label">Notes et moyennes</span>
+            <span class="nav__short" aria-hidden="true">Notes</span>
+            <span class="nav__num" aria-hidden="true">2</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav__link" href="revision.html" data-soon data-name="Révision" data-key="3" style="--hue: 334">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-book"/></svg></span>
+            <span class="nav__label">Révision</span>
+            <span class="nav__short" aria-hidden="true">Révision</span>
+            <span class="nav__num" aria-hidden="true">3</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav__link" href="minuteurs.html" data-soon data-name="Minuteurs" data-key="4" style="--hue: 326">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-timer"/></svg></span>
+            <span class="nav__label">Minuteurs</span>
+            <span class="nav__short" aria-hidden="true">Minuteurs</span>
+            <span class="nav__num" aria-hidden="true">4</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav__link" href="agenda.html" data-soon data-name="Agenda" data-key="5" style="--hue: 318">
+            <span class="nav__bubble"><svg class="nav__icon ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+            <span class="nav__label">Agenda</span>
+            <span class="nav__short" aria-hidden="true">Agenda</span>
+            <span class="nav__num" aria-hidden="true">5</span>
+          </a>
+        </li>
+      </ol>
+    </nav>
+
+    <div class="side__foot">
+      <p class="side__hint">
+        <strong>Raccourcis clavier</strong>
+        <kbd>1</kbd> à <kbd>5</kbd> ouvrir une section<br>
+        <kbd>T</kbd> changer le thème
+      </p>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main id="main" class="main">
+    <div class="topbar">
+      <a class="back-link" href="index.html"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Accueil</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Passer en mode clair" aria-pressed="false">
+        <svg class="icon-sun ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>
+      </button>
+    </div>
+
+    <div class="content">
+      <header class="page-head">
+        <h1 class="page-title">Mes branches</h1>
+        <p class="page-sub">Tes branches et tes moyennes, sur 6. Les notes s’ajoutent dans «&nbsp;Notes et moyennes&nbsp;».</p>
+      </header>
+
+      <!-- STATS: filled by js/branches.js -->
+      <section class="stats" aria-label="Statistiques">
+        <article class="stat stat--main">
+          <h2 class="stat__label">Moyenne générale</h2>
+          <p class="stat__value"><span data-general>—</span><small>/6</small></p>
+          <p class="stat__meta" data-general-meta>Pas encore de notes.</p>
+        </article>
+        <article class="stat">
+          <h2 class="stat__label"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Meilleure branche</h2>
+          <p class="stat__name" data-best>—</p>
+          <p class="stat__meta" data-best-meta></p>
+        </article>
+        <article class="stat">
+          <h2 class="stat__label"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>À travailler</h2>
+          <p class="stat__name" data-worst>—</p>
+          <p class="stat__meta" data-worst-meta></p>
+        </article>
+      </section>
+
+      <!-- BRANCHES: the list of cards + the "add" form -->
+      <section aria-labelledby="branches-title">
+        <div class="section-head">
+          <h2 class="section-title" id="branches-title">Branches <span class="count" data-count></span></h2>
+          <button class="btn btn--primary" type="button" data-add-open aria-expanded="false" aria-controls="add-form">
+            <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une branche
+          </button>
+        </div>
+
+        <form class="branch-form panel" id="add-form" data-add-form hidden novalidate>
+          <div class="field">
+            <label for="add-name">Nom de la branche</label>
+            <input class="input" id="add-name" name="name" maxlength="40" autocomplete="off" placeholder="Ex. : Mathématiques">
+          </div>
+          <fieldset class="field">
+            <legend>Couleur</legend>
+            <div class="swatches" data-swatches="add"></div>
+          </fieldset>
+          <p class="form-error" data-error aria-live="polite"></p>
+          <div class="form-actions">
+            <button class="btn btn--ghost" type="button" data-add-close>Fermer</button>
+            <button class="btn btn--primary" type="submit">Ajouter</button>
+          </div>
+        </form>
+
+        <p class="empty" data-empty hidden>Pas encore de branche. Écris le nom de ta première branche juste au-dessus.</p>
+        <ul class="branch-list" data-list></ul>
+      </section>
+
+      <!-- CHART: one bar per branch -->
+      <section class="panel" aria-labelledby="chart-title">
+        <div class="section-head">
+          <h2 class="section-title" id="chart-title">Comparaison</h2>
+          <p class="chart__legend"><span class="chart__legend-line" aria-hidden="true"></span>4 = suffisant</p>
+        </div>
+        <div class="chart" data-chart></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+</body>
+</html>

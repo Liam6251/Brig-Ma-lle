@@ -1,7 +1,7 @@
 /* =============================================================
    BRIG MAËLLE · home page script
    1. Greeting, date and school year in the top bar
-   2. Triangle 1 (this page): show a small message instead of reloading
+   2. Logo link (this page): show a small message instead of reloading
    ============================================================= */
 (function () {
   'use strict';
@@ -29,7 +29,7 @@
   }
 
 
-  /* ---------- 2. TRIANGLE 1 ---------- */
+  /* ---------- 2. LOGO LINK ---------- */
   var homeLinks = document.querySelectorAll('a[aria-current="page"]');
   homeLinks.forEach(function (link) {
     link.addEventListener('click', function (event) {
