@@ -38,8 +38,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   because branch ids are random and only exist in her browser.
 - Block types: heading, text, list, steps, definition, remember, example, warning, tip,
   vocab, question. Text supports **bold** and ==highlight==. Full guide at the top of `js/revisions.js`.
-- `BM.revisionExample` = a sheet showing every block, opened by "Voir un exemple de fiche"
-  (hide with `BM.revisionSettings.showExample = false`).
+- `BM.revisionExample` = a sheet showing every block. Its "Voir un exemple de fiche" button is
+  HIDDEN (owner asked): `BM.revisionSettings.showExample = false`. Keep it as a model for new sheets.
 - Address: `revision.html#branche-ID` / `#fiche-ID` (back button works).
 - LATER (Agenda): when she adds a test, link it to a sheet. Hook = `testOf(sheet)` in `js/revision.js`.
   For now `test` and `date` are written by hand in the sheet.

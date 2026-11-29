@@ -52,7 +52,7 @@
      Not linked to any branch. It shows every kind of block,
      and opens with the "Voir un exemple" link.
      To hide that link, set showExample to false. */
-  BM.revisionSettings = { showExample: true };
+  BM.revisionSettings = { showExample: false };
 
   BM.revisionExample = {
     id: 'exemple',
