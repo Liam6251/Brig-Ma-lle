@@ -131,7 +131,13 @@
       fn();
       return;
     }
-    document.startViewTransition(fn);
+    var t = document.startViewTransition(fn);
+    // Two quick clicks: the browser skips the first animation (the change still
+    // happens). That's normal, so we ignore its "skipped" message.
+    var ignore = function () {};
+    t.ready.catch(ignore);
+    t.finished.catch(ignore);
+    t.updateCallbackDone.catch(ignore);
   };
 
   themeButtons.forEach(function (b) { b.addEventListener('click', toggleTheme); });
