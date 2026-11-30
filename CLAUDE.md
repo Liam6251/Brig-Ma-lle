@@ -200,7 +200,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Design inspired by a grades screen the owner liked (NOT a copy): filter pills with counts
   (Toutes / Insuffisantes < 4 / À surveiller 4–4,49 / Sans note), one card per branch with a colored
   folder TAB on top, glow in the branch color, ring (full = 6), pills: "bulletin" (average rounded
-  to the nearest ½), trend (how much the LAST grade moved the average), "Petits tests" average,
+  to the nearest ½), trend (how much the LAST grade moved the average), (no "Petits tests": owner removed small tests),
   "Dernière : 4,5 · 5 oct. · 2 notes".
 - Period: Semestre 1 / Semestre 2 / Année (saved in `bm-grades-period`; default = current semester).
   Semester 1 = August → January, semester 2 = February → July (auto from the date, can be changed).
@@ -215,12 +215,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   générale", Supprimer with confirmation; deleting also removes its grades, tests and their notes/photos).
   `notes.html#nouvelle-branche` opens the "new branch" window (used by links on other pages).
 - Big "Note" button → form: branch, grade (typed, comma OK, or quick buttons 3…6), type
-  Petit test ×½ / Test ×1 / Examen ×2 (= weight), optional link to a past Agenda test (fills title
+  Test ×1 / Examen ×2 (= weight; "Petit test ×½" REMOVED 2026-11-30, she has none: its button only shows to edit an old ×½ grade), optional link to a past Agenda test (fills title
   + date), title, date, semester.
 - Click a card → BRANCH PAGE (`notes.html#branche-ID`, Escape / back button = all branches):
   3 boxes S1 / S2 / Année (average + bulletin; clicking one = choose the period) and 4 TABS:
   1. "Mes notes": wide "+ Ajouter une note" + "Progression" chart (SVG: line = average after each
-     grade, dots = grades, dashed = 4) + 4 facts (best, lowest, count, small tests).
+     grade, dots = grades, dashed = 4) + 4 facts (best, lowest, count, exams average).
   2. "Toutes les notes": a TABLE LIKE EXCEL (owner asked): one row per semester of the period, grades
      from left to right (oldest first) with date + weight (×½ / ×1 / ×2), the semester average in the
      LAST column (+ bulletin); in "Année" a last row "Année". Click a grade = change / delete.

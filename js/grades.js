@@ -79,7 +79,9 @@
     return d ? d.toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' }) : '';
   };
   const TYPE = { 0.5: 'Petit test', 1: 'Test', 2: 'Examen' };
-  const WEIGHTS = [[0.5, 'Petit test ×½'], [1, 'Test ×1'], [2, 'Examen ×2']];
+  // The types she can choose (owner: she has no small tests, so no "Petit test ×½";
+  // an old grade with ×½ still counts with its weight)
+  const WEIGHTS = [[1, 'Test ×1'], [2, 'Examen ×2']];
 
 
   /* ---------- 2. MATH ---------- */
@@ -234,7 +236,6 @@
     const grades = gradesOf(branch.id, period);
     const avg = average(branch.id, period);
     const state = stateOf(avg);
-    const small = grades.filter((g) => Number(g.weight) === 0.5);
     const last = grades[grades.length - 1];
     return `
       <li>
@@ -248,10 +249,6 @@
                 ? '<span class="pill pill--plain">Pas encore de note</span>'
                 : `<span class="pill pill--bulletin is-${avg < 4 ? 'low' : 'ok'}">bulletin ${bullText(bulletin(avg))}</span>${trendPill(trend(grades))}`}
               ${state === 'low' ? '<span class="pill pill--alert">Insuffisante</span>' : state === 'watch' ? '<span class="pill pill--watch">À surveiller</span>' : ''}
-            </span>
-            <span class="gcard__small">Petits tests
-              <b>${small.length ? D.format(weighted(small)) : '—'}</b>
-              <span>${small.length ? `${small.length} note${small.length > 1 ? 's' : ''}` : 'aucun'}</span>
             </span>
             <span class="gcard__last">${last
               ? `Dernière : <b class="v-${last.value < 4 ? 'low' : 'ok'}">${short(last.value)}</b>${last.date ? ` · ${dateText(last.date)}` : ''} · ${grades.length} note${grades.length > 1 ? 's' : ''}`
@@ -361,7 +358,7 @@
           ${tfoot}
         </table>
       </div>
-      <p class="sheet__hint">${icon('pencil')}Touche une note pour la changer · ×½ petit test · ×1 test · ×2 examen</p>`;
+      <p class="sheet__hint">${icon('pencil')}Touche une note pour la changer · ×1 test · ×2 examen</p>`;
   }
 
 
@@ -466,12 +463,12 @@
   // Small facts under the chart
   function renderFacts(grades) {
     const values = grades.map((g) => g.value);
-    const small = grades.filter((g) => Number(g.weight) === 0.5);
+    const exams = grades.filter((g) => Number(g.weight) === 2);
     const facts = [
       ['Meilleure note', values.length ? short(Math.max(...values)) : '—'],
       ['Plus basse', values.length ? short(Math.min(...values)) : '—'],
       ['Notes', String(grades.length)],
-      ['Petits tests', small.length ? D.format(weighted(small)) : '—']
+      ['Examens', exams.length ? D.format(weighted(exams)) : '—']
     ];
     $('[data-gv-facts]').innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
@@ -624,6 +621,9 @@
     $('[data-quick]').innerHTML = QUICK.map((n) =>
       `<button class="quick__btn ${n < 4 ? 'is-low' : ''}" type="button" data-quick-value="${n}" aria-pressed="${current === n}">${short(n)}</button>`).join('');
     document.querySelectorAll('[data-weight]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.weight) === form.weight)));
+    // "Petit test" is gone: its button shows only to change an old grade that has it
+    const oldSmall = document.querySelector('[data-weight="0.5"]');
+    if (oldSmall) oldSmall.hidden = form.weight !== 0.5;
     document.querySelectorAll('[data-sem]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.sem) === form.semester)));
 
     // Tests of the Agenda for this branch, up to today (most recent first)
