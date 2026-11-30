@@ -21,6 +21,7 @@
   --ink-green: #5fd39a;
   --ink-orange: #ffa552;
   --ink-purple: #bd92ff;
+  --ink-yellow: #ffd84a;
 }
 
 :root[data-theme="light"] {
@@ -32,6 +33,7 @@
   --ink-green: #12864b;
   --ink-orange: #d26600;
   --ink-purple: #7b3fe4;
+  --ink-yellow: #f2b600;
 }
 
 .view {
@@ -973,6 +975,29 @@
 .ink-dot--green { background: var(--ink-green); }
 .ink-dot--orange { background: var(--ink-orange); }
 .ink-dot--purple { background: var(--ink-purple); }
+.ink-dot--yellow { background: var(--ink-yellow); }
+
+/* TABLET (finger / stylus screen): bigger color and size dots, easier to hit.
+   No text selection or "copy" bubble when a finger stays on the toolbar (iPad). */
+@media (pointer: coarse) {
+  .ink-dot {
+    width: 36px;
+    height: 36px;
+  }
+
+  .size-dot {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.board__bar,
+.board__pages {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
 
 .ink-dot[aria-checked="true"] {
   border-color: transparent;

@@ -287,6 +287,22 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Ctrl + wheel / trackpad pinch zooms on a computer, the wheel moves when zoomed. "150 %" pill in
   the corner = back to 100 %. A new test opens at 100 %. Canvas transform + CSS vars --z/--px/--py
   (background squares follow).
+  TABLET QoL (owner: "she is on a tablet most of the time", 2026-11-30):
+  - Each tool REMEMBERS its own color + size (`bm-board-tools` = { tool, color, size, multi,
+    pen:{color,size}, hl:{color,size}, eraser:{size}, lastDraw }; old saves are migrated).
+    Highlighter default = new color JAUNE (`--ink-yellow`), size 2. Color picked while erasing →
+    back to the last pen / highlighter.
+  - Highlighter strokes are drawn FIRST in redraw() (under the ink).
+  - TRAIT DROIT: still (< 5 board units) for 550 ms at the end of a line (path ≥ 30) → 2 points,
+    average pressure; then the end follows the finger; ≤ 6° from flat / vertical snaps (`armHold`,
+    `snapStraight`). Small vibration.
+  - 2-FINGER TAP = undo (one touch mode): both land < 180 ms apart, move < 12 px, first lifts
+    < 320 ms, second lifts within 250 ms (`tapWait`). A palm that landed earlier + a quick finger
+    stays a dot.
+  - Eraser circle (live canvas, `drawCursor`) on mouse / stylus hover and while erasing; stylus
+    eraser end (button 5 / buttons & 32) erases with any tool. Keys P / S / G = stylo / surligneur /
+    gomme. One-time tip toast after her first line (`bm-board-tip`, device only).
+  - Coarse pointer: bigger color (36 px) and size (44 px) dots; no text selection / callout on the bar.
 - Liam writes the sheets (with Claude) in `js/revisions.js` → `BM.revisions`. She can't edit them.
 - LINK SHEET ↔ TEST: same branch NAME (capitals/accents ignored) AND
   sheet `test` = her test title (best), or sheet `title` = test title, or sheet `date` = test date.

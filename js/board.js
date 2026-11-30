@@ -13,6 +13,15 @@
        in (up to 400 %) and slide with 2 fingers to move. On a computer:
        Ctrl + mouse wheel (or pinch on the trackpad). The "150 %" button
        in the corner of the board goes back to 100 %.
+     - Comfort (QoL):
+         · the pen and the highlighter each REMEMBER their own color and
+           size (highlighter = yellow and thick by default)
+         · highlighter strokes are drawn UNDER the ink (text stays sharp)
+         · TRAIT DROIT: keep the finger / stylus still for a moment at the
+           end of a line → it becomes straight (almost flat = perfectly flat)
+         · tap with 2 FINGERS = undo (one touch mode)
+         · the eraser shows a circle; the eraser end of a stylus erases
+         · computer keys: P = stylo, S = surligneur, G = gomme
 
    HOW IT WORKS
    A drawing is saved as a list of "strokes" (one stroke = the finger
@@ -44,8 +53,13 @@
     { key: 'blue', name: 'Bleu' },
     { key: 'green', name: 'Vert' },
     { key: 'orange', name: 'Orange' },
-    { key: 'purple', name: 'Violet' }
+    { key: 'purple', name: 'Violet' },
+    { key: 'yellow', name: 'Jaune' }
   ];
+  const HOLD_MS = 550;                   // still this long at the end of a line = straight line
+  const HOLD_MOVE = 5;                   // moving less than this (board units) = "still"
+  const TAP_MS = 320;                    // 2 fingers down + up within this time = a tap (undo)
+  const TAP_MOVE = 12;                   // px: a tap barely moves
   const BACKGROUNDS = [
     { key: 'grid', name: 'Carreaux' },
     { key: 'lines', name: 'Lignes' },
@@ -63,9 +77,41 @@
     let pageIndex = 0;
     let undoStack = [];                  // older versions of the page (for ↶)
     let redoStack = [];                  // versions removed by ↶ (for ↷)
-    // multi: false = one touch only (she can rest her palm), saved with the tools
-    let tools = { tool: 'pen', color: 'ink', size: 1, multi: false };
-    try { Object.assign(tools, JSON.parse(localStorage.getItem(TOOLS_KEY)) || {}); } catch (e) { /* ignore */ }
+    // multi: false = one touch only (she can rest her palm), saved with the tools.
+    // color / size = what the CURRENT tool uses. pen / hl / eraser = what each tool
+    // remembers (switching tool brings back its own color and size).
+    let tools = {
+      tool: 'pen', color: 'ink', size: 1, multi: false,
+      pen: { color: 'ink', size: 1 }, hl: { color: 'yellow', size: 2 }, eraser: { size: 2 }
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(TOOLS_KEY));
+      if (saved && typeof saved === 'object') {
+        Object.assign(tools, saved);
+        // Saved by an older version (no memory per tool yet): the pen keeps her color / size
+        if (!saved.pen) tools.pen = { color: saved.color || 'ink', size: saved.size || 1 };
+        if (!saved.hl) tools.hl = { color: 'yellow', size: 2 };
+        if (!saved.eraser) tools.eraser = { size: 2 };
+      }
+    } catch (e) { /* ignore */ }
+    const okColor = (c) => COLORS.some((x) => x.key === c);
+    const okSize = (n) => n === 1 || n === 2 || n === 3;
+    if (!['pen', 'hl', 'eraser'].includes(tools.tool)) tools.tool = 'pen';
+    ['pen', 'hl'].forEach((t) => {
+      if (!okColor(tools[t].color)) tools[t].color = t === 'hl' ? 'yellow' : 'ink';
+      if (!okSize(tools[t].size)) tools[t].size = t === 'hl' ? 2 : 1;
+    });
+    if (!okSize(tools.eraser.size)) tools.eraser.size = 2;
+
+    // Change tool: it brings back its own color and size
+    function useTool(t) {
+      tools.tool = t;
+      const mem = tools[t];
+      if (mem.color) tools.color = mem.color;
+      tools.size = mem.size;
+      if (t !== 'eraser') tools.lastDraw = t;   // a color picked while erasing goes back to this tool
+    }
+    useTool(tools.tool);
 
     // Fingers / stylus touching the board right now (see part 7)
     const drawing = new Map();           // pointer id → { stroke, path, touch }
@@ -84,6 +130,8 @@
     let lastErase = null;
     let frame = 0;
     let deleteArmed = 0;                 // "delete page" needs 2 clicks
+    let cursorPt = null;                 // where the eraser circle is shown (board units)
+    let tapWait = null;                  // 2-finger tap: waiting for the 2nd finger to lift
 
     /* ---------- 2. HTML ---------- */
     const toolBtn = (key, label, ic) =>
@@ -276,10 +324,14 @@
     }
 
     // Draw the whole page again (after undo, eraser, new page, theme...)
+    // The highlighter goes first (UNDER the ink), so written text stays sharp.
     function redraw() {
       clear(mainCtx);
       clear(liveCtx);
-      page().strokes.forEach((s) => drawStroke(mainCtx, s));
+      const strokes = page().strokes;
+      strokes.forEach((s) => { if (s.tool === 'hl') drawStroke(mainCtx, s); });
+      strokes.forEach((s) => { if (s.tool !== 'hl') drawStroke(mainCtx, s); });
+      drawCursor();
     }
 
     // While drawing: only the "live" layer is redrawn, once per frame (60 fps)
@@ -295,6 +347,58 @@
     function drawLiveNow() {
       clear(liveCtx);
       drawing.forEach((d) => drawStroke(liveCtx, d.stroke));
+      drawCursor();
+    }
+
+    // Eraser: a thin circle shows what will be erased (mouse / stylus hover, or while erasing)
+    function drawCursor() {
+      if (!cursorPt || tools.tool !== 'eraser' || !rect || !rect.width) return;
+      const r = ERASER[tools.size] || ERASER[2];
+      const px = W / (rect.width * view.z);           // 1 screen pixel, in board units
+      liveCtx.save();
+      liveCtx.beginPath();
+      liveCtx.arc(cursorPt[0], cursorPt[1], r, 0, Math.PI * 2);
+      liveCtx.fillStyle = palette.ink;
+      liveCtx.globalAlpha = 0.08;
+      liveCtx.fill();
+      liveCtx.globalAlpha = 0.6;
+      liveCtx.lineWidth = 1.5 * px;
+      liveCtx.strokeStyle = palette.ink;
+      liveCtx.stroke();
+      liveCtx.restore();
+    }
+
+    function setCursor(pt) {
+      cursorPt = pt;
+      scheduleLive();
+    }
+
+    /* TRAIT DROIT: she keeps the finger / stylus still at the end of a line
+       → the line becomes straight. Moving afterwards moves its end (like a ruler).
+       Almost flat (or almost vertical) = perfectly flat (or vertical). */
+    function armHold(id, d, pt) {
+      clearTimeout(d.hold);
+      d.holdAt = pt;
+      if (d.straight || d.path < 30) return;          // too short: a dot or a small letter
+      d.hold = setTimeout(() => {
+        if (drawing.get(id) !== d) return;
+        d.straight = true;
+        const pts = d.stroke.pts;
+        // Same thickness all along: the average pressure of the line
+        const p = Math.round((pts.reduce((sum, q) => sum + q[2], 0) / pts.length) * 100) / 100;
+        d.stroke.pts = [[pts[0][0], pts[0][1], p], [pts[pts.length - 1][0], pts[pts.length - 1][1], p]];
+        snapStraight(d);
+        if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* ignore */ } }
+        scheduleLive();
+      }, HOLD_MS);
+    }
+
+    // Almost horizontal / vertical (≤ 6°) → exactly horizontal / vertical
+    function snapStraight(d) {
+      const [a, b] = d.stroke.pts;
+      const angle = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI);
+      if (angle < 6 || angle > 174) b[1] = a[1];
+      else if (Math.abs(angle - 90) < 6) b[0] = a[0];
     }
 
 
@@ -384,6 +488,8 @@
 
     // Forget a line that was in fact the hand, and ignore that touch until it lifts
     function dropPointer(id) {
+      const d = drawing.get(id);
+      if (d) clearTimeout(d.hold);
       drawing.delete(id);
       blocked.add(id);
       try { live.releasePointerCapture(id); } catch (err) { /* ignore */ }
@@ -397,11 +503,15 @@
       scheduleLive();
     }
 
+    // The eraser end of a stylus (or its eraser button) erases, whatever the tool
+    const penEraser = (e) => e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) === 32);
+
     live.addEventListener('pointerdown', (e) => {
-      if (e.button > 0) return;                           // right click
+      if (e.button > 0 && !penEraser(e)) return;          // right click
       e.preventDefault();
       const id = e.pointerId;
       const touch = e.pointerType === 'touch';
+      const now = performance.now();
 
       // A stylus: from now on touches are the hand. Lines started by a touch are dropped.
       if (e.pointerType === 'pen') {
@@ -423,11 +533,12 @@
         // wait and see (zoom, or palm + finger?)
         if (!tools.multi && touch && eraserId === null && drawing.size === 1 && first.touch && first.path < SMALL_PATH) {
           try { live.setPointerCapture(id); } catch (err) { /* ignore */ }
+          clearTimeout(first.hold);
           drawing.delete(firstId);
           drawLiveNow();
           pending = {
-            a: { id: firstId, pts: first.stroke.pts, start: first.screen, now: first.screen },
-            b: { id, pts: [pointFrom(e)], start: [e.clientX, e.clientY], now: [e.clientX, e.clientY] }
+            a: { id: firstId, pts: first.stroke.pts, start: first.screen, now: first.screen, t0: first.t0 },
+            b: { id, pts: [pointFrom(e)], start: [e.clientX, e.clientY], now: [e.clientX, e.clientY], t0: now }
           };
           return;
         }
@@ -442,18 +553,24 @@
       try { live.setPointerCapture(id); } catch (err) { /* ignore */ }
       const pt = pointFrom(e);
 
-      if (tools.tool === 'eraser') {
+      if (tools.tool === 'eraser' || penEraser(e)) {
         eraserId = id;
         eraserPath = 0;
         remember();
         erasedAny = false;
         lastErase = null;
         eraseAt(pt);
+        if (tools.tool === 'eraser') setCursor(pt);
       } else {
-        drawing.set(id, { stroke: newStroke([pt]), path: 0, touch, screen: [e.clientX, e.clientY] });
+        const d = { stroke: newStroke([pt]), path: 0, touch, screen: [e.clientX, e.clientY], t0: now };
+        drawing.set(id, d);
+        armHold(id, d, pt);
         scheduleLive();
       }
     });
+
+    // Mouse / stylus hovering with the eraser: show the circle. Leaving: hide it.
+    live.addEventListener('pointerleave', () => { if (cursorPt) setCursor(null); });
 
     live.addEventListener('pointermove', (e) => {
       const id = e.pointerId;
@@ -502,7 +619,14 @@
       }
 
       const d = drawing.get(id);
-      if (!d && id !== eraserId) return;
+      if (!d && id !== eraserId) {
+        // Hovering (mouse, or stylus above the screen) with the eraser: move the circle
+        if (tools.tool === 'eraser' && e.pointerType !== 'touch') {
+          rect = rect || paper.getBoundingClientRect();
+          setCursor(pointFrom(e));
+        }
+        return;
+      }
       e.preventDefault();
       // getCoalescedEvents = all the small moves between two frames (smoother lines)
       const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -511,22 +635,63 @@
         if (id === eraserId) {
           if (lastErase) eraserPath += Math.hypot(pt[0] - lastErase[0], pt[1] - lastErase[1]);
           eraseAt(pt);
+          if (tools.tool === 'eraser') cursorPt = pt;
+          return;
+        }
+        // Straight line: the end follows the finger
+        if (d.straight) {
+          const end = d.stroke.pts[1];
+          end[0] = pt[0];
+          end[1] = pt[1];
+          snapStraight(d);
           return;
         }
         const last = d.stroke.pts[d.stroke.pts.length - 1];
         const step = Math.hypot(pt[0] - last[0], pt[1] - last[1]);
         if (step >= 1.2) { d.stroke.pts.push(pt); d.path += step; }
+        // Moved since the timer started: start it again (she is not still)
+        if (!d.holdAt || dist(pt, d.holdAt) > HOLD_MOVE) armHold(id, d, pt);
       });
-      if (d) scheduleLive();
+      scheduleLive();
     });
+
+    // 2-finger tap = undo (like in note apps). A small message says it.
+    function tapUndo() {
+      if (!undoStack.length) return;
+      undo();
+      if (BM.toast) BM.toast('Annulé. (↷ dans la barre pour refaire)', { duration: 1800 });
+    }
 
     function endStroke(e) {
       const id = e.pointerId;
+      const now = performance.now();
+      // The 2nd finger of a 2-finger tap lifts quickly too → undo
+      if (tapWait && id === tapWait.id) {
+        blocked.delete(id);
+        const quick = now < tapWait.until;
+        tapWait = null;
+        if (quick) tapUndo();
+        return;
+      }
       if (blocked.delete(id)) return;                     // a palm lifted: nothing to do
-      // Still not sure and one lifts: it was a quick tap (a dot) by the finger
+      // Still not sure and one lifts
       if (pending && (id === pending.a.id || id === pending.b.id)) {
         const win = id === pending.a.id ? pending.a : pending.b;
-        chooseWriter(win, win === pending.a ? pending.b : pending.a);
+        const other = win === pending.a ? pending.b : pending.a;
+        // 2 fingers landed together, barely moved and lift fast = a 2-FINGER TAP (undo).
+        // (A palm lands long before the finger, so writing a dot with the hand down stays a dot.)
+        const together = Math.abs(pending.b.t0 - pending.a.t0) < 180;
+        const fast = now - Math.min(pending.a.t0, pending.b.t0) < TAP_MS;
+        const still = dist(pending.a.start, pending.a.now) < TAP_MOVE && dist(pending.b.start, pending.b.now) < TAP_MOVE;
+        if (together && fast && still) {
+          pending = null;
+          blocked.add(other.id);
+          tapWait = { id: other.id, until: now + 250 };
+          drawLiveNow();
+          return;
+        }
+        // Otherwise it was a quick tap (a dot) by this finger
+        chooseWriter(win, other);
       }
       // End of the zoom: the other finger must not start writing
       if (gesture && (id === gesture.a.id || id === gesture.b.id)) {
@@ -536,17 +701,33 @@
       }
       if (id === eraserId) {
         eraserId = null;
+        if (e.pointerType === 'touch') cursorPt = null;  // a finger: the circle goes with it
+        drawLiveNow();
         if (erasedAny) changed(); else undoStack.pop();   // nothing erased: forget the copy
         return;
       }
       const d = drawing.get(id);
       if (!d) return;
+      clearTimeout(d.hold);
       drawing.delete(id);
       remember();
       page().strokes.push(d.stroke);
-      drawStroke(mainCtx, d.stroke);
+      // A highlight goes UNDER the ink: draw the page again. Ink: just add it on top.
+      if (d.stroke.tool === 'hl') redraw(); else drawStroke(mainCtx, d.stroke);
       drawLiveNow();
       changed();
+      showTipOnce();
+    }
+
+    // After her very first line (once per device): the 2 gestures she cannot guess
+    function showTipOnce() {
+      try {
+        if (localStorage.getItem('bm-board-tip')) return;
+        localStorage.setItem('bm-board-tip', '1');
+      } catch (err) { return; }
+      if (BM.toast) {
+        BM.toast('Astuce : reste immobile à la fin d’un trait = ligne droite. Tape à 2 doigts = annuler.', { duration: 9000 });
+      }
     }
 
     // Computer: Ctrl + wheel (= pinch on a trackpad) zooms. When zoomed, the wheel moves the board.
@@ -624,12 +805,16 @@
       const b = e.target.closest('button');
       if (!b || !root.contains(b)) return;
       if (b.dataset.tool) {
-        tools.tool = b.dataset.tool;
+        useTool(b.dataset.tool);
+        if (tools.tool !== 'eraser' && cursorPt) setCursor(null);
       } else if (b.dataset.color) {
+        // Picking a color while erasing = back to the last pen / highlighter
+        if (tools.tool === 'eraser') useTool(tools.lastDraw || 'pen');
         tools.color = b.dataset.color;
-        if (tools.tool === 'eraser') tools.tool = 'pen';   // picking a color = back to the pen
+        tools[tools.tool].color = tools.color;            // this tool remembers it
       } else if (b.dataset.size) {
         tools.size = Number(b.dataset.size);
+        tools[tools.tool].size = tools.size;
       } else if (b.hasAttribute('data-zoom-reset')) {
         resetView();
         return;
@@ -698,9 +883,19 @@
       if (!root.offsetParent && !root.classList.contains('is-focus')) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'textarea' || tag === 'input') return;
+      if (tag === 'select' || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-      else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+      const k = e.key.toLowerCase();
+      if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+      // P = stylo, S = surligneur, G = gomme (keyboard of a tablet or a computer)
+      else if (!mod && !e.altKey && ({ p: 'pen', s: 'hl', g: 'eraser' })[k]) {
+        e.preventDefault();
+        useTool(({ p: 'pen', s: 'hl', g: 'eraser' })[k]);
+        if (tools.tool !== 'eraser' && cursorPt) setCursor(null);
+        saveTools();
+        updateBar();
+      }
     });
 
     // Redraw when the size changes (rotation, window, "Agrandir")
