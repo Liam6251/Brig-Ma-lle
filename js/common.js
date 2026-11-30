@@ -195,6 +195,38 @@
   applySettings();
 
 
+  /* ---------- 3b. AUTOMATIC COPIES ----------
+     Once a day (the first time she opens the site that day), we keep a copy of
+     her branches, grades, tests, timer sessions and goals in "bm-snapshots".
+     The 7 last days are kept. Réglages → Données → "Copies automatiques" can
+     bring one back (after a mistake). Photos and drawings are not in it. */
+  var SNAP_KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals'];
+  BM.snapshots = {
+    list: function () {
+      try { return JSON.parse(store.get('bm-snapshots')) || []; } catch (e) { return []; }
+    },
+    save: function (list) {
+      // If the browser is full, drop the oldest copies until it fits
+      while (list.length) {
+        try { localStorage.setItem('bm-snapshots', JSON.stringify(list)); return true; } catch (e) { list.pop(); }
+      }
+      return false;
+    }
+  };
+  (function takeDailyCopy() {
+    var d = new Date();
+    var day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var keys = {};
+    SNAP_KEYS.forEach(function (k) { var v = store.get(k); if (v !== null && v !== undefined) keys[k] = v; });
+    if (!keys['bm-data']) return;                       // nothing to keep yet
+    var list = BM.snapshots.list();
+    if (list[0] && list[0].day === day) return;         // already done today
+    if (list[0] && JSON.stringify(list[0].keys) === JSON.stringify(keys)) return;   // nothing changed
+    list.unshift({ day: day, savedAt: Date.now(), keys: keys });
+    BM.snapshots.save(list.slice(0, 7));
+  })();
+
+
   /* ---------- 4. TOAST ---------- */
   var toastEl = document.querySelector('[data-toast]');
   var toastTimer = 0;
@@ -380,6 +412,14 @@
       { group: 'Actions', title: 'Ajouter un test', sub: 'Agenda', icon: 'plus', href: 'agenda.html#nouveau-' },
       { group: 'Actions', title: 'Ajouter une branche', sub: 'Notes et moyennes', icon: 'plus', href: 'notes.html#nouvelle-branche' },
       { group: 'Actions', title: 'Changer de thème (clair / sombre)', sub: 'Touche T', icon: 'sparkle', run: toggleTheme },
+      { group: 'Actions', title: 'Sauvegarder mes données', sub: 'Télécharger un fichier de sauvegarde', icon: 'gear', href: 'reglages.html#donnees' },
+      { group: 'Actions', title: 'Revenir à une copie d’hier', sub: 'Copies automatiques (7 jours)', icon: 'gear', href: 'reglages.html#donnees' },
+      { group: 'Actions', title: 'Vérifier et réparer mes données', sub: 'Dépannage', icon: 'gear', href: 'reglages.html#depannage' },
+      { group: 'Actions', title: 'Mode léger (site lent)', sub: 'Sans animations ni fond qui bouge', icon: 'sparkle', run: function () {
+        BM.settings.set('motion', 'reduced');
+        BM.settings.set('bg', false);
+        BM.toast('Mode léger activé.');
+      } },
       { group: 'Actions', title: 'Accueil : Orbite / Triangles', sub: 'Changer la page d’accueil', icon: 'sparkle', run: function () {
         BM.settings.set('home', BM.settings.get('home') === 'triangles' ? 'orbit' : 'triangles');
         if (document.querySelector('[data-orbit]')) location.reload();

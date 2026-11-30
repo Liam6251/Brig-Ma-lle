@@ -133,5 +133,21 @@
     })).catch(() => ({}));
   }
 
-  BM.notesDB = { getNotes, saveNotes, listFiles, addFile, deleteFile, deleteKey, summary };
+  /* ---------- BACKUP ----------
+     All her written notes and drawings (not the photos: too big for a text backup),
+     and putting them back from a backup. */
+  function allNotes() {
+    return run('notes', 'readonly', (s) => s.getAll()).then((list) => list || []).catch(() => []);
+  }
+
+  function putNotes(list) {
+    return open().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction('notes', 'readwrite');
+      (list || []).forEach((n) => { if (n && n.key) tx.objectStore('notes').put(n); });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    }));
+  }
+
+  BM.notesDB = { getNotes, saveNotes, listFiles, addFile, deleteFile, deleteKey, summary, allNotes, putNotes };
 })();

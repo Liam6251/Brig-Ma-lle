@@ -106,6 +106,28 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Home orbit: a test today/tomorrow → Agenda and Révision spheres pulse (`.orb__pulse`).
 - Grade table: test title in each cell, "+" at the end of each semester row (`data-gv-add-sem`).
 - "?" = shortcuts list (Réglages #raccourcis). Phones: browser bar color follows the page background.
+- UNDO MESSAGE: 8 s, a bar shows the time left (`.toast__bar`), it waits while the mouse / focus is on it.
+  Also after "Remettre à zéro", "Tout effacer" (IndexedDB deleted + reload only if not undone),
+  "Mode léger", "Remettre l'apparence", "Tout réparer", "Revenir ici" (copies).
+- "RETOUR / SUIVANT" BUBBLE (owner asked: big, always visible): js/common.js part 8b adds a fixed
+  `.navpill` bottom-left on every page (above the dock on phones; toasts move up when it shows).
+  "← Retour" when there is a step back INSIDE the site, "→" only after going back. Steps are counted:
+  `history.state.bmDepth` + sessionStorage `bm-nav-cur` / `bm-nav-max`; history.pushState and
+  replaceState are wrapped so every page's own pushState keeps working. Hidden on the full-screen board.
+- AUTOMATIC COPIES: js/common.js part 3b saves bm-data / bm-timer / bm-grade-goals once a day
+  (first visit of the day = state BEFORE today's changes) in `bm-snapshots` (7 days, drops the oldest
+  if the browser is full). `BM.snapshots.list()`. Réglages → Données lists them ("Revenir ici").
+- RÉGLAGES QoL: search box (filters rows / groups, accents ignored, `data-k` = extra keywords);
+  Données: protection (navigator.storage.persist + space used), backup as FILE or text, with her
+  written notes + drawings (IndexedDB "notes" store, `NDB.allNotes` / `putNotes`; photos not
+  included), "Dernière sauvegarde" (orange after 14 days), restore PREVIEW while pasting + "Revenir à
+  avant" for 7 days (`bm-before-restore`), automatic copies, export grades for Excel (.csv with ";"
+  + BOM, or tab-separated copy). New group DÉPANNAGE: "Vérifier mes données" (finds and repairs:
+  missing lists, duplicate ids, nameless/colorless branches, grades/tests whose branch is lost →
+  moved to a "Branche récupérée" (never deleted), grades outside 1–6, unknown type, missing
+  semester/date/title), "Mode léger", "Remettre l'apparence", and FAQ answers (details/summary).
+  The search window (Ctrl K) also offers: sauvegarder, copie d'hier, vérifier, mode léger.
+- `.main` has `overflow-x: clip` (3D entrances never make the page scroll sideways).
 
 ## Réglages (decided)
 - Saved in localStorage `bm-settings` via `BM.settings` (js/common.js: get / set / all / reset).

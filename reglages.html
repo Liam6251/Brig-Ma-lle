@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="css/settings.css">
   <script src="js/common.js" defer></script>
   <script src="js/data.js" defer></script>
+  <script src="js/notes-db.js" defer></script>
   <script src="js/settings.js" defer></script>
 </head>
 <body>
@@ -189,9 +190,18 @@
         <p class="page-sub">Couleurs, thème, texte et options. Tout s’enregistre tout seul.</p>
       </header>
 
+      <!-- Search a setting: hides the rows that don't match (js/settings.js) -->
+      <div class="set-search">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr-only" for="set-search">Chercher un réglage</label>
+        <input class="set-search__input" id="set-search" type="search" data-set-search autocomplete="off"
+               placeholder="Chercher un réglage… (couleur, son, sauvegarde, lent…)">
+        <p class="set-search__none" data-set-search-none hidden>Aucun réglage trouvé. Essaie un autre mot.</p>
+      </div>
+
       <div class="set-layout">
         <nav class="set-nav" aria-label="Groupes de réglages">
-          <ol class="set-nav__list"><li><button class="set-nav__link" type="button" data-goto="apparence"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>Apparence</button></li><li><button class="set-nav__link" type="button" data-goto="profil"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>Profil</button></li><li><button class="set-nav__link" type="button" data-goto="ecole"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>École</button></li><li><button class="set-nav__link" type="button" data-goto="minuteur"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Minuteur</button></li><li><button class="set-nav__link" type="button" data-goto="agenda-set"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Agenda</button></li><li><button class="set-nav__link" type="button" data-goto="revision-set"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Révision</button></li><li><button class="set-nav__link" type="button" data-goto="donnees"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Données</button></li><li><button class="set-nav__link" type="button" data-goto="raccourcis"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg>Raccourcis</button></li></ol>
+          <ol class="set-nav__list"><li><button class="set-nav__link" type="button" data-goto="apparence"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>Apparence</button></li><li><button class="set-nav__link" type="button" data-goto="profil"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>Profil</button></li><li><button class="set-nav__link" type="button" data-goto="ecole"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>École</button></li><li><button class="set-nav__link" type="button" data-goto="minuteur"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Minuteur</button></li><li><button class="set-nav__link" type="button" data-goto="agenda-set"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Agenda</button></li><li><button class="set-nav__link" type="button" data-goto="revision-set"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Révision</button></li><li><button class="set-nav__link" type="button" data-goto="donnees"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Données</button></li><li><button class="set-nav__link" type="button" data-goto="depannage"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Dépannage</button></li><li><button class="set-nav__link" type="button" data-goto="raccourcis"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg>Raccourcis</button></li></ol>
         </nav>
 
         <div class="set-groups">
@@ -365,37 +375,119 @@
           <section class="set-group panel" id="donnees" aria-labelledby="donnees-title">
             <header class="set-group__head">
               <span class="set-group__icon"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg></span>
-              <div><h2 class="set-group__title" id="donnees-title">Données</h2><p class="set-group__sub">Tout est enregistré sur cet appareil.</p></div>
+              <div><h2 class="set-group__title" id="donnees-title">Données</h2><p class="set-group__sub">Tout est enregistré sur cet appareil, dans ce navigateur.</p></div>
             </header>
             <div class="set-row">
               <div class="set-row__text"><p class="set-row__label">Ce qui est enregistré</p></div>
               <div class="set-row__control"><p class="set-count" data-counts></p></div>
             </div>
-            <div class="set-row set-row--wide">
-              <div class="set-row__text"><p class="set-row__label">Sauvegarde</p><p class="set-row__hint">Copie tes branches, notes, tests et réglages pour les garder ailleurs (par exemple dans un message à toi-même). Les dessins et photos ne sont pas inclus.</p></div>
-              <div class="set-row__control"><button class="btn btn--ghost" type="button" data-backup-copy><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Copier la sauvegarde</button></div>
+            <!-- Storage protection: some browsers (iPad, iPhone) can erase a site that is rarely opened -->
+            <div class="set-row set-row--wide" data-k="protection protéger stockage place mémoire effacé perdu">
+              <div class="set-row__text"><p class="set-row__label">Protection <span class="set-status" data-persist-status></span></p><p class="set-row__hint">Demande au navigateur de ne jamais effacer tes données, même s’il manque de place. <span data-storage-use></span></p></div>
+              <div class="set-row__control"><button class="btn btn--ghost" type="button" data-persist><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Protéger mes données</button></div>
+            </div>
+            <div class="set-row set-row--wide" data-k="sauvegarde backup copie fichier télécharger exporter garder">
+              <div class="set-row__text"><p class="set-row__label">Sauvegarde</p><p class="set-row__hint">Garde une copie ailleurs (un fichier, ou un message à toi-même). <span data-last-backup></span></p></div>
+              <div class="set-row__control"><div class="set-restore">
+                <div class="set-actions">
+                  <button class="btn btn--primary" type="button" data-backup-download><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Télécharger un fichier</button>
+                  <button class="btn btn--ghost" type="button" data-backup-copy><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Copier le texte</button>
+                </div>
+                <label class="switch"><input type="checkbox" data-backup-notes checked><span class="switch__ui" aria-hidden="true"></span><span>Avec mes notes écrites et mes dessins <small data-notes-count></small></span></label>
+              </div></div>
             </div>
             <textarea class="input set-backup" data-backup-text hidden readonly aria-label="Texte de la sauvegarde"></textarea>
-            <div class="set-row set-row--wide">
-              <div class="set-row__text"><p class="set-row__label">Restaurer</p><p class="set-row__hint">Colle une sauvegarde, ou choisis un fichier.</p></div>
+            <div class="set-row set-row--wide" data-k="restaurer récupérer remettre sauvegarde fichier coller">
+              <div class="set-row__text"><p class="set-row__label">Restaurer</p><p class="set-row__hint">Colle une sauvegarde, ou choisis le fichier. Tu vois ce qu’elle contient avant.</p></div>
               <div class="set-row__control"><div class="set-restore">
                 <label class="sr-only" for="restore-text">Sauvegarde à restaurer</label>
                 <textarea class="input set-backup" id="restore-text" data-restore-text placeholder="Colle ta sauvegarde ici…"></textarea>
+                <p class="set-preview" data-restore-preview hidden></p>
                 <div class="set-actions">
                   <button class="btn btn--ghost" type="button" data-restore-file><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Choisir un fichier</button>
                   <input type="file" accept=".json,.txt,application/json,text/plain" data-restore-input hidden>
                   <button class="btn btn--primary" type="button" data-restore>Restaurer</button>
                 </div>
                 <p class="form-error" data-restore-error aria-live="polite"></p>
+                <!-- After a restore: go back to how it was just before -->
+                <div class="set-undo" data-undo-restore hidden>
+                  <span data-undo-restore-text>Une restauration a été faite.</span>
+                  <button class="btn btn--ghost btn--sm" type="button" data-undo-restore-btn>Revenir à avant</button>
+                </div>
               </div></div>
             </div>
-            <div class="set-row">
+            <!-- Automatic copies: one per day, the 7 last days (js/common.js makes them) -->
+            <div class="set-row set-row--wide" data-k="copies automatiques historique hier perdu revenir annuler erreur">
+              <div class="set-row__text"><p class="set-row__label">Copies automatiques</p><p class="set-row__hint">Chaque jour, le site garde une copie de tes branches, notes et tests (7 jours). Une erreur ? Reviens à une copie.</p></div>
+              <div class="set-row__control"><ul class="snaps" data-snaps></ul></div>
+            </div>
+            <div class="set-row set-row--wide" data-k="excel exporter tableau csv notes moyennes imprimer">
+              <div class="set-row__text"><p class="set-row__label">Exporter mes notes</p><p class="set-row__hint">Toutes tes notes dans un tableau, pour Excel ou Numbers.</p></div>
+              <div class="set-row__control"><div class="set-actions">
+                <button class="btn btn--ghost" type="button" data-export-csv><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Fichier Excel (.csv)</button>
+                <button class="btn btn--ghost" type="button" data-export-copy><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Copier pour Excel</button>
+              </div></div>
+            </div>
+            <div class="set-row" data-k="réglages défaut zéro reset réinitialiser">
               <div class="set-row__text"><p class="set-row__label">Réglages par défaut</p><p class="set-row__hint">Remet l’apparence et les options comme au début. Tes données restent.</p></div>
               <div class="set-row__control"><button class="btn btn--ghost" type="button" data-reset-settings>Remettre à zéro</button></div>
             </div>
-            <div class="set-row">
-              <div class="set-row__text"><p class="set-row__label">Tout effacer</p><p class="set-row__hint">Branches, notes, tests, sessions, dessins et photos. Impossible d’annuler.</p></div>
+            <div class="set-row" data-k="effacer supprimer tout vider">
+              <div class="set-row__text"><p class="set-row__label">Tout effacer</p><p class="set-row__hint">Branches, notes, tests, sessions, dessins et photos. Tu as 8 secondes pour annuler.</p></div>
               <div class="set-row__control"><div class="set-actions" data-erase-box><button class="btn btn--ghost btn--danger-text" type="button" data-erase><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Tout effacer</button></div></div>
+            </div>
+          </section>
+
+          <!-- DÉPANNAGE: quick fixes for the problems that can happen -->
+          <section class="set-group panel" id="depannage" aria-labelledby="depannage-title">
+            <header class="set-group__head">
+              <span class="set-group__icon"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></span>
+              <div><h2 class="set-group__title" id="depannage-title">Dépannage</h2><p class="set-group__sub">Un souci ? La solution est sûrement ici.</p></div>
+            </header>
+            <div class="set-row set-row--wide" data-k="vérifier réparer bug erreur cassé données problème moyenne fausse">
+              <div class="set-row__text"><p class="set-row__label">Vérifier mes données</p><p class="set-row__hint">Cherche les erreurs (note sans branche, note impossible, test perdu…) et les répare.</p></div>
+              <div class="set-row__control"><div class="set-restore">
+                <div class="set-actions"><button class="btn btn--ghost" type="button" data-check><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Vérifier</button></div>
+                <div class="set-check" data-check-result hidden></div>
+              </div></div>
+            </div>
+            <div class="set-row" data-k="lent lag saccade rame batterie léger animations fond">
+              <div class="set-row__text"><p class="set-row__label">Le site est lent ?</p><p class="set-row__hint">Le mode léger enlève les animations et le fond qui bouge.</p></div>
+              <div class="set-row__control"><button class="btn btn--ghost" type="button" data-light-mode>Mode léger</button></div>
+            </div>
+            <div class="set-row" data-k="bizarre affichage couleurs apparence thème texte gros petit illisible">
+              <div class="set-row__text"><p class="set-row__label">L’affichage est bizarre ?</p><p class="set-row__hint">Remet seulement l’apparence (couleurs, thème, texte, accueil) comme au début.</p></div>
+              <div class="set-row__control"><button class="btn btn--ghost" type="button" data-reset-look>Remettre l’apparence</button></div>
+            </div>
+            <div class="faqs" data-k="aide questions problèmes">
+              <details class="faq" data-k="autre appareil ordinateur tablette téléphone synchroniser">
+                <summary>Je ne vois pas mes notes sur un autre appareil</summary>
+                <p>Tout reste sur l’appareil où tu l’as écrit. Pour passer à un autre : <b>Données → Télécharger un fichier</b>, puis sur l’autre appareil <b>Restaurer</b> avec ce fichier.</p>
+              </details>
+              <details class="faq" data-k="perdu disparu effacé supprimé erreur">
+                <summary>J’ai effacé quelque chose par erreur</summary>
+                <p>Juste après : appuie sur <b>Annuler</b> dans le message en bas (ou <b>Ctrl + Z</b>). Plus tard : <b>Données → Copies automatiques</b>, choisis le jour d’avant.</p>
+              </details>
+              <details class="faq" data-k="révision test absent manque">
+                <summary>Un test n’apparaît pas dans Révision</summary>
+                <p>Dans l’<b>Agenda</b>, ouvre le test et allume <b>« Mettre dans Révision »</b>. Les tests passés n’apparaissent plus dans « Prochains tests ».</p>
+              </details>
+              <details class="faq" data-k="main paume stylet dessine tableau trait">
+                <summary>Ma main dessine sur le tableau</summary>
+                <p>Dans le tableau, mets <b>« Multi » sur Non</b> : un seul doigt écrit, tu peux poser ta main. Avec un stylet, la main est ignorée toute seule.</p>
+              </details>
+              <details class="faq" data-k="son minuteur sonnerie vibration silence">
+                <summary>Le minuteur ne sonne pas</summary>
+                <p>Vérifie <b>Réglages → Minuteur → Son</b>, enlève le mode silencieux, et touche l’écran une fois avant de démarrer (les navigateurs bloquent le son sinon).</p>
+              </details>
+              <details class="faq" data-k="moyenne fausse calcul compte branche">
+                <summary>Ma moyenne générale est bizarre</summary>
+                <p>Vérifie que chaque branche a le bon interrupteur <b>« Compte dans la moyenne »</b> (Notes → la branche → Modifier), et le bon semestre pour chaque note. Puis <b>Vérifier mes données</b> ci-dessus.</p>
+              </details>
+              <details class="faq" data-k="plein mémoire photo impossible ajouter">
+                <summary>« La mémoire est pleine »</summary>
+                <p>Supprime de vieilles photos dans Révision → Docs et photos, ou télécharge une sauvegarde puis efface ce dont tu n’as plus besoin.</p>
+              </details>
             </div>
           </section>
           <section class="set-group panel" id="raccourcis" aria-labelledby="raccourcis-title">

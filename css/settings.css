@@ -430,3 +430,250 @@
     gap: 4px;
   }
 }
+
+
+/* ---------- 5. NEW: SEARCH, PROTECTION, COPIES, DÉPANNAGE ---------- */
+/* Search a setting (top of the page) */
+.set-search {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.set-search > .ic {
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.set-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 16px 0 46px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--text);
+  font: 600 16px var(--font-body);
+}
+
+.set-search__input:focus {
+  border-color: var(--hot);
+  outline: none;
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+.set-search__none {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* "Protégées" / "Pas protégées" next to the title */
+.set-status {
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+.set-status:empty {
+  display: none;
+}
+
+.set-status.is-ok {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+
+.set-status.is-warn {
+  background: hsl(40 90% 55% / 0.18);
+  color: hsl(40 85% var(--mark-l));
+}
+
+/* "Dernière sauvegarde : il y a 20 jours" in orange when it is late */
+[data-last-backup].is-late {
+  color: hsl(40 85% var(--mark-l));
+  font-weight: 650;
+}
+
+.set-restore .switch small {
+  color: var(--muted);
+}
+
+/* What the pasted backup contains */
+.set-preview {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.set-preview.is-bad {
+  background: var(--line);
+  color: var(--muted);
+}
+
+/* "Revenir à avant" after a restore */
+.set-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Automatic copies: one line per day */
+.snaps {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.snap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.snap__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.snap__text b {
+  display: block;
+  font-weight: 650;
+}
+
+/* "vendredi 27 nov." → "Vendredi 27 nov." (only the first letter) */
+.snap__text b::first-letter {
+  text-transform: uppercase;
+}
+
+.snap__text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snap--empty {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Result of "Vérifier mes données" */
+.set-check {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.set-check.is-ok {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+.set-check.is-warn {
+  background: hsl(40 90% 55% / 0.14);
+}
+
+.set-check ul {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+}
+
+.set-check small {
+  color: var(--muted);
+}
+
+/* Questions / answers (click to open) */
+.faqs {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.faq {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The little "+" that turns into "×" when open */
+.faq summary::after {
+  content: "+";
+  flex: none;
+  color: var(--hot);
+  font-size: 22px;
+  font-weight: 500;
+  transition: transform 0.3s var(--ease-apple);
+}
+
+.faq[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq p {
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.faq p b {
+  color: var(--text);
+}
+
+.faq[open] p {
+  animation: pane-in 0.35s var(--ease-apple);
+}

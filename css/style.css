@@ -659,6 +659,9 @@ kbd {
   padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
   /* Lets children size themselves from the width of <main> (cqi units) */
   container-type: inline-size;
+  /* Blocks that come in with a 3D tilt are a bit wider for a moment:
+     never let that make the page scroll sideways ("clip" keeps sticky parts working) */
+  overflow-x: clip;
 }
 
 /* Top bar: back link (or date) on the left, tools on the right */
