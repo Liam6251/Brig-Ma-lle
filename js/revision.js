@@ -257,11 +257,16 @@
     document.title = (branch ? `${branch.name} · ` : '') + 'Révision · Brig Maëlle';
 
     // Then, quietly, add the "Notes" / "📎" badges on the cards
+    hubBranchId = branchId;
     NDB.summary().then((s) => {
+      if (hubBranchId !== branchId) return;                  // she already opened another branch
+      const same = JSON.stringify(s) === JSON.stringify(summary);
       summary = s;
-      if (!panel.hidden && hubView.hidden === false) renderPanel(findBranch(branchId));
+      // Nothing new = no redraw (a redraw restarts the cards' entrance: a small jump)
+      if (!same && !panel.hidden && hubView.hidden === false) renderPanel(findBranch(branchId));
     });
   }
+  let hubBranchId = null;   // the branch the hub is showing (to ignore a late answer for another one)
 
 
   /* ---------- 4. VIEW 2: ONE TEST, 3 TABS ---------- */
@@ -276,7 +281,10 @@
       $(`[data-pane="${t}"]`).hidden = !on;
     });
     if (focus) $(`[data-tab="${name}"]`).focus();
-    if (name === 'notes' && board) board.resize();   // the board needs its size
+    if (name === 'notes') {
+      if (board) board.resize();   // the board needs its size
+      nbRefresh();                 // the typed note grows with its text (it could not while the pane was hidden)
+    }
     // Remember the tab of her tests (not of a note of "Mes notes": it has only one)
     if (!currentItem || currentItem.kind !== 'note') {
       try { sessionStorage.setItem('bm-rev-tab', name); } catch (e) { /* ignore */ }
@@ -359,6 +367,7 @@
   // Leaving a test: save what's waiting, free the photos from memory
   function leaveItem() {
     if (!currentItem) return;
+    closeLightbox();   // (the big photo would keep a picture address that is freed just below)
     releaseEditor();
     if (board && board.isFocus()) board.exitFocus();
     if (nbIsFocus()) nbSetFocus(false);
@@ -477,6 +486,7 @@
   let editKey = null;          // their key: "test:ID", "fiche:ID" or "note:ID"
   let saveTimer = 0;
   let saveKey = null;          // which notes the waiting save belongs to
+  let loadFailed = false;      // the notes could not be loaded: never save or delete them from here
 
   // The board is created once, then reused for every test
   const board = BM.createBoard ? BM.createBoard($('[data-board]'), {
@@ -522,6 +532,7 @@
     flushSave();
     editKey = key;
     notes = null;
+    loadFailed = false;
     textEl.value = '';
     textEl.disabled = true;
     showState('Chargement…', 'wait');
@@ -536,9 +547,11 @@
       setMode(notes.mode || 'type');
       showState(saved ? 'Enregistré' : '', 'ok');
     }).catch(() => {
-      notes = { text: '', board: null, mode: 'type' };
-      textEl.disabled = false;
-      if (board) board.load(null);
+      if (editKey !== key) return;                          // she already left
+      // Do NOT make a blank note here: it could be saved over (or deleted instead of) her real note.
+      loadFailed = true;
+      notes = null;
+      textEl.disabled = true;
       setMode('type');
       showState('Ce navigateur ne peut pas enregistrer les notes.', 'error');
     });
@@ -593,7 +606,7 @@
   const notebook = $('[data-notebook]');
   const countEl = $('[data-nb-count]');
   const NB_KEY = 'bm-notes-type';            // text size, on this device only
-  const NB_SIZES = [15, 17, 19, 22, 26];     // px
+  const NB_SIZES = [16, 17, 19, 22, 26];     // px (16 minimum: smaller makes iPad/iPhone zoom in on focus)
   const LIST = /^([ \t]*)(• |☐ |☑ |(\d+)[.)] )/;
   let nbSize = window.matchMedia('(pointer: coarse)').matches ? 2 : 1;   // tablet: a bit bigger
   try {
@@ -955,7 +968,8 @@
   // Before the editor shows other notes: save, and drop an empty note of "Mes notes"
   function releaseEditor() {
     flushSave();
-    if (editKey && editKey.startsWith('note:') && noteIsEmpty(notes || findNote(editKey))) discardNote(editKey);
+    if (!loadFailed && editKey && editKey.startsWith('note:') && noteIsEmpty(notes || findNote(editKey))) discardNote(editKey);
+    loadFailed = false;
     editKey = null;
     notes = null;
   }
@@ -1242,21 +1256,38 @@
       const preview = isImage
         ? `<button class="doc__thumb" type="button" data-doc-view="${d.id}" aria-label="Agrandir ${name}"><img src="${d.url}" alt="" loading="lazy"></button>`
         : `<a class="doc__thumb doc__thumb--file" href="${d.url}" target="_blank" rel="noopener">${icon('file')}<span>PDF</span></a>`;
-      const asking = confirmDocId === d.id;
       return `
-        <li class="doc">
+        <li class="doc" data-doc-id="${d.id}">
           ${preview}
           <div class="doc__info">
             <span class="doc__name" title="${name}">${name}</span>
             <span class="doc__meta">${sizeText(d.size)}</span>
           </div>
-          ${asking
-            ? `<div class="doc__confirm"><span>Supprimer ?</span>
-                 <button class="btn btn--ghost btn--sm" type="button" data-doc-cancel>Non</button>
-                 <button class="btn btn--danger btn--sm" type="button" data-doc-delete="${d.id}">Oui</button></div>`
-            : `<button class="icon-btn doc__del" type="button" data-doc-ask="${d.id}" aria-label="Supprimer ${name}">${icon('trash')}</button>`}
+          ${docAction(d)}
         </li>`;
     }).join('');
+  }
+
+  // The trash button, or "Supprimer ? Non / Oui" for the document waiting for an answer
+  function docAction(d) {
+    const name = escapeHtml(d.name);
+    return confirmDocId === d.id
+      ? `<div class="doc__confirm"><span>Supprimer ?</span>
+           <button class="btn btn--ghost btn--sm" type="button" data-doc-cancel>Non</button>
+           <button class="btn btn--danger btn--sm" type="button" data-doc-delete="${d.id}">Oui</button></div>`
+      : `<button class="icon-btn doc__del" type="button" data-doc-ask="${d.id}" aria-label="Supprimer ${name}">${icon('trash')}</button>`;
+  }
+
+  // Ask / cancel: only the buttons of the cards change (the photos are not redrawn: no flash, no reload)
+  function refreshDocActions() {
+    docsEl.querySelectorAll('.doc').forEach((li) => {
+      const d = docs.find((x) => x.id === li.dataset.docId);
+      const old = li.querySelector('.doc__confirm, .doc__del');
+      if (!d || !old) return;
+      const wasAsking = old.classList.contains('doc__confirm');
+      if (wasAsking === (confirmDocId === d.id)) return;   // this card did not change
+      old.outerHTML = docAction(d);
+    });
   }
 
   function loadDocs(item) {
@@ -1282,11 +1313,12 @@
     return createImageBitmap(file).then((img) => {
       const max = 2000;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
-      if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
+      if (scale === 1 && file.size < 1.5 * 1024 * 1024) { if (img.close) img.close(); return file; }
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (img.close) img.close();   // free the big decoded picture (12 MP ≈ 48 Mo)
       return new Promise((resolve) => canvas.toBlob((blob) => {
         if (!blob) { resolve(file); return; }
         const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
@@ -1326,11 +1358,11 @@
     const view = e.target.closest('[data-doc-view]');
     if (ask) {
       confirmDocId = ask.dataset.docAsk;
-      renderDocs();
+      refreshDocActions();
       docsEl.querySelector('[data-doc-cancel]').focus();
     } else if (e.target.closest('[data-doc-cancel]')) {
       confirmDocId = null;
-      renderDocs();
+      refreshDocActions();
     } else if (del) {
       // It disappears now, but is really deleted only when the message is gone
       // (so "Annuler" can bring it back)
@@ -1344,7 +1376,10 @@
       BM.toast('Document supprimé.', {
         action: 'Annuler',
         onAction: () => {
-          if (removed && currentItem && currentItem.key === shownFor) {   // still on the same test: show it again
+          if (removed && currentItem && currentItem.key === shownFor && !docs.some((d) => d.id === id)) {   // still on the same test: show it again
+            // (if she left and came back, the list already has it again)
+            removed.url = URL.createObjectURL(removed.blob);   // the old address was freed when she left
+            docUrls.push(removed.url);
             docs.splice(Math.max(0, at), 0, removed);
             renderDocs();
           }
@@ -1417,7 +1452,8 @@
   }
 
   function route() {
-    const hash = decodeURIComponent(location.hash.slice(1));
+    let hash = '';
+    try { hash = decodeURIComponent(location.hash.slice(1)); } catch (e) { hash = location.hash.slice(1); }   // "#%" is not valid
     if (hash === 'notes') { showLibrary(); window.scrollTo({ top: 0, behavior: 'auto' }); return; }
     if (hash === 'nouvelle-note') {
       // A new note, and this address is replaced by the note's own (#note-ID)

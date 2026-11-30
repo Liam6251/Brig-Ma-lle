@@ -123,9 +123,12 @@
       .then(() => window.firebase);
   }
 
+  let libLoading = false;       // the library is being loaded (do not load it twice)
+  let listenersAdded = false;   // the page listeners below are added only once
   function start() {
     renderUi();
-    if (!CONFIGURED) return;
+    if (!CONFIGURED || fb || libLoading) return;
+    libLoading = true;
     loadLibrary().then((lib) => {
       fb = lib;
       if (!fb.apps.length) fb.initializeApp(CFG);
@@ -150,14 +153,19 @@
           askToSignIn();
         }
       });
-    }).catch(() => setState('offline'));
+    }).catch(() => { libLoading = false; setState('offline'); });   // (start() runs again when Internet is back)
 
+    if (listenersAdded) return;
+    listenersAdded = true;
     // Back to the site, Internet back: sync
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { if (user) { pullNotes(); pullFiles(); } }
       else if (user && pushTimer) { clearTimeout(pushTimer); push(); }   // leaving: send now
     });
-    window.addEventListener('online', () => { if (user) { setState('syncing'); push(); pullNotes(); pullFiles(); } });
+    window.addEventListener('online', () => {
+      if (!fb) { start(); return; }   // the library never loaded (cold start offline): try again now
+      if (user) { setState('syncing'); push(); pullNotes(true); pullFiles(true); }
+    });
     window.addEventListener('offline', () => { if (user) setState('offline'); });
   }
 
@@ -172,8 +180,8 @@
       const data = snap.exists ? snap.data() : {};
       applyRemote((data && data.keys) || {}, snap.metadata && snap.metadata.hasPendingWrites);
     }, () => setState(navigator.onLine === false ? 'offline' : 'error')));
-    pullNotes();
-    pullFiles();
+    pullNotes(true);    // the first pull after sign-in / page load is never skipped
+    pullFiles(true);
   }
 
   function stopListening() {
@@ -272,7 +280,7 @@
     stateDoc().get({ source: 'server' }).then((snap) => {
       applyRemote((snap.exists && snap.data().keys) || {}, false);
       return push();
-    }).then(() => pullNotes()).then(() => pullFiles()).then(() => {
+    }).then(() => pullNotes(true)).then(() => pullFiles(true)).then(() => {
       if (BM.toast) BM.toast('Tout est synchronisé.');
     }).catch(() => setState(navigator.onLine === false ? 'offline' : 'error'));
   }
@@ -295,17 +303,34 @@
     const del = NDB.deleteKey;
     // Saved on this device → sent to the account 1,5 s later
     NDB.saveNotes = function (key, notes) {
-      return save.call(NDB, key, notes).then((r) => { queueNote(key); return r; });
-    };
-    // Deleted here (a test was deleted) → deleted in the account too
-    NDB.deleteKey = function (key) {
-      return del.call(NDB, key).then((r) => {
-        if (user && db) notesCol().doc(docId(key)).set({ key, json: null, deleted: true, t: Date.now() }).catch(() => {});
+      return save.call(NDB, key, notes).then((r) => {
+        const g = getNotesGone();                 // written again: no longer "deleted"
+        if (g[key]) { delete g[key]; setNotesGone(g); }
+        queueNote(key);
         return r;
       });
     };
-    if (user) pullNotes();
+    // Deleted here (a test was deleted) → deleted in the account too.
+    // Remembered in "bm-notes-gone" until the account has it (offline: sent at the next sync).
+    NDB.deleteKey = function (key) {
+      return del.call(NDB, key).then((r) => {
+        const g = getNotesGone();
+        g[key] = Date.now();
+        setNotesGone(g);
+        if (user && db) {
+          notesCol().doc(docId(key)).set({ key, json: null, deleted: true, t: Date.now() })
+            .then(() => { const g2 = getNotesGone(); delete g2[key]; setNotesGone(g2); })
+            .catch(() => {});
+        }
+        return r;
+      });
+    };
+    if (user) pullNotes(true);
   }
+
+  const NOTES_GONE_KEY = 'bm-notes-gone';   // tests deleted here, not yet known by the account: { key: time }
+  function getNotesGone() { try { return JSON.parse(lsGet(NOTES_GONE_KEY)) || {}; } catch (e) { return {}; } }
+  function setNotesGone(g) { lsSet(NOTES_GONE_KEY, JSON.stringify(g)); }
 
   function queueNote(key) {
     if (!user) return;
@@ -331,13 +356,25 @@
     }).catch(() => setState(navigator.onLine === false ? 'offline' : 'error'));
   }
 
-  // Compare all the notes: download the newer ones, send the newer ones
+  // Compare all the notes: download the newer ones, send the newer ones.
+  // force = true: always (first pull after sign-in, "Synchroniser maintenant", back online).
+  // Without force: at most once a minute (coming back to the tab must not download everything again).
   let pullingNotes = null;
-  function pullNotes() {
+  let lastPullNotes = 0;
+  function pullNotes(force) {
     const NDB = BM.notesDB;
     if (!user || !db || !NDB || !NDB.allNotes) return Promise.resolve();
     if (pullingNotes) return pullingNotes;
-    pullingNotes = Promise.all([notesCol().get(), NDB.allNotes()]).then(([snap, local]) => {
+    if (!force && Date.now() - lastPullNotes < 60000) return Promise.resolve();
+    lastPullNotes = Date.now();
+    // First: tell the account about tests deleted here while offline
+    const goneNow = getNotesGone();
+    const replay = Object.keys(goneNow).map((k) => notesCol().doc(docId(k))
+      .set({ key: k, json: null, deleted: true, t: Date.now() })
+      .then(() => { const g = getNotesGone(); delete g[k]; setNotesGone(g); })
+      .catch(() => {}));
+    pullingNotes = Promise.all(replay).then(() => Promise.all([notesCol().get(), NDB.allNotes()])).then(([snap, local]) => {
+      const gone = getNotesGone();           // still not sent (offline): do not bring them back
       const mine = {};
       local.forEach((n) => { mine[n.key] = n; });
       const jobs = [];
@@ -347,13 +384,15 @@
         const r = doc.data();
         if (!r || !r.key) return;
         seen[r.key] = true;
+        if (gone[r.key]) return;
         const l = mine[r.key];
         const lt = l ? l.updatedAt || 0 : 0;
         if (r.t > lt) {
-          came = true;
-          if (r.deleted) { if (l) jobs.push(deleteLocalNotes(r.key)); }
+          // "came" only when something was really written here (a deletion mark with no
+          // local copy changes nothing: otherwise the Révision page would reload forever)
+          if (r.deleted) { if (l) { came = true; jobs.push(deleteLocalNotes(r.key)); } }
           else {
-            try { jobs.push(NDB.putNotes([Object.assign(JSON.parse(r.json), { key: r.key, updatedAt: r.t })])); } catch (e) { /* broken note: skip */ }
+            try { jobs.push(NDB.putNotes([Object.assign(JSON.parse(r.json), { key: r.key, updatedAt: r.t })])); came = true; } catch (e) { /* broken note: skip */ }
           }
         } else if (lt > r.t && !r.deleted) {
           jobs.push(pushNote(r.key));
@@ -365,7 +404,7 @@
         markSynced();
         if (came && /revision/.test(location.pathname)) somethingCameIn();
       });
-    }).catch(() => {}).then(() => { pullingNotes = null; });
+    }).catch(() => { lastPullNotes = 0; }).then(() => { pullingNotes = null; });   // failed: next try is not throttled
     return pullingNotes;
   }
 
@@ -513,10 +552,13 @@
 
   // Compare the files here and in the account: download new ones, send missing ones, apply deletions
   let pullingFiles = null;
-  function pullFiles() {
+  let lastPullFiles = 0;
+  function pullFiles(force) {
     const NDB = BM.notesDB;
     if (!user || !db || !NDB || !NDB.allFiles || !onRevision()) return Promise.resolve();
     if (pullingFiles) return pullingFiles;
+    if (!force && Date.now() - lastPullFiles < 60000) return Promise.resolve();   // at most once a minute
+    lastPullFiles = Date.now();
     pullingFiles = Promise.all([filesCol().get(), NDB.allFiles()]).then(([snap, local]) => {
       const mine = {};
       local.forEach((f) => { mine[f.id] = f; });
@@ -544,7 +586,7 @@
         markSynced();
         if (came) somethingCameIn();
       });
-    }).catch(() => {}).then(() => { pullingFiles = null; });
+    }).catch(() => { lastPullFiles = 0; }).then(() => { pullingFiles = null; });
     return pullingFiles;
   }
 

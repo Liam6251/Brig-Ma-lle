@@ -895,10 +895,23 @@
       } else if (b.hasAttribute('data-clear')) {
         if (!page().strokes.length) return;
         remember();
-        page().strokes = [];
+        const clearedPage = page();
+        const before = clearedPage.strokes;
+        clearedPage.strokes = [];
         redraw();
         changed();
-        if (BM.toast) BM.toast('Page effacée.', { action: 'Annuler', onAction: undo });
+        // "Annuler" gives back exactly the erased strokes (undo() could undo a newer stroke instead)
+        if (BM.toast) {
+          BM.toast('Page effacée.', {
+            action: 'Annuler',
+            onAction: () => {
+              if (!data.pages.includes(clearedPage)) return;   // the page is gone
+              clearedPage.strokes = before;
+              if (page() === clearedPage) redraw();
+              changed();
+            }
+          });
+        }
       } else if (b.hasAttribute('data-focus')) {
         setFocus(!root.classList.contains('is-focus'));
       } else if (b.hasAttribute('data-bar-toggle')) {
@@ -946,12 +959,13 @@
 
     // Ctrl+Z / Ctrl+Y (keyboard), only when the board is on screen
     document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return;   // already handled (Ctrl+Z on an "Annuler" message: do not undo twice)
       if (!root.offsetParent && !root.classList.contains('is-focus')) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'textarea' || tag === 'input') return;
       if (tag === 'select' || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
-      const k = e.key.toLowerCase();
+      const k = (e.key || '').toLowerCase();
       if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
       // P = stylo, S = surligneur, G = gomme (keyboard of a tablet or a computer)

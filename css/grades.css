@@ -1329,18 +1329,6 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .sim-row {
-    grid-template-columns: 1fr 4.2em auto;
-  }
-
-  .sim-row__label {
-    display: none;
-  }
-
-  .sim-row .seg {
-    grid-column: 1 / -1;
-  }
-
   .goal-targets {
     gap: 6px;
   }
@@ -1459,7 +1447,7 @@
   height: 36px;
   background: var(--head);
   border-bottom-color: var(--line-strong);
-  color: var(--faint);
+  color: var(--muted);   /* --faint is too pale on white for small text */
   font: 650 12px/1 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1664,7 +1652,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 10px 4px 0;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1806,7 +1794,7 @@
 
 .report__head {
   padding: 0 12px 6px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1848,7 +1836,7 @@
 
 .report__name small {
   margin-left: 4px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
@@ -1950,7 +1938,7 @@
 
 .report__legend {
   margin: 0;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.5;
@@ -2063,7 +2051,7 @@
 
 .calc__formula {
   margin: 0;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
 }
@@ -2075,6 +2063,38 @@
 
 .sim-row {
   grid-template-columns: auto minmax(90px, 160px) auto auto;
+}
+
+/* Narrow page (a @container like the rest of this page, not a @media: the page can be
+   narrow while the window is wide, e.g. iPad split view): label on top, the ✕ at its right */
+@container (max-width: 640px) {
+  .sim-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sim-row__label {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* Line 2: the field, then Test / Examen (fixed places: without a ✕ the field
+     would otherwise slide up next to the label) */
+  .sim-row .wi-input {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .sim-row .seg {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .sim-row [data-wi-remove] {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
 }
 
 .wi-input {
@@ -2211,19 +2231,6 @@
     font-size: 15px;
   }
 
-  .sim-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .sim-row__label {
-    display: block;
-    grid-column: 1 / -1;
-  }
-
-  .sim-row .seg {
-    grid-column: auto;
-  }
-
   .wi-card {
     padding: 18px 10px;
     gap: 6px;
@@ -2269,5 +2276,32 @@
   .report .seg__btn {
     padding: 0 6px;
     font-size: 13.5px;
+  }
+
+  /* "Semestre 1 / Semestre 2 / Année" must stay on one line at 375px */
+  .wi-period .seg__btn,
+  .overview .seg__btn {
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+}
+
+/* Touch screens (iPad, phone): every tap target is at least 44px */
+@media (pointer: coarse) {
+  .link-btn,
+  .wi-more,
+  .seg__btn,
+  .seg--small .seg__btn,
+  .filter,
+  .quick__btn,
+  .gview-head__edit {
+    min-height: 44px;
+  }
+
+  .sheet__plus,
+  .test-dialog .icon-btn,
+  .sim-row .icon-btn {
+    width: 44px;
+    height: 44px;
   }
 }

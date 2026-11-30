@@ -1261,7 +1261,7 @@
   border-radius: 12px;
   background: var(--field);
   color: var(--text);
-  font: 600 14px var(--font-body);
+  font: 600 16px var(--font-body);   /* 16 px minimum: smaller makes iPad/iPhone zoom in on focus */
 }
 
 /* The paper: always 4:3. touch-action: none = the finger draws
@@ -1924,7 +1924,9 @@ body.board-open .main {
 /* The arrow: just under the toolbar; at the very top when the tools are hidden */
 .board.is-focus .board__toggle {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + var(--bar-h, 60px) + 6px);
+  top: max(6px, env(safe-area-inset-top, 0px));   /* fixed: only transform moves it (smooth 60 fps) */
+  /* how far down it sits while the tools are shown (0 when they are hidden) */
+  --arrow-y: calc(max(10px, env(safe-area-inset-top, 0px)) + var(--bar-h, 60px) + 6px - max(6px, env(safe-area-inset-top, 0px)));
   left: 50%;
   z-index: 5;
   display: grid;
@@ -1938,8 +1940,8 @@ body.board-open .main {
   color: var(--muted);
   box-shadow: 0 8px 20px -10px var(--shadow);
   cursor: pointer;
-  transform: translateX(-50%);
-  transition: top 0.45s var(--ease-apple), color 0.2s ease;
+  transform: translate(-50%, var(--arrow-y));
+  transition: transform 0.45s var(--ease-apple), color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -1973,7 +1975,7 @@ body.board-open .main {
 }
 
 .board.is-focus.tools-hidden .board__toggle {
-  top: max(6px, env(safe-area-inset-top, 0px));
+  --arrow-y: 0px;
   opacity: 0.85;
 }
 
@@ -2071,7 +2073,7 @@ body.board-open .main {
   border: 0;
   background: none;
   color: var(--text);
-  font: 600 15px var(--font-body);
+  font: 600 16px var(--font-body);   /* 16 px minimum: no zoom on iPad/iPhone */
   outline: none;
 }
 

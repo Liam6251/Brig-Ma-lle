@@ -15,7 +15,7 @@
 
    Change VERSION only if this file's way of working changes.
    ============================================================= */
-const VERSION = 'brig-v1';
+const VERSION = 'brig-v2';
 const CORE = [
   './', './index.html', './notes.html', './revision.html', './minuteurs.html', './agenda.html', './reglages.html',
   './css/style.css', './css/home.css', './css/grades.css', './css/revision.css', './css/minuteurs.css', './css/agenda.css', './css/settings.css',
@@ -35,14 +35,20 @@ self.addEventListener('install', (event) => {
 // A new version of this file: remove the old copies, take over the open pages
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+    // only OUR old copies (the other site on this address keeps its own)
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('brig-') && k !== VERSION).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 // Network first, with a time limit; the copy if there is no network
 function networkFirst(request) {
   return caches.open(VERSION).then((cache) => {
-    const fromNet = fetch(request).then((res) => {
+    // no-cache: ask GitHub if the file changed (skip the browser's own 10-minute copy).
+    // A page opening ("navigate") cannot be re-sent with options: ask for its address instead.
+    const fresh = request.mode === 'navigate'
+      ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
+      : fetch(request, { cache: 'no-cache' });
+    const fromNet = fresh.then((res) => {
       if (res && res.ok) cache.put(request, res.clone());
       return res;
     });

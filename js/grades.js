@@ -16,7 +16,7 @@
    A grade is saved in bm-data → grades (see js/data.js):
    { id, branchId, semester: 1|2, value: 1–6, weight: 0.5|1|2,
      date: "2026-11-05", title: "Le passé composé", testId: "t8q2" (Agenda) }
-   weight: Petit test = ×½, Test = ×1, Examen = ×2
+   weight: Test = ×1, Examen = ×2 (an old "petit test" ×½ still counts)
    ============================================================= */
 (function () {
   'use strict';
@@ -106,7 +106,7 @@
   const average = (id, per) => D.branchStats(data, id)[per];
 
   // The report card ("bulletin") rounds to the nearest half: 4,75 → 5 ; 4,24 → 4
-  const bulletin = (avg) => (avg === null ? null : Math.round(avg * 2) / 2);
+  const bulletin = (avg) => (avg === null ? null : Math.round((avg + 1e-9) * 2) / 2);  // 1e-9: 4.7499999999 must not give 4,5
   const bullText = (n) => n.toFixed(1).replace('.', ',');
 
   // How much the last grade moved the average (null if fewer than 2 grades)
@@ -373,7 +373,10 @@
 
     // The 3 boxes: they also choose the period of the tabs
     const s = D.branchStats(data, b.id);
-    $('[data-gv-stats]').innerHTML = [['s1', 'Semestre 1'], ['s2', 'Semestre 2'], ['year', 'Année']].map(([key, label]) => {
+    const statsBox = $('[data-gv-stats]');
+    // Redrawing the boxes would drop the keyboard focus: remember which one had it
+    const focusedPeriod = statsBox.contains(document.activeElement) ? document.activeElement.dataset.period : null;
+    statsBox.innerHTML = [['s1', 'Semestre 1'], ['s2', 'Semestre 2'], ['year', 'Année']].map(([key, label]) => {
       const v = s[key];
       return `
         <button class="gstat" type="button" role="radio" data-period="${key}" aria-checked="${key === period}">
@@ -382,6 +385,10 @@
           ${v === null ? '<span class="gstat__empty">Pas de note</span>' : `<span class="pill pill--bulletin is-${v < 4 ? 'low' : 'ok'}">bulletin ${bullText(bulletin(v))}</span>`}
         </button>`;
     }).join('');
+    if (focusedPeriod) {
+      const again = statsBox.querySelector(`[data-period="${focusedPeriod}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
 
     // Tabs
     document.querySelectorAll('[data-gtab]').forEach((t) => {
@@ -427,7 +434,8 @@
       <text class="gchart__axis" x="${pad.l - 10}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
 
     // Dates under the chart: all of them if there are few, else first / middle / last
-    const labelIdx = grades.length <= 6 ? grades.map((g, i) => i) : [0, Math.floor((grades.length - 1) / 2), grades.length - 1];
+    // (on a phone: at most 3 labels, otherwise they touch each other)
+    const labelIdx = grades.length <= (W < 420 ? 3 : 6) ?grades.map((g, i) => i) : [0, Math.floor((grades.length - 1) / 2), grades.length - 1];
     const dates = labelIdx.map((i) => {
       const anchor = grades.length === 1 ? 'middle' : i === 0 ? 'start' : i === grades.length - 1 ? 'end' : 'middle';
       return `<text class="gchart__axis" x="${x(i)}" y="${H - 8}" text-anchor="${anchor}">${dateText(grades[i].date)}</text>`;
@@ -640,9 +648,10 @@
       html = `<p class="goal-result__big is-msg is-low">Pas possible cette fois</p>
         <p>Même avec des 6 ${tests}, ta moyenne serait de ${two(best)} (bulletin ${bullText(bulletin(best))}). Essaie avec plus de tests.</p>`;
     } else {
-      const safe = Math.ceil(needed * 2) / 2;   // rounded up to a half point
+      const safe = Math.ceil(needed * 2 - 1e-9) / 2;   // rounded up to a half point
+      const exact = Math.ceil(needed * 100 - 1e-9) / 100;   // rounded UP (never a hair too low)
       html = `<p class="goal-result__label">Il te faut au moins</p>
-        <p class="goal-result__big ${needed > 5.5 ? 'is-low' : ''}">${two(needed)}</p>
+        <p class="goal-result__big ${needed > 5.5 ? 'is-low' : ''}">${two(exact)}</p>
         <p>${tests} pour avoir <b>${bullText(target)}</b> au bulletin. Vise <b>${short(safe)}</b> pour être sûre.</p>`;
     }
     $('[data-goal-result]').innerHTML = html + nextLine;
@@ -655,15 +664,23 @@
   const dateInput = $('#grade-date');
   const QUICK = [3, 3.5, 4, 4.5, 5, 5.5, 6];
 
-  function renderGradeForm() {
+  // The branch radios + quick buttons are built ONCE per opening (openGrade), not at every
+  // change: rebuilding them would make the keyboard focus jump (arrow keys on the radios).
+  function buildGradeChoices() {
     $('[data-gd-branches]').innerHTML = data.branches.map((b) => `
       <label class="bpick" style="--hue: ${b.hue}">
-        <input type="radio" name="gbranch" value="${esc(b.id)}" ${b.id === form.branchId ? 'checked' : ''}>
+        <input type="radio" name="gbranch" value="${esc(b.id)}">
         <span class="bpick__ui">${markSvg}${esc(b.name)}</span>
       </label>`).join('');
-    const current = parseGrade(valueInput.value);
     $('[data-quick]').innerHTML = QUICK.map((n) =>
-      `<button class="quick__btn ${n < 4 ? 'is-low' : ''}" type="button" data-quick-value="${n}" aria-pressed="${current === n}">${short(n)}</button>`).join('');
+      `<button class="quick__btn ${n < 4 ? 'is-low' : ''}" type="button" data-quick-value="${n}" aria-pressed="false">${short(n)}</button>`).join('');
+  }
+
+  function renderGradeForm() {
+    // Only the "checked" state changes here
+    document.querySelectorAll('input[name="gbranch"]').forEach((r) => { r.checked = r.value === form.branchId; });
+    const current = parseGrade(valueInput.value);
+    document.querySelectorAll('[data-quick-value]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.quickValue) === current)));
     document.querySelectorAll('[data-weight]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.weight) === form.weight)));
     // "Petit test" is gone: its button shows only to change an old grade that has it
     const oldSmall = document.querySelector('[data-weight="0.5"]');
@@ -701,6 +718,7 @@
     $('[data-gd-error]').textContent = '';
     $('[data-gd-delete]').hidden = !grade;
     showConfirm(false);
+    buildGradeChoices();
     renderGradeForm();
     if (typeof gradeDialog.showModal === 'function') gradeDialog.showModal(); else gradeDialog.setAttribute('open', '');
     if (!data.branches.length) $('[data-gd-error]').textContent = 'Ajoute d’abord une branche avec « + Ajouter une branche ».';
@@ -787,9 +805,10 @@
     closeGrade();
 
     // The period on screen follows the grade she just added
-    if (period !== 'year' && period !== `s${values.semester}`) period = `s${values.semester}`;
-    render();
-    BM.toast(wasNew ? `Note ${short(value)} ajoutée en ${findBranch(values.branchId).name} !` : 'Note modifiée.');
+    if (period !== 'year' && period !== `s${values.semester}`) setPeriod(`s${values.semester}`);
+    else render();
+    // (the branch may have been deleted elsewhere in the meantime)
+    BM.toast(wasNew ? `Note ${short(value)} ajoutée en ${(findBranch(values.branchId) || {}).name || ''} !` : 'Note modifiée.');
   });
 
   $('[data-gd-delete]').addEventListener('click', () => showConfirm(true));
@@ -815,7 +834,11 @@
     });
   });
 
-  gradeDialog.addEventListener('click', (e) => { if (e.target === gradeDialog) closeGrade(); });
+  // Close on the backdrop only if the press STARTED there too (dragging a text selection
+  // out of the dialog must not close it)
+  let gradeDownOn = false;
+  gradeDialog.addEventListener('pointerdown', (e) => { gradeDownOn = e.target === gradeDialog; });
+  gradeDialog.addEventListener('click', (e) => { if (e.target === gradeDialog && gradeDownOn) closeGrade(); });
   gradeDialog.addEventListener('close', () => { editingId = null; });
 
 
@@ -946,7 +969,10 @@
     if (error) { nameInput.focus(); return; }
     const counts = $('#branch-counts').checked;
     if (editingBranchId) {
-      Object.assign(findBranch(editingBranchId), { name, hue: pickedHue, counts });
+      const target = findBranch(editingBranchId);
+      // The branch was deleted elsewhere while the form was open
+      if (!target) { closeBranchForm(); render(); return; }
+      Object.assign(target, { name, hue: pickedHue, counts });
       save();
       closeBranchForm();
       render();
@@ -1009,8 +1035,11 @@
     });
   });
 
+  // Backdrop closes only if the press started there too (see the grade dialog)
+  let branchDownOn = false;
+  branchDialog.addEventListener('pointerdown', (e) => { branchDownOn = e.target === branchDialog; });
   branchDialog.addEventListener('click', (e) => {
-    if (e.target === branchDialog || e.target.closest('[data-bd-close]')) closeBranchForm();
+    if ((e.target === branchDialog && branchDownOn) || e.target.closest('[data-bd-close]')) closeBranchForm();
   });
 
 
@@ -1079,8 +1108,10 @@
   }
   const closeDialog = (d) => { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); };
 
+  let reportDownOn = false;
+  reportDialog.addEventListener('pointerdown', (e) => { reportDownOn = e.target === reportDialog; });
   reportDialog.addEventListener('click', (e) => {
-    if (e.target === reportDialog || e.target.closest('[data-report-close]')) { closeDialog(reportDialog); return; }
+    if ((e.target === reportDialog && reportDownOn) || e.target.closest('[data-report-close]')) { closeDialog(reportDialog); return; }
     const per = e.target.closest('[data-report-per]');
     if (per) { reportPeriod = per.dataset.reportPer; renderReport(); return; }
     const row = e.target.closest('[data-report-open]');
@@ -1172,8 +1203,10 @@
   totalEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); pointsEl.focus(); }
   });
+  let calcDownOn = false;
+  calcDialog.addEventListener('pointerdown', (e) => { calcDownOn = e.target === calcDialog; });
   calcDialog.addEventListener('click', (e) => {
-    if (e.target === calcDialog || e.target.closest('[data-calc-close]')) { closeDialog(calcDialog); return; }
+    if ((e.target === calcDialog && calcDownOn) || e.target.closest('[data-calc-close]')) { closeDialog(calcDialog); return; }
     const g = e.target.closest('[data-calc-grade]');
     if (g && !g.disabled) {
       const v = Number(g.dataset.calcGrade);
@@ -1188,7 +1221,8 @@
     if (calcFrom === 'form') {
       valueInput.value = short(calcNote);
       valueInput.dispatchEvent(new Event('input'));
-      valueInput.focus();
+      // The calculator is still closing (about 220 ms): focus after it
+      setTimeout(() => valueInput.focus(), 260);
     } else {
       openGrade(null, branchId ? { branchId, value: calcNote } : { value: calcNote });
     }
@@ -1214,8 +1248,15 @@
     route();
   }
 
+  let hubY = 0;   // where the hub was scrolled when she opened a branch (to come back there)
+
   function route() {
-    const hash = decodeURIComponent(location.hash.slice(1));
+    // A broken address (like #%E0%A4%A) makes decodeURIComponent fail: then show the hub
+    let hash = '';
+    try { hash = decodeURIComponent(location.hash.slice(1)); } catch (e) { hash = ''; }
+    const wasHub = !hubView.hidden;
+    const wasBranch = !branchView.hidden;
+    if (wasHub) hubY = window.scrollY;
     // notes.html#nouvelle-branche (from other pages) = open the "new branch" window
     // notes.html#nouvelle-note (search window) = open the "new grade" window
     if (hash === 'nouvelle-note') {
@@ -1243,12 +1284,16 @@
     if (branchId) {
       tab = 'overview';
       whatIf = [{ text: '', weight: 1 }];
+      // Empty the "Et si" rows too: otherwise reopening the SAME branch keeps the old text
+      $('[data-wi-rows]').replaceChildren();
       renderBranch();
       window.scrollTo({ top: 0, behavior: 'auto' });
       $('[data-gv-title]').focus({ preventScroll: true });
     } else {
       document.title = 'Notes et moyennes · Brig Maëlle';
       renderHub();
+      // Back from a branch: land where the card was, not at the top
+      if (wasBranch) window.scrollTo({ top: hubY, behavior: 'instant' });
     }
   }
 
@@ -1332,7 +1377,8 @@
 
   // Tabs: arrow keys. N = new grade. Escape = back to all branches.
   document.addEventListener('keydown', (e) => {
-    if (gradeDialog.open || branchDialog.open || reportDialog.open || calcDialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Any open dialog (also the ones of other scripts: notifications, sign-in) blocks the shortcuts
+    if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest && e.target.closest('[role="tablist"]') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       const tabs = ['overview', 'list', 'whatif', 'goal'];
       tab = tabs[(tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 3)) % 4];

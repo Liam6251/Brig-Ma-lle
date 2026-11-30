@@ -554,12 +554,12 @@
      ? = the list of shortcuts, Ctrl+Z right after a delete = "Annuler". */
   document.addEventListener('keydown', function (event) {
     // Ctrl+Z while "… supprimé · Annuler" is shown = bring it back
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && toastAction) {
+    if ((event.ctrlKey || event.metaKey) && (event.key || '').toLowerCase() === 'z' && !event.shiftKey && toastAction) {
       var typing = event.target && /^(input|textarea)$/i.test(event.target.tagName || '');
       if (!typing && BM.toastAction()) { event.preventDefault(); return; }
     }
     // Ctrl K / Cmd K works everywhere, even while typing
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    if ((event.ctrlKey || event.metaKey) && (event.key || '').toLowerCase() === 'k') {
       event.preventDefault();
       openSearch();
       return;
