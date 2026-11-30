@@ -1,0 +1,49 @@
+# AUTOMATIC UPDATE (2/2): puts the site online on GitHub Pages.
+# Runs when "main" changes (directly, or after "Sync to main"), or by hand (Actions → Run workflow).
+# Address: https://liam6251.github.io/Brig-Ma-lle/
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ['Sync to main']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true   # a newer version replaces an older one still being sent
+
+jobs:
+  deploy:
+    # After "Sync to main": only if the merge worked
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get the site (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Turn on GitHub Pages (if it is not on yet)
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Pack the site (the files as they are: no build step)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Put it online
+        id: deployment
+        uses: actions/deploy-pages@v4

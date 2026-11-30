@@ -1,0 +1,34 @@
+# AUTOMATIC UPDATE (1/2): every time Claude pushes its work on a "claude/..." branch,
+# GitHub puts it in "main" by itself. Then "Deploy site" (pages.yml) updates the website.
+name: Sync to main
+
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write          # allowed to write in "main"
+
+concurrency:
+  group: sync-main         # one at a time, never two merges together
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get main (with the whole history)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Put the Claude branch into main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          # A normal merge: nothing in main is ever erased. If two changes fight
+          # over the same lines, this step stops with an error (nothing breaks).
+          git merge --no-edit "origin/$GITHUB_REF_NAME"
+          git push origin main

@@ -344,6 +344,16 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Save user data in the browser (`localStorage`), wrapped in try/catch.
 - Never use alert/confirm/prompt: confirmations are built into the page (they don't work in the Artifact).
 
+## AUTOMATIC UPDATE OF THE WEBSITE (owner asked: "every change here updates the site")
+- The real site: https://liam6251.github.io/Brig-Ma-lle/ (GitHub Pages, deployed by GitHub Actions).
+- `.github/workflows/sync-main.yml`: every push on a `claude/**` branch is MERGED into `main` by
+  GitHub (normal merge, never erases; a conflict = the run fails, fix it in the branch).
+- `.github/workflows/pages.yml`: deploys `main` to Pages (on push to main, after "Sync to main",
+  or by hand). `configure-pages` tries to turn Pages on by itself; if that fails, the owner sets
+  Settings → Pages → Source: "GitHub Actions" once.
+- So: just commit + push the session branch as usual; the site follows 1–2 minutes later.
+  Still republish the claude.ai Artifact too (the owner also looks at it).
+
 ## Working on two computers
 - Pull before you start (`git pull`), push when you finish.
 - The repository is public: never commit secrets, API keys, `.env` files or personal data.
