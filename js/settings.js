@@ -75,6 +75,18 @@
     });
   });
 
+  // Arriving with an address like reglages.html#donnees or #application: the browser
+  // jumps there BEFORE the page is fully drawn (the groups grow afterwards), so it
+  // lands far too low. Jump again once everything is in place.
+  if (location.hash.length > 1) {
+    const jump = () => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+    };
+    window.addEventListener('load', () => setTimeout(jump, 120));
+    setTimeout(jump, 700);
+  }
+
   document.addEventListener('change', (e) => {
     const sw = e.target.dataset.setSwitch;
     const sel = e.target.dataset.setSelect;
