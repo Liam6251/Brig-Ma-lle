@@ -170,6 +170,11 @@
         </div>
       </div>
 
+      <!-- Full screen only: a small arrow that hides / shows the tools -->
+      <button class="board__toggle" type="button" data-bar-toggle aria-expanded="true" aria-label="Cacher les outils" title="Cacher les outils">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+
       <div class="board__paper" data-paper>
         <canvas class="board__canvas" data-main aria-hidden="true"></canvas>
         <canvas class="board__canvas board__canvas--live" data-live role="img" aria-label="Tableau pour écrire à la main"></canvas>
@@ -206,7 +211,22 @@
 
     /* ---------- 4. SIZE ----------
        The canvas has as many pixels as the screen shows (sharp on
-       retina screens). setTransform lets us draw in board units. */
+       retina screens). setTransform lets us draw in board units.
+
+       ONE scale for x and y (s = screen px per board unit, from the width),
+       so a drawing is NEVER stretched, whatever the shape of the screen.
+       A page is 1200 wide and pageH() high (900 at first). In full screen on
+       a tablet held upright, the paper is taller than the page: she can write
+       below, and the page grows (page.h) so nothing is ever cut off later. */
+    let s = 1;
+    const pageH = () => page().h || H;
+    const CELL = 45;                       // size of a square / line gap (board units)
+
+    // Outside full screen, the paper has the shape of the page
+    function setPaperShape() {
+      paper.style.setProperty('--ratio', `${W} / ${pageH()}`);
+    }
+
     function resize() {
       rect = paper.getBoundingClientRect();
       if (!rect.width) return;
@@ -220,20 +240,23 @@
     }
 
     /* ZOOM: the canvases draw the board bigger (z) and shifted (x, y).
-       The board always covers the whole paper (no empty border).
+       The board never leaves an empty border at the top / left, and it can
+       be moved only as far as there is page to see.
        The squares / lines of the background follow (CSS variables). */
     function applyView() {
       const w = rect.width;
       const h = rect.height;
+      s = w / W;
       view.z = Math.min(ZOOM_MAX, Math.max(1, view.z));
-      view.x = Math.min(0, Math.max(w - w * view.z, view.x));
-      view.y = Math.min(0, Math.max(h - h * view.z, view.y));
+      const k = s * view.z;                // screen px per board unit, with the zoom
+      view.x = Math.min(0, Math.max(Math.min(0, w - W * k), view.x));
+      view.y = Math.min(0, Math.max(Math.min(0, h - pageH() * k), view.y));
       [main, live].forEach((c) => {
-        const kx = c.width / w;          // canvas pixels per CSS px
-        const ky = c.height / h;
-        c.getContext('2d').setTransform((c.width / W) * view.z, 0, 0, (c.height / H) * view.z, view.x * kx, view.y * ky);
+        const dpr = c.width / w;           // canvas pixels per CSS px
+        c.getContext('2d').setTransform(dpr * k, 0, 0, dpr * k, view.x * dpr, view.y * dpr);
       });
       paper.style.setProperty('--z', view.z.toFixed(3));
+      paper.style.setProperty('--cell', `${(CELL * k).toFixed(2)}px`);
       paper.style.setProperty('--px', `${view.x.toFixed(1)}px`);
       paper.style.setProperty('--py', `${view.y.toFixed(1)}px`);
       const zoomed = view.z > 1.01;
@@ -354,7 +377,7 @@
     function drawCursor() {
       if (!cursorPt || tools.tool !== 'eraser' || !rect || !rect.width) return;
       const r = ERASER[tools.size] || ERASER[2];
-      const px = W / (rect.width * view.z);           // 1 screen pixel, in board units
+      const px = 1 / (s * view.z);                    // 1 screen pixel, in board units
       liveCtx.save();
       liveCtx.beginPath();
       liveCtx.arc(cursorPt[0], cursorPt[1], r, 0, Math.PI * 2);
@@ -435,8 +458,8 @@
     /* ---------- 7. FINGER / STYLUS ---------- */
     function pointFrom(e) {
       // Screen position → board position (the zoom is taken into account)
-      const x = ((e.clientX - rect.left - view.x) / (rect.width * view.z)) * W;
-      const y = ((e.clientY - rect.top - view.y) / (rect.height * view.z)) * H;
+      const x = (e.clientX - rect.left - view.x) / (s * view.z);
+      const y = (e.clientY - rect.top - view.y) / (s * view.z);
       // A stylus gives the pressure (0 to 1). A finger or mouse = 0.5.
       const p = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5;
       return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(p * 100) / 100];
@@ -712,11 +735,25 @@
       drawing.delete(id);
       remember();
       page().strokes.push(d.stroke);
+      growPage(d.stroke);
       // A highlight goes UNDER the ink: draw the page again. Ink: just add it on top.
       if (d.stroke.tool === 'hl') redraw(); else drawStroke(mainCtx, d.stroke);
       drawLiveNow();
       changed();
       showTipOnce();
+    }
+
+    /* She wrote below the end of the page (full screen, tablet upright):
+       the page becomes as tall as the paper she sees (in whole squares),
+       so the next time, outside full screen, the whole page is shown. */
+    function growPage(stroke) {
+      const bottom = Math.max(...stroke.pts.map((p) => p[1]));
+      if (bottom <= pageH() - 4) return;
+      const seen = (rect.height - view.y) / (s * view.z);   // board units down to the screen bottom
+      const h = Math.min(H * 4, Math.ceil(Math.max(bottom + CELL, seen) / CELL) * CELL);
+      if (h <= pageH()) return;
+      page().h = h;
+      setPaperShape();
     }
 
     // After her very first line (once per device): the 2 gestures she cannot guess
@@ -732,9 +769,11 @@
 
     // Computer: Ctrl + wheel (= pinch on a trackpad) zooms. When zoomed, the wheel moves the board.
     live.addEventListener('wheel', (e) => {
-      if (!e.ctrlKey && view.z <= 1.01) return;          // not zoomed: the page scrolls as usual
-      e.preventDefault();
       rect = paper.getBoundingClientRect();
+      // More page than paper (zoomed, or a wide screen in full screen): the wheel moves the board
+      const more = view.z > 1.01 || pageH() * s > rect.height + 1;
+      if (!e.ctrlKey && !more) return;                   // else the page scrolls as usual
+      e.preventDefault();
       if (e.ctrlKey) {
         zoomAt(e.clientX, e.clientY, view.z * Math.exp(-e.deltaY * 0.01));
       } else {
@@ -781,6 +820,9 @@
       undoStack = [];
       redoStack = [];
       disarmDelete();
+      setPaperShape();
+      view.y = 0;                                         // a new page starts at its top
+      if (rect && rect.width) applyView();
       redraw();
       updateBar();
     }
@@ -791,6 +833,9 @@
       $('[data-page-delete-label]').textContent = 'Supprimer la page';
     }
 
+    /* FULL SCREEN ("Agrandir"): the paper fills the WHOLE screen. The tools float
+       on top; the small arrow hides them (only the paper and the arrow stay)
+       and shows them again. Hidden or not is remembered (tools.barHidden). */
     function setFocus(on) {
       root.classList.toggle('is-focus', on);
       document.body.classList.toggle('board-open', on);
@@ -799,7 +844,25 @@
       btn.setAttribute('aria-label', on ? 'Réduire le tableau' : 'Agrandir le tableau');
       btn.title = on ? 'Réduire' : 'Agrandir';
       btn.innerHTML = icon(on ? 'shrink' : 'expand');
+      view = { z: 1, x: 0, y: 0 };                         // the new size starts at 100 %, top of the page
+      setBarHidden(on && !!tools.barHidden);
     }
+
+    function setBarHidden(hidden) {
+      root.classList.toggle('tools-hidden', hidden);
+      const t = $('[data-bar-toggle]');
+      t.setAttribute('aria-expanded', String(!hidden));
+      t.setAttribute('aria-label', hidden ? 'Montrer les outils' : 'Cacher les outils');
+      t.title = hidden ? 'Montrer les outils' : 'Cacher les outils';
+      placeToggle();
+    }
+
+    // The arrow sits just under the floating toolbar (or at the top when it is hidden)
+    function placeToggle() {
+      const bar = $('.board__bar');
+      root.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
+    }
+    if (window.ResizeObserver) new ResizeObserver(placeToggle).observe($('.board__bar'));
 
     root.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -838,6 +901,9 @@
         if (BM.toast) BM.toast('Page effacée.', { action: 'Annuler', onAction: undo });
       } else if (b.hasAttribute('data-focus')) {
         setFocus(!root.classList.contains('is-focus'));
+      } else if (b.hasAttribute('data-bar-toggle')) {
+        tools.barHidden = !root.classList.contains('tools-hidden');
+        setBarHidden(tools.barHidden);
       } else if (b.hasAttribute('data-page-prev')) {
         goToPage(pageIndex - 1);
       } else if (b.hasAttribute('data-page-next')) {
@@ -912,7 +978,12 @@
       const pages = saved && Array.isArray(saved.pages) && saved.pages.length ? saved.pages : [{ strokes: [] }];
       data = {
         bg: saved && saved.bg ? saved.bg : 'grid',
-        pages: pages.map((p) => ({ strokes: Array.isArray(p.strokes) ? p.strokes : [] }))
+        pages: pages.map((p) => {
+          const page = { strokes: Array.isArray(p.strokes) ? p.strokes : [] };
+          // A taller page (written in full screen, tablet upright) keeps its height
+          if (Number(p.h) > H && Number(p.h) <= H * 4) page.h = Number(p.h);
+          return page;
+        })
       };
       readPalette();
       view = { z: 1, x: 0, y: 0 };                         // a new test opens at 100 %

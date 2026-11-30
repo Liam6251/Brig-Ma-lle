@@ -314,6 +314,16 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
     eraser end (button 5 / buttons & 32) erases with any tool. Keys P / S / G = stylo / surligneur /
     gomme. One-time tip toast after her first line (`bm-board-tip`, device only).
   - Coarse pointer: bigger color (36 px) and size (44 px) dots; no text selection / callout on the bar.
+  FULL SCREEN = THE WHOLE SCREEN (owner asked, 2026-11-30): ONE uniform scale `s` = paper width /
+  1200 (x and y the same, drawings never stretched). A page is 1200 wide and `page.h` high
+  (default 900, saved in the page; old saves = 900). Outside full screen the paper has the page's
+  shape (`--ratio`). In full screen the paper fills the screen edge to edge: tablet upright → more
+  paper below; a line below the page end makes page.h grow (whole 45-unit squares, max 3600) =
+  `growPage`, so nothing is ever cut off. Wide screens: wheel / 2 fingers move down the page
+  (view clamped to the page). Background squares / lines use `--cell` (45 units in px) from js.
+  Floating toolbar at the top + page pill at the bottom; a small ARROW (`.board__toggle`, under
+  the bar, `--bar-h`) hides them (`.tools-hidden`, remembered in `bm-board-tools.barHidden`);
+  hidden = only the paper + a pink arrow pill at the top. "150 %" pill goes bottom-right.
 - Liam writes the sheets (with Claude) in `js/revisions.js` → `BM.revisions`. She can't edit them.
 - LINK SHEET ↔ TEST: same branch NAME (capitals/accents ignored) AND
   sheet `test` = her test title (best), or sheet `title` = test title, or sheet `date` = test date.
