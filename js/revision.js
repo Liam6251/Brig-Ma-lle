@@ -315,6 +315,7 @@
     if (!currentItem) return;
     flushSave();
     if (board && board.isFocus()) board.exitFocus();
+    if (nbIsFocus()) nbSetFocus(false);
     docUrls.forEach((u) => URL.revokeObjectURL(u));
     docUrls = [];
     currentItem = null;
@@ -448,6 +449,8 @@
     document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
     document.querySelectorAll('[data-mode-pane]').forEach((p) => { p.hidden = p.dataset.modePane !== mode; });
     if (mode === 'hand' && board) board.resize();
+    if (mode === 'type') nbRefresh();
+    if (mode !== 'type' && nbIsFocus()) nbSetFocus(false);
     if (notes && notes.mode !== mode) {
       notes.mode = mode;
       scheduleSave();
@@ -470,6 +473,7 @@
       notes = saved || { text: '', board: null, mode: startMode };
       textEl.value = notes.text || '';
       textEl.disabled = false;
+      nbRefresh(true);
       if (board) board.load(notes.board);
       setMode(notes.mode || 'type');
       showState(saved ? 'Enregistré' : '', 'ok');
@@ -509,6 +513,256 @@
     notes.text = textEl.value;
     scheduleSave();
   });
+
+
+  /* ---------- 6b. THE NOTEBOOK ("Écrire"): comfort for typing ----------
+     Still plain text (saved and synced like before), with helpers:
+       - SMART LISTS: "- " → "• ", "1. " → numbers, "[] " → "☐ " (a box to tick).
+         Enter continues the list (next number, new empty box); Enter on an
+         empty item ends the list. Tab / Shift+Tab = more / less indented.
+       - Tap a ☐ to tick it (☑), tap again to untick.
+       - "->" becomes "→", "=>" becomes "⇒".
+       - Buttons (big, for the tablet): lists, titre, retrait, →, date,
+         text size (saved on THIS device), "Agrandir" (full screen).
+       - The page grows with the text (no little scroll box), word count below.
+     Every change goes through document.execCommand('insertText'): the
+     browser's own undo (Ctrl+Z, shake / 3-finger swipe on iPad) still works. */
+  const notebook = $('[data-notebook]');
+  const countEl = $('[data-nb-count]');
+  const NB_KEY = 'bm-notes-type';            // text size, on this device only
+  const NB_SIZES = [15, 17, 19, 22, 26];     // px
+  const LIST = /^([ \t]*)(• |☐ |☑ |(\d+)[.)] )/;
+  let nbSize = window.matchMedia('(pointer: coarse)').matches ? 2 : 1;   // tablet: a bit bigger
+  try {
+    const s = JSON.parse(localStorage.getItem(NB_KEY));
+    if (s && NB_SIZES[s.size] !== undefined) nbSize = s.size;
+  } catch (e) { /* ignore */ }
+
+  function applySize() {
+    const px = NB_SIZES[nbSize];
+    notebook.style.setProperty('--nb-size', `${px}px`);
+    notebook.style.setProperty('--nb-line', `${Math.round(px * 1.75)}px`);
+    notebook.querySelector('[data-nb="smaller"]').disabled = nbSize === 0;
+    notebook.querySelector('[data-nb="bigger"]').disabled = nbSize === NB_SIZES.length - 1;
+  }
+
+  // Line helpers: where the line around "pos" starts / ends
+  const lineStartAt = (v, pos) => v.lastIndexOf('\n', pos - 1) + 1;
+  const lineEndAt = (v, pos) => { const i = v.indexOf('\n', pos); return i < 0 ? v.length : i; };
+
+  // Replace [start, end) with "text", the way typing does (so undo works)
+  function replaceRange(start, end, text) {
+    textEl.focus();
+    textEl.setSelectionRange(start, end);
+    let ok = false;
+    try { ok = document.execCommand(text ? 'insertText' : 'delete', false, text); } catch (e) { /* old browser */ }
+    if (!ok) {
+      textEl.setRangeText(text, start, end, 'end');
+      textEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  // The selected lines (or the line of the cursor): { start, end, lines }
+  function selectedLines() {
+    const v = textEl.value;
+    const start = lineStartAt(v, textEl.selectionStart);
+    const end = lineEndAt(v, Math.max(textEl.selectionStart, textEl.selectionEnd - (textEl.selectionEnd > textEl.selectionStart ? 1 : 0)));
+    return { start, end, lines: v.slice(start, end).split('\n') };
+  }
+
+  // Lists: bullet / number / todo. All lines already that kind = remove it.
+  function toggleList(kind) {
+    const sel = selectedLines();
+    const isKind = (l) => {
+      const m = l.match(LIST);
+      if (!m) return false;
+      return kind === 'number' ? !!m[3] : kind === 'todo' ? (m[2] === '☐ ' || m[2] === '☑ ') : m[2] === '• ';
+    };
+    const all = sel.lines.every((l) => !l.trim() || isKind(l));
+    let n = 0;
+    const out = sel.lines.map((l) => {
+      const m = l.match(LIST);
+      const indent = (m ? m[1] : l.match(/^[ \t]*/)[0]);
+      const text = m ? l.slice(m[0].length) : l.slice(indent.length);
+      if (all) return indent + text;
+      if (!l.trim() && sel.lines.length > 1) return l;   // empty line in a block: stays empty
+      n += 1;
+      return indent + (kind === 'number' ? `${n}. ` : kind === 'todo' ? '☐ ' : '• ') + text;
+    }).join('\n');
+    replaceRange(sel.start, sel.end, out);
+    if (sel.lines.length > 1) textEl.setSelectionRange(sel.start, sel.start + out.length);
+  }
+
+  // More / less indented (4 spaces)
+  function indent(more) {
+    const sel = selectedLines();
+    const out = sel.lines.map((l) => (more ? `    ${l}` : l.replace(/^( {1,4}|\t)/, ''))).join('\n');
+    if (out === sel.lines.join('\n')) return;
+    const caret = textEl.selectionStart;
+    replaceRange(sel.start, sel.end, out);
+    if (sel.lines.length > 1) textEl.setSelectionRange(sel.start, sel.start + out.length);
+    else {
+      const moved = out.length - sel.lines[0].length;
+      const p = Math.max(sel.start, caret + moved);
+      textEl.setSelectionRange(p, p);
+    }
+  }
+
+  // Titre: the line in CAPITALS (again = back to normal)
+  function toggleTitle() {
+    const sel = selectedLines();
+    const text = sel.lines.join('\n');
+    const upper = text.toLocaleUpperCase('fr');
+    const out = text === upper
+      ? text.toLocaleLowerCase('fr').replace(/(^|\n)([ \t]*)(\S)/g, (m, a, b, c) => a + b + c.toLocaleUpperCase('fr'))
+      : upper;
+    replaceRange(sel.start, sel.end, out);
+  }
+
+  function insertDate() {
+    const d = new Date().toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+    replaceRange(textEl.selectionStart, textEl.selectionEnd, `— ${d} —`);
+  }
+
+  // Enter inside a list: next item. Enter on an empty item: end of the list.
+  textEl.addEventListener('beforeinput', (e) => {
+    if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+    if (textEl.selectionStart !== textEl.selectionEnd) return;
+    const v = textEl.value;
+    const pos = textEl.selectionStart;
+    const ls = lineStartAt(v, pos);
+    const m = v.slice(ls, pos).match(LIST);
+    if (!m) return;
+    e.preventDefault();
+    const rest = v.slice(ls + m[0].length, lineEndAt(v, pos));
+    if (!rest.trim() && pos >= ls + m[0].length) {
+      // Empty item: indented → one step back; else the list ends
+      if (m[1]) replaceRange(ls, ls + m[1].length, m[1].replace(/^( {1,4}|\t)/, ''));
+      else replaceRange(ls, ls + m[0].length, '');
+      return;
+    }
+    const next = m[3] ? `${Number(m[3]) + 1}${m[2].trim().slice(-1)} ` : m[2] === '☑ ' ? '☐ ' : m[2];
+    replaceRange(pos, pos, `\n${m[1]}${next}`);
+  });
+
+  // Shortcuts while typing: "- " → "• ", "[] " → "☐ ", "->" → "→", "=>" → "⇒"
+  textEl.addEventListener('input', (e) => {
+    nbRefreshSoon();
+    if (e.inputType !== 'insertText' || !e.data) return;
+    const v = textEl.value;
+    const pos = textEl.selectionStart;
+    if (pos !== textEl.selectionEnd) return;
+    if (e.data === ' ') {
+      const ls = lineStartAt(v, pos);
+      const before = v.slice(ls, pos);
+      let m = before.match(/^([ \t]*)[-*] $/);
+      if (m) { replaceRange(ls + m[1].length, pos, '• '); return; }
+      m = before.match(/^([ \t]*)\[ ?\] $/);
+      if (m) { replaceRange(ls + m[1].length, pos, '☐ '); return; }
+      m = before.match(/^([ \t]*)\[[xX]\] $/);
+      if (m) { replaceRange(ls + m[1].length, pos, '☑ '); }
+    } else if (e.data === '>' && pos >= 2) {
+      const two = v.slice(pos - 2, pos);
+      if (two === '->') replaceRange(pos - 2, pos, '→');
+      else if (two === '=>') replaceRange(pos - 2, pos, '⇒');
+    }
+  });
+
+  // Tab / Shift+Tab: indent (only on list lines or several lines, so Tab still leaves the field elsewhere)
+  textEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const v = textEl.value;
+    const several = v.slice(textEl.selectionStart, textEl.selectionEnd).includes('\n');
+    if (!several && !LIST.test(v.slice(lineStartAt(v, textEl.selectionStart)))) return;
+    e.preventDefault();
+    indent(!e.shiftKey);
+  });
+
+  // Tap on ☐ / ☑ (at the start of a line) = tick / untick
+  textEl.addEventListener('click', () => {
+    if (textEl.selectionStart !== textEl.selectionEnd) return;
+    const v = textEl.value;
+    const pos = textEl.selectionStart;
+    const ls = lineStartAt(v, pos);
+    const m = v.slice(ls).match(/^([ \t]*)(☐|☑) /);
+    if (!m) return;
+    const box = ls + m[1].length;
+    if (pos < box || pos > box + 2) return;            // not on the box
+    replaceRange(box, box + 1, m[2] === '☐' ? '☑' : '☐');
+    const end = lineEndAt(textEl.value, box);
+    textEl.setSelectionRange(end, end);                 // cursor at the end of that line
+  });
+
+  notebook.querySelector('.notebook__bar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-nb]');
+    if (!b || textEl.disabled) return;
+    const k = b.dataset.nb;
+    if (k === 'bullet' || k === 'number' || k === 'todo') toggleList(k);
+    else if (k === 'title') toggleTitle();
+    else if (k === 'indent') indent(true);
+    else if (k === 'outdent') indent(false);
+    else if (k === 'arrow') replaceRange(textEl.selectionStart, textEl.selectionEnd, '→ ');
+    else if (k === 'date') insertDate();
+    else if (k === 'smaller' || k === 'bigger') {
+      nbSize = Math.max(0, Math.min(NB_SIZES.length - 1, nbSize + (k === 'bigger' ? 1 : -1)));
+      try { localStorage.setItem(NB_KEY, JSON.stringify({ size: nbSize })); } catch (err) { /* ignore */ }
+      applySize();
+      nbRefresh();
+    } else if (k === 'focus') nbSetFocus(!nbIsFocus());
+  });
+  // The toolbar buttons must not take the focus away from the text (keyboard stays open on the tablet)
+  notebook.querySelector('.notebook__bar').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('[data-nb]') && e.target.closest('[data-nb]').dataset.nb !== 'focus') e.preventDefault();
+  });
+
+  // The page grows with the text. Full screen: the text box fills the screen instead.
+  function grow() {
+    if (nbIsFocus() || !textEl.offsetParent) { textEl.style.height = ''; return; }
+    const y = window.scrollY;
+    textEl.style.height = 'auto';
+    textEl.style.height = `${textEl.scrollHeight + 2}px`;
+    if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
+  }
+
+  // Word count + ticked boxes
+  function count() {
+    const v = textEl.value;
+    const words = (v.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+    const done = (v.match(/^[ \t]*☑ /gm) || []).length;
+    const boxes = done + (v.match(/^[ \t]*☐ /gm) || []).length;
+    let t = words ? `${words} mot${words > 1 ? 's' : ''}` : '';
+    if (boxes) t += `${t ? ' · ' : ''}${done} / ${boxes} coché${boxes > 1 ? 's' : ''}`;
+    countEl.textContent = t;
+  }
+
+  let nbFrame = 0;
+  function nbRefreshSoon() {
+    if (nbFrame) return;
+    nbFrame = requestAnimationFrame(() => { nbFrame = 0; grow(); count(); });
+  }
+  function nbRefresh(top) {
+    grow();
+    count();
+    if (top) textEl.scrollTop = 0;
+  }
+
+  function nbIsFocus() {
+    return notebook.classList.contains('is-focus');
+  }
+  function nbSetFocus(on) {
+    notebook.classList.toggle('is-focus', on);
+    document.body.classList.toggle('board-open', on);
+    const b = notebook.querySelector('[data-nb="focus"]');
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Réduire les notes' : 'Agrandir les notes');
+    b.title = on ? 'Réduire' : 'Agrandir';
+    b.innerHTML = icon(on ? 'shrink' : 'expand');
+    grow();
+    if (on) textEl.focus({ preventScroll: true });
+  }
+
+  applySize();
+  window.addEventListener('resize', nbRefreshSoon);
 
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
@@ -774,6 +1028,7 @@
       return;
     }
     if (event.key !== 'Escape') return;
+    if (nbIsFocus()) { nbSetFocus(false); return; }            // big notes → back to normal
     if (event.target === textEl) return;                       // typing: keep the text
     if (board && board.isFocus()) { board.exitFocus(); return; }
     if (!itemView.hidden) $('[data-back]').click();

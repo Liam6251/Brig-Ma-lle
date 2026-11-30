@@ -800,22 +800,45 @@
   gap: 10px;
 }
 
-/* "Enregistré ✓" */
+/* "Enregistré ✓": a small soft pill (green when saved, pulsing while saving) */
 .save-state {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin: 0;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: var(--line);
   color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.save-state:empty {
+  display: none;
 }
 
 .save-state[data-state="ok"] {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
   color: var(--ok);
 }
 
+.save-state[data-state="wait"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hot);
+  animation: save-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes save-pulse {
+  from { opacity: 0.35; transform: scale(0.8); }
+}
+
 .save-state[data-state="error"] {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
   color: var(--bad);
 }
 
@@ -828,32 +851,231 @@
   min-width: 0;
 }
 
-/* Typed notes: looks like a lined notebook page */
+/* THE NOTEBOOK ("Écrire"): a toolbar that stays at the top while she scrolls,
+   then a lined page with a pink margin line, like a real school notebook.
+   --nb-size / --nb-line come from js/revision.js (A− / A+). */
+.notebook {
+  --nb-size: 17px;
+  --nb-line: 30px;
+  --nb-margin: clamp(38px, 7cqi, 64px);   /* where the margin line is */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--board-bg);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 24px 50px -28px var(--shadow),
+    inset 0 1px 0 hsl(0 0% 100% / 0.05);
+  overflow: clip;                         /* round corners, but the bar can still stick */
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+/* Writing: the notebook glows softly in the accent color */
+.notebook:focus-within {
+  border-color: hsl(var(--h1) calc(90% * var(--sat, 1)) 65% / 0.45);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 24px 50px -28px var(--shadow),
+    0 0 0 4px var(--glow);
+}
+
+.notebook__bar {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel-solid);
+  box-shadow: 0 10px 24px -16px var(--shadow);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.notebook__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+  border-right: 1px solid var(--line);
+}
+
+.notebook__group--end {
+  margin-left: auto;
+  padding-right: 0;
+  border-right: 0;
+}
+
+/* Toolbar buttons: 44 px high, easy with a finger */
+.nb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: 650 14px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.nb-btn--icon {
+  padding: 0;
+}
+
+.nb-btn .ic {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+
+.nb-btn--text {
+  font: 700 18px/1 var(--font-display);
+}
+
+.nb-btn--text small {
+  font-size: 0.7em;
+}
+
+.nb-btn:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.nb-btn:hover .ic {
+  color: var(--text);
+}
+
+.nb-btn[aria-pressed="true"] {
+  background: var(--brand-grad);
+  color: #fff;
+}
+
+.nb-btn[aria-pressed="true"] .ic {
+  color: #fff;
+}
+
+.nb-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.notebook__page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The text itself: lines + margin line drawn behind it (they scroll with the text) */
 .note-text {
   display: block;
   width: 100%;
   min-height: 60vh;
-  padding: 16px 20px;
-  border: 1px solid var(--line-strong);
-  border-radius: 18px;
-  background-color: var(--board-bg);
-  background-image: linear-gradient(to bottom, transparent 31px, var(--board-line) 31px);
-  background-size: 100% 32px;
-  background-position: 0 16px;
+  margin: 0;
+  padding: calc(var(--nb-line) * 0.5) clamp(16px, 4cqi, 36px) calc(var(--nb-line) * 2) calc(var(--nb-margin) + 16px);
+  border: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--nb-margin) - 1px), hsl(var(--h1) calc(90% * var(--sat, 1)) 65% / 0.45) calc(var(--nb-margin) - 1px), hsl(var(--h1) calc(90% * var(--sat, 1)) 65% / 0.45) calc(var(--nb-margin) + 0.5px), transparent calc(var(--nb-margin) + 0.5px)),
+    linear-gradient(to bottom, transparent calc(var(--nb-line) - 1px), var(--board-line) calc(var(--nb-line) - 1px));
+  background-size: 100% 100%, 100% var(--nb-line);
+  background-position: 0 0, 0 calc(var(--nb-line) * 0.5);
   background-attachment: local;
   color: var(--text);
-  font: 600 17px/32px var(--font-body);
-  resize: vertical;
+  font: 500 var(--nb-size)/var(--nb-line) var(--font-body);
+  letter-spacing: -0.005em;
+  caret-color: var(--hot);
+  resize: none;
+  overflow: hidden;                       /* it grows with the text (js) */
+  tab-size: 4;
 }
 
 .note-text:focus {
-  border-color: var(--hot);
   outline: none;
-  box-shadow: 0 0 0 4px var(--glow);
 }
 
 .note-text::placeholder {
   color: var(--faint);
+  opacity: 1;
+}
+
+.note-text::selection {
+  background: hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.35);
+  color: inherit;
+}
+
+/* Under the page: "120 mots · 2 / 5 cochés" */
+.notebook__foot {
+  min-height: 0;
+  margin: 0;
+  padding: 0 20px 14px calc(var(--nb-margin) + 16px);
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.notebook__foot:empty {
+  display: none;
+}
+
+/* "Agrandir": the notebook fills the screen, the text scrolls inside */
+.notebook.is-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: zoom-in 0.5s var(--ease-apple);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.notebook.is-focus .notebook__bar {
+  top: 0;
+  width: min(100% - 16px, 980px);
+  margin-inline: auto;
+}
+
+.notebook.is-focus .notebook__page {
+  display: flex;
+  width: min(100%, 980px);
+  margin-inline: auto;
+}
+
+.notebook.is-focus .note-text {
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+}
+
+/* Small screens: the long names leave room for the icons */
+@container (max-width: 760px) {
+  .nb-btn__label {
+    display: none;
+  }
+
+  .nb-btn {
+    padding: 0;
+  }
+
+  .notebook__group {
+    padding-right: 3px;
+  }
 }
 
 /* THE BOARD (js/board.js builds it) */
@@ -1605,4 +1827,31 @@ body.board-open .main {
 
 .tab {
   border-radius: 999px;
+}
+
+
+/* ---------- NOTES TAB: one look for "Écrire" and "À la main" ----------
+   (owner: "make the page nicer") Same soft toolbar and same paper as the notebook. */
+.board__bar {
+  border-radius: 18px;
+  background: var(--panel-solid);
+  box-shadow: 0 10px 24px -16px var(--shadow);
+}
+
+.board__paper {
+  border-color: var(--line);
+  border-radius: 26px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 24px 50px -28px var(--shadow),
+    inset 0 1px 0 hsl(0 0% 100% / 0.05);
+}
+
+.board.is-focus .board__paper {
+  border-radius: 18px;
+}
+
+/* "Écrire / À la main" + "Enregistré": a little room under them */
+.notes-head {
+  margin-bottom: 4px;
 }

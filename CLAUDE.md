@@ -269,6 +269,17 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   1. "Révision par Liam": Liam's sheet. LOCKED ("Liam prépare ta révision") until he writes it.
   2. "Mes notes": 2 modes, "Écrire" (textarea) or "À la main" (board, finger or stylus).
      Saved automatically (0.7 s after she stops, and when she leaves). Tablet starts in "À la main".
+     "ÉCRIRE" = THE NOTEBOOK (owner asked for QoL + "nicer page", 2026-11-30; js/revision.js part
+     6b, `.notebook` CSS): still PLAIN TEXT in `notes.text` (sync unchanged). Lined page with a pink
+     margin line, grows with the text (no inner scroll), sticky glass toolbar (44 px buttons,
+     labels hidden < 760 px): Liste / 1, 2, 3 / À cocher / Titre (CAPITALS toggle) / retrait ⇤ ⇥ /
+     → / date du jour / A− A+ (5 sizes, `bm-notes-type`, device only, tablet starts bigger) /
+     Agrandir (full screen, Escape closes, `body.board-open`). Smart typing: "- " or "* " → "• ",
+     "[] " → "☐ ", "[x] " → "☑ ", "->" → "→", "=>" → "⇒"; Enter continues a list (numbers +1,
+     new ☐), Enter on an empty item ends it; Tab / Shift+Tab indent list lines; tap ☐ = ☑.
+     Every edit goes through execCommand('insertText') so the native undo keeps working. Toolbar
+     pointerdown is prevented (the tablet keyboard stays open). Word + ticked-box count below.
+     Save state = a pill (green, pulsing dot while saving). Board bar / paper restyled to match.
   3. "Docs et photos": photos / PDF. Big photos are shrunk to 2000 px JPEG before saving.
 - Her notes, drawings and files are in IndexedDB (`js/notes-db.js`, database `bm-notes`),
   key `test:ID` or `fiche:ID`. Too big for localStorage. Only on her device.
