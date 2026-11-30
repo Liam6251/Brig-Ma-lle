@@ -165,9 +165,17 @@
   }
 
   $('[data-reset-settings]').addEventListener('click', () => {
+    const before = S.all();                 // copy, for "Annuler"
     S.reset();
     render();
-    BM.toast('Réglages remis comme au début.');
+    BM.toast('Réglages remis comme au début.', {
+      action: 'Annuler',
+      onAction: () => {
+        Object.keys(before).forEach((k) => S.set(k, before[k]));
+        render();
+        BM.toast('Réglages remis comme avant.');
+      }
+    });
   });
 
   // Erase everything: 2 clicks (the second one is a clear red button)
@@ -182,11 +190,27 @@
     } else if (e.target.closest('[data-erase-no]')) {
       eraseBox.innerHTML = '<button class="btn btn--ghost btn--danger-text" type="button" data-erase><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Tout effacer</button>';
     } else if (e.target.closest('[data-erase-yes]')) {
-      KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (err) { /* ignore */ } });
-      try { localStorage.removeItem('bm-theme'); sessionStorage.clear(); } catch (err) { /* ignore */ }
-      try { indexedDB.deleteDatabase('bm-notes'); } catch (err) { /* ignore */ }
-      BM.toast('Tout est effacé.');
-      setTimeout(() => location.reload(), 700);
+      // Keep a copy for "Annuler" (8 s). Her notes and photos (IndexedDB) are
+      // deleted only when the message is gone, then the page reloads.
+      const copy = {};
+      KEYS.concat(['bm-theme']).forEach((k) => {
+        try { const v = localStorage.getItem(k); if (v !== null) copy[k] = v; localStorage.removeItem(k); } catch (err) { /* ignore */ }
+      });
+      eraseBox.innerHTML = '<button class="btn btn--ghost btn--danger-text" type="button" data-erase><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Tout effacer</button>';
+      renderCounts();
+      BM.toast('Tout est effacé.', {
+        action: 'Annuler',
+        onAction: () => {
+          Object.keys(copy).forEach((k) => { try { localStorage.setItem(k, copy[k]); } catch (err) { /* ignore */ } });
+          renderCounts();
+          BM.toast('Tout est revenu !');
+        },
+        onClose: (undone) => {
+          if (undone) return;
+          try { indexedDB.deleteDatabase('bm-notes'); } catch (err) { /* ignore */ }
+          setTimeout(() => location.reload(), 300);
+        }
+      });
     }
   });
 

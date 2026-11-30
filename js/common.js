@@ -224,27 +224,65 @@
     if (!toastEl) return;
     opts = opts || {};
     finishToast(false);                  // an older message with a button ends now
+    toastLeft = 0;
+    toastEl.classList.remove('is-paused');
     toastEl.textContent = '';
     var text = document.createElement('span');
     text.textContent = message;
     toastEl.appendChild(text);
+    var duration = opts.duration || (opts.action ? 8000 : 2800);
     if (opts.action) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'toast__action';
-      btn.textContent = opts.action;
+      // A small "go back" arrow before the word
+      btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+      btn.appendChild(document.createTextNode(opts.action));
       toastAction = { onAction: opts.onAction, onClose: opts.onClose };
       toastEl.classList.add('has-action');
       btn.addEventListener('click', BM.toastAction);
       toastEl.appendChild(btn);
+      // A thin bar that shrinks: the time left to click "Annuler"
+      var bar = document.createElement('span');
+      bar.className = 'toast__bar';
+      bar.style.animationDuration = duration + 'ms';
+      toastEl.appendChild(bar);
     }
     toastEl.classList.add('is-visible');
+    startToastTimer(duration);
+  };
+
+  // The timer of the message. Under the mouse (or keyboard focus) it waits,
+  // so she has all the time she needs to click "Annuler".
+  var toastEnd = 0;
+  var toastLeft = 0;
+  function startToastTimer(ms) {
     clearTimeout(toastTimer);
+    toastEnd = Date.now() + ms;
     toastTimer = setTimeout(function () {
       finishToast(false);
       hideToast();
-    }, opts.duration || (opts.action ? 6000 : 2800));
-  };
+    }, ms);
+  }
+  function pauseToast() {
+    if (!toastAction || toastLeft) return;
+    toastLeft = Math.max(800, toastEnd - Date.now());
+    clearTimeout(toastTimer);
+    toastEl.classList.add('is-paused');
+  }
+  function resumeToast() {
+    if (!toastLeft) return;
+    var ms = toastLeft;
+    toastLeft = 0;
+    toastEl.classList.remove('is-paused');
+    if (toastAction) startToastTimer(ms);
+  }
+  if (toastEl) {
+    toastEl.addEventListener('mouseenter', pauseToast);
+    toastEl.addEventListener('mouseleave', resumeToast);
+    toastEl.addEventListener('focusin', pauseToast);
+    toastEl.addEventListener('focusout', resumeToast);
+  }
 
   // Click on the button of the message (or Ctrl+Z while it is shown)
   BM.toastAction = function () {
@@ -506,6 +544,112 @@
       else location.href = 'reglages.html#raccourcis';
     }
   });
+  /* ---------- 8b. "RETOUR" / "SUIVANT" BUBBLE ----------
+     A big round button in the bottom-left corner of every page:
+       ← Retour  = go back one step (the page or the view she saw before)
+       →         = go forward again (only after she went back)
+     It appears as soon as there is a step to go back to INSIDE the site.
+
+     How we know where she is: every step gets a number ("depth") saved in
+     history.state (1 = the first page she opened, 2 = the next one...).
+     sessionStorage keeps the current number and the highest one, so after
+     going back we know a "forward" step exists. */
+  var navMem = { cur: 0, max: 0 };       // used when sessionStorage is not allowed
+  var navStore = {
+    get: function (k) {
+      try { var v = sessionStorage.getItem(k); if (v !== null) return Number(v) || 0; } catch (e) { /* ignore */ }
+      return navMem[k === 'bm-nav-cur' ? 'cur' : 'max'];
+    },
+    set: function (k, v) {
+      navMem[k === 'bm-nav-cur' ? 'cur' : 'max'] = v;
+      try { sessionStorage.setItem(k, String(v)); } catch (e) { /* ignore */ }
+    }
+  };
+  var depthOf = function (st) { return st && typeof st.bmDepth === 'number' ? st.bmDepth : null; };
+  var stampDepth = function (d) {
+    try { history.replaceState(Object.assign({}, history.state || {}, { bmDepth: d }), ''); } catch (e) { /* ignore */ }
+  };
+
+  var navEl = document.createElement('nav');
+  navEl.className = 'navpill';
+  navEl.setAttribute('aria-label', 'Retour et suivant');
+  navEl.innerHTML =
+    '<button class="navpill__btn" type="button" data-nav-back title="Retour (Alt + ←)">' +
+      '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>' +
+      '<span>Retour</span></button>' +
+    '<button class="navpill__btn navpill__btn--fwd" type="button" data-nav-fwd aria-label="Suivant" title="Suivant (Alt + →)">' +
+      '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>' +
+    '</button>';
+  document.body.appendChild(navEl);
+
+  function updateNav() {
+    var cur = navStore.get('bm-nav-cur');
+    var max = navStore.get('bm-nav-max');
+    var canBack = cur > 1;
+    var canFwd = cur < max;
+    navEl.classList.toggle('is-visible', canBack || canFwd);
+    navEl.classList.toggle('can-back', canBack);
+    navEl.classList.toggle('can-fwd', canFwd);
+    navEl.querySelector('[data-nav-back]').disabled = !canBack;
+    navEl.querySelector('[data-nav-fwd]').disabled = !canFwd;
+    document.body.classList.toggle('has-navpill', canBack || canFwd);
+  }
+  function setStep(d, isNew) {
+    navStore.set('bm-nav-cur', d);
+    if (isNew) navStore.set('bm-nav-max', d);    // a NEW step erases the old "forward" ones
+    updateNav();
+  }
+
+  // This page: a new step (link, address), or one we know (back, forward, reload)?
+  var pageDepth = depthOf(history.state);
+  if (pageDepth === null) {
+    pageDepth = navStore.get('bm-nav-cur') + 1;
+    // No memory at all (private window...): if she came from a page of the site, "Retour" still works
+    if (pageDepth === 1 && document.referrer && document.referrer.indexOf(location.origin) === 0 && history.length > 1) pageDepth = 2;
+    stampDepth(pageDepth);
+    setStep(pageDepth, true);
+  } else {
+    setStep(pageDepth, false);
+  }
+
+  // Steps INSIDE a page (opening a branch, a test...): pages use history.pushState
+  // replaceState (change the address without a new step) keeps the step number
+  var nativeReplace = history.replaceState;
+  history.replaceState = function (state, title, url) {
+    var keep = depthOf(history.state);
+    var next = Object.assign({}, state || {});
+    if (keep !== null && depthOf(next) === null) next.bmDepth = keep;
+    nativeReplace.call(history, next, title, url);
+  };
+  var nativePush = history.pushState;
+  history.pushState = function (state, title, url) {
+    var d = navStore.get('bm-nav-cur') + 1;
+    nativePush.call(history, Object.assign({}, state || {}, { bmDepth: d }), title, url);
+    setStep(d, true);
+  };
+  window.addEventListener('popstate', function (e) {
+    var d = depthOf(e.state);
+    if (d === null) {                     // a new "#address" (a link inside the page)
+      d = navStore.get('bm-nav-cur') + 1;
+      stampDepth(d);
+      setStep(d, true);
+    } else {
+      setStep(d, false);
+    }
+  });
+
+  navEl.addEventListener('click', function (e) {
+    if (e.target.closest('[data-nav-back]')) history.back();
+    else if (e.target.closest('[data-nav-fwd]')) history.forward();
+  });
+  // Back from the browser cache (iPhone / Safari): show the right buttons again
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var d = depthOf(history.state);
+    if (d !== null) setStep(d, false);
+  });
+
+
   /* ---------- 9. EFFECTS ----------
      Only when animations are on (Réglages) and the device doesn't ask for less motion. */
   function motionOn() {
