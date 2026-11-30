@@ -504,6 +504,72 @@
   border-radius: 50%;
 }
 
+/* "Mes notes": one row per grade, ✎ and trash on the right */
+.glist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glist__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 16px;
+}
+
+.glist__row:hover {
+  background: var(--field);
+}
+
+.glist__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.glist__value {
+  min-width: 2.6em;
+  font: 700 1.35rem/1 var(--font-display);
+  text-align: center;
+}
+
+.glist__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.glist__title {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glist__meta {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.glist__del:hover {
+  color: var(--bad);
+}
+
 /* 4 small facts under the chart */
 .gfacts {
   display: grid;
@@ -666,6 +732,52 @@
 
 .goal-target[aria-checked="true"] small {
   color: rgb(255 255 255 / 0.85);
+}
+
+/* − 0,1  [ 4,7 · moyenne ≥ 4,65 ]  + 0,1 */
+.goal-fine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.goal-fine__btn {
+  min-width: 64px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--field);
+  font: 600 0.95rem var(--font-display);
+  cursor: pointer;
+}
+
+.goal-fine__btn:hover:not(:disabled) {
+  border-color: var(--hot);
+}
+
+.goal-fine__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.goal-fine__value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 120px;
+}
+
+.goal-fine__value b {
+  font: 700 1.5rem/1.1 var(--font-display);
+}
+
+.goal-fine__value small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .goal-opts {
@@ -836,7 +948,7 @@
   text-align: center;
 }
 
-/* Quick buttons: 3 3,5 4 4,5 5 5,5 6 */
+/* Quick buttons: 1 1,5 2 … 5,5 6 */
 .quick {
   display: flex;
   flex-wrap: wrap;

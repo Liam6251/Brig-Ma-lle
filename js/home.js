@@ -73,7 +73,7 @@
       $('[data-today-avg]').textContent = D.format(avg);
       $('[data-today-avg]').classList.toggle('is-low', avg < 4);
       $('[data-today-avg-meta]').textContent = 'Semestre ' + period.slice(1) + ' · bulletin ' +
-        (Math.round(avg * 2) / 2).toFixed(1).replace('.', ',');
+        (Math.round((avg + 1e-9) * 10) / 10).toFixed(1).replace('.', ',');   // bulletin = rounded to the tenth
     }
 
     // c) Minutes studied today (Minuteurs) and the daily goal

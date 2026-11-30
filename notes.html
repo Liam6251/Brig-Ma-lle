@@ -309,6 +309,14 @@
             <div class="gchart" data-gv-chart></div>
           </div>
           <dl class="gfacts" data-gv-facts></dl>
+          <!-- Every grade: touch it or ✎ to change it, the trash to delete it -->
+          <div class="panel" data-gv-grades-panel hidden>
+            <div class="section-head">
+              <h2 class="section-title">Mes notes</h2>
+              <p class="hint">Touche une note pour la modifier.</p>
+            </div>
+            <ul class="glist" data-gv-grades></ul>
+          </div>
         </section>
 
         <!-- TAB 2: every grade, in a table like Excel (one row per semester) -->
@@ -342,6 +350,12 @@
               <p class="hint" data-goal-sem></p>
             </div>
             <div class="goal-targets" role="radiogroup" aria-label="Bulletin voulu" data-goal-targets></div>
+            <!-- Fine choice of the bulletin wanted, by 0,1 -->
+            <div class="goal-fine">
+              <button class="goal-fine__btn" type="button" data-goal-step="-1" aria-label="Bulletin voulu moins 0,1">− 0,1</button>
+              <span class="goal-fine__value" data-goal-fine-value aria-live="polite"></span>
+              <button class="goal-fine__btn" type="button" data-goal-step="1" aria-label="Bulletin voulu plus 0,1">+ 0,1</button>
+            </div>
             <div class="goal-opts">
               <div class="field">
                 <span class="field__label">En combien de tests ?</span>

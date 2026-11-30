@@ -1,7 +1,7 @@
 /* =============================================================
    BRIG MAËLLE · "Notes et moyennes" page script
    1. Setup
-   2. Math: averages, bulletin (rounded to ½), trend
+   2. Math: averages, bulletin (rounded to the tenth), trend
    3. View 1: period, general average, filters, branch cards
       3b. The table "like Excel" (used by tab 4b)
    4. View 2: one branch: 3 boxes + 4 tabs
@@ -105,8 +105,8 @@
 
   const average = (id, per) => D.branchStats(data, id)[per];
 
-  // The report card ("bulletin") rounds to the nearest half: 4,75 → 5 ; 4,24 → 4
-  const bulletin = (avg) => (avg === null ? null : Math.round((avg + 1e-9) * 2) / 2);  // 1e-9: 4.7499999999 must not give 4,5
+  // The report card ("bulletin") rounds to the TENTH (owner asked, 2026-11-30): 4,75 → 4,8 ; 4,24 → 4,2
+  const bulletin = (avg) => (avg === null ? null : Math.round((avg + 1e-9) * 10) / 10);  // 1e-9: 4.7499999999 must not give 4,7
   const bullText = (n) => n.toFixed(1).replace('.', ',');
 
   // How much the last grade moved the average (null if fewer than 2 grades)
@@ -414,6 +414,7 @@
     const box = $('[data-gv-chart]');
     const grades = gradesOf(b.id, period);
     renderFacts(grades);
+    renderGradeList(grades);
     if (!grades.length) {
       box.innerHTML = '<p class="muted-line gchart__empty">Ajoute une note pour voir ta progression.</p>';
       return;
@@ -479,6 +480,30 @@
       ['Examens', exams.length ? D.format(weighted(exams)) : '—']
     ];
     $('[data-gv-facts]').innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+
+  // "Mes notes": every grade of the period, newest first, each with
+  // ✎ Modifier (opens the form) and 🗑 Supprimer (at once, with "Annuler")
+  // (owner asked: "I can delete or change a grade once it is in")
+  function renderGradeList(grades) {
+    const box = $('[data-gv-grades]');
+    const list = grades.slice().reverse();
+    $('[data-gv-grades-panel]').hidden = !list.length;
+    box.innerHTML = list.map((g) => {
+      const what = [TYPE[g.weight] || 'Test', g.date ? dateText(g.date) : '', `S${g.semester}`].filter(Boolean).join(' · ');
+      return `
+        <li class="glist__row">
+          <button class="glist__main" type="button" data-edit-grade="${esc(g.id)}" aria-label="Modifier la note ${short(g.value)}${g.title ? ' (' + esc(g.title) + ')' : ''}">
+            <b class="glist__value v-${g.value < 4 ? 'low' : 'ok'}">${short(g.value)}</b>
+            <span class="glist__text">
+              <span class="glist__title">${g.title ? esc(g.title) : 'Note sans titre'}</span>
+              <span class="glist__meta">${esc(what)}</span>
+            </span>
+          </button>
+          <button class="icon-btn" type="button" data-edit-grade="${esc(g.id)}" aria-label="Modifier" title="Modifier">${icon('pencil')}</button>
+          <button class="icon-btn glist__del" type="button" data-del-grade="${esc(g.id)}" aria-label="Supprimer la note ${short(g.value)}" title="Supprimer">${icon('trash')}</button>
+        </li>`;
+    }).join('');
   }
 
 
@@ -609,17 +634,23 @@
 
   /* ---------- 4d. "OBJECTIF" ----------
      Grade needed = (target × (all weights + new weights) − points already) ÷ new weights
-     The bulletin rounds to ½, so bulletin 5 needs an average of at least 4,75. */
+     The bulletin rounds to the tenth, so bulletin 5 needs an average of at least 4,95.
+     Big buttons 4 / 4,5 / 5 / 5,5 / 6, and − / + to choose any tenth (4,7…). */
   const TARGETS = [4, 4.5, 5, 5.5, 6];
+  const tenthOf = (v) => Math.round(v * 10) / 10;
 
   function renderGoal(b) {
     const sem = workSemester();
     const target = goals[b.id] || 5;
-    $('[data-goal-sem]').textContent = `Pour le semestre ${sem}. Le bulletin arrondit au demi-point.`;
+    $('[data-goal-sem]').textContent = `Pour le semestre ${sem}. Le bulletin arrondit au dixième.`;
     segOnce($('[data-goal-targets]'), TARGETS.map((t) => `
       <button class="goal-target" type="button" role="radio" data-goal-target="${t}" aria-checked="false">
-        <b>${bullText(t)}</b><small>moyenne ≥ ${two(Math.max(1, t - 0.25))}</small>
+        <b>${bullText(t)}</b><small>moyenne ≥ ${two(Math.max(1, t - 0.05))}</small>
       </button>`).join(''), 'data-goal-target', target);
+    // Fine choice: − 0,1 / + 0,1 (any bulletin from 1 to 6)
+    $('[data-goal-fine-value]').innerHTML = `<b>${bullText(target)}</b><small>moyenne ≥ ${two(Math.max(1, target - 0.05))}</small>`;
+    $('[data-goal-step="-1"]').disabled = target <= 1;
+    $('[data-goal-step="1"]').disabled = target >= 6;
     segOnce($('[data-goal-count]'), [1, 2, 3].map((n) =>
       `<button class="seg__btn" type="button" role="radio" data-goal-n="${n}" aria-checked="false">${n} test${n > 1 ? 's' : ''}</button>`).join(''), 'data-goal-n', goal.count);
     segOnce($('[data-goal-weight]'), WEIGHTS.map(([w, label]) =>
@@ -629,7 +660,7 @@
     const grades = gradesOf(b.id, `s${sem}`);
     const points = grades.reduce((sum, g) => sum + g.value * (Number(g.weight) || 1), 0);
     const weights = grades.reduce((sum, g) => sum + (Number(g.weight) || 1), 0);
-    const need = target - 0.25;                   // lowest average that gives this bulletin
+    const need = target - 0.05;                   // lowest average that gives this bulletin
     const extra = goal.count * goal.weight;
     const needed = (need * (weights + extra) - points) / extra;
     const best = (points + 6 * extra) / (weights + extra);
@@ -648,11 +679,11 @@
       html = `<p class="goal-result__big is-msg is-low">Pas possible cette fois</p>
         <p>Même avec des 6 ${tests}, ta moyenne serait de ${two(best)} (bulletin ${bullText(bulletin(best))}). Essaie avec plus de tests.</p>`;
     } else {
-      const safe = Math.ceil(needed * 2 - 1e-9) / 2;   // rounded up to a half point
+      const safe = Math.ceil(needed * 10 - 1e-9) / 10;   // rounded up to the tenth
       const exact = Math.ceil(needed * 100 - 1e-9) / 100;   // rounded UP (never a hair too low)
       html = `<p class="goal-result__label">Il te faut au moins</p>
         <p class="goal-result__big ${needed > 5.5 ? 'is-low' : ''}">${two(exact)}</p>
-        <p>${tests} pour avoir <b>${bullText(target)}</b> au bulletin. Vise <b>${short(safe)}</b> pour être sûre.</p>`;
+        <p>${tests} pour avoir <b>${bullText(target)}</b> au bulletin. Vise <b>${bullText(safe)}</b> pour être sûre.</p>`;
     }
     $('[data-goal-result]').innerHTML = html + nextLine;
   }
@@ -662,7 +693,7 @@
   const valueInput = $('#grade-value');
   const titleInput = $('#grade-title');
   const dateInput = $('#grade-date');
-  const QUICK = [3, 3.5, 4, 4.5, 5, 5.5, 6];
+  const QUICK = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];   // every grade from 1 to 6 (owner asked)
 
   // The branch radios + quick buttons are built ONCE per opening (openGrade), not at every
   // change: rebuilding them would make the keyboard focus jump (arrow keys on the radios).
@@ -814,11 +845,19 @@
   $('[data-gd-delete]').addEventListener('click', () => showConfirm(true));
   $('[data-gd-no]').addEventListener('click', () => { showConfirm(false); $('[data-gd-delete]').focus(); });
   $('[data-gd-yes]').addEventListener('click', () => {
-    data = D.load();
-    const removed = data.grades.find((g) => g.id === editingId);
-    data.grades = data.grades.filter((g) => g.id !== editingId);
-    save();
+    const id = editingId;
     closeGrade();
+    deleteGrade(id);
+  });
+
+  // Delete a grade (from the form, or the trash button of the "Mes notes" list),
+  // with "Annuler" in the message
+  function deleteGrade(id) {
+    data = D.load();
+    const removed = data.grades.find((g) => g.id === id);
+    if (!removed) return;
+    data.grades = data.grades.filter((g) => g.id !== id);
+    save();
     render();
     // "Annuler" puts it back (6 s, or Ctrl+Z)
     BM.toast('Note supprimée.', {
@@ -832,7 +871,7 @@
         BM.toast('Note remise.');
       }
     });
-  });
+  }
 
   // Close on the backdrop only if the press STARTED there too (dragging a text selection
   // out of the dialog must not close it)
@@ -1175,7 +1214,7 @@
       calcNote = tenth(note);
       html = `<span class="calc__label">Ta note</span>
         <strong class="calc__big ${tone(note)}">${two(note)}</strong>
-        <span class="calc__sub">Arrondie au dixième : <b>${one(calcNote)}</b> · au demi-point : <b>${bullText(bulletin(note))}</b></span>`;
+        <span class="calc__sub">Arrondie au dixième : <b>${one(calcNote)}</b></span>`;
     } else {
       html = `<span class="calc__label">Ta note</span><strong class="calc__big is-empty">—</strong><span class="calc__sub">${okTotal ? 'Écris tes points obtenus.' : 'Écris le total, puis tes points.'}</span>`;
     }
@@ -1332,6 +1371,7 @@
     const wiW = t.closest('[data-wi-weight]');
     const wiRm = t.closest('[data-wi-remove]');
     const target = t.closest('[data-goal-target]');
+    const gStep = t.closest('[data-goal-step]');
     const gN = t.closest('[data-goal-n]');
     const gW = t.closest('[data-goal-w]');
 
@@ -1344,6 +1384,7 @@
     else if (t.closest('[data-gv-add]')) openGrade(null, { branchId, semester: period === 'year' ? null : workSemester() });
     else if (t.closest('[data-gv-add-sem]')) openGrade(null, { branchId, semester: Number(t.closest('[data-gv-add-sem]').dataset.gvAddSem) });
     else if (edit) openGrade(data.grades.find((g) => g.id === edit.dataset.editGrade));
+    else if (t.closest('[data-del-grade]')) deleteGrade(t.closest('[data-del-grade]').dataset.delGrade);
     else if (wiW) {
       // Only move the "chosen" mark in this row (the pill slides), then update the results
       const [i, w] = wiW.dataset.wiWeight.split(':');
@@ -1358,8 +1399,11 @@
       const last = document.querySelector(`[data-wi-value="${whatIf.length - 1}"]`);
       if (last) last.focus();
     }
-    else if (target) {
-      goals[branchId] = Number(target.dataset.goalTarget);
+    else if (target || gStep) {
+      // A big button, or − / + 0,1 from the current target (kept between 1 and 6)
+      const now = goals[branchId] || 5;
+      goals[branchId] = target ? Number(target.dataset.goalTarget)
+        : Math.min(6, Math.max(1, tenthOf(now + Number(gStep.dataset.goalStep) / 10)));
       try { localStorage.setItem(GOALS_KEY, JSON.stringify(goals)); } catch (err) { /* ignore */ }
       renderBranch();
     } else if (gN) { goal.count = Number(gN.dataset.goalN); renderBranch(); }
