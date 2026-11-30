@@ -39,7 +39,7 @@ jobs:
         with:
           enablement: true
 
-      - name: Pack the site (the files as they are: no build step)
+      - name: Pack the site (the files as they are, no build step)
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
