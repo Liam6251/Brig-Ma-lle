@@ -1061,7 +1061,7 @@
     const general = D.generalAverage(data, reportPeriod);
     const any = data.branches.some((b) => average(b.id, reportPeriod) !== null);
     box.innerHTML = `
-      <div class="report__head" aria-hidden="true"><span>Branche</span><span>Moyenne</span><span>Note</span><span>Points</span></div>
+      <div class="report__head" aria-hidden="true"><span>Branche</span><span><span class="report__long">Moyenne</span><span class="report__short">Moy.</span></span><span>Note</span><span><span class="report__long">Points</span><span class="report__short">Pts</span></span></div>
       ${rows}
       ${any ? `
       <div class="report__foot">

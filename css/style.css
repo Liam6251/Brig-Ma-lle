@@ -2756,8 +2756,12 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
   padding-top: max(clamp(14px, 3vh, 24px), calc(env(safe-area-inset-top, 0px) + 8px));
 }
 
-.side {
-  top: max(14px, calc(env(safe-area-inset-top, 0px) + 8px));
+/* Only the floating side menu (computer / tablet). On phones the menu is the dock
+   at the BOTTOM (top: auto): giving it a "top" stretched it over the whole screen. */
+@media (min-width: 821px) {
+  .side {
+    top: max(14px, calc(env(safe-area-inset-top, 0px) + 8px));
+  }
 }
 
 /* No grey flash when a finger taps a button (the press animation is enough) */

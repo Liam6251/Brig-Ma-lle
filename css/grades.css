@@ -2233,3 +2233,41 @@
     font-size: 2.1rem;
   }
 }
+
+/* Bulletin on a phone: names wrap between words (never in the middle of one),
+   short column titles, and the period buttons stay on one line */
+.report__short {
+  display: none;
+}
+
+.report .seg__btn {
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .report__long {
+    display: none;
+  }
+
+  .report__short {
+    display: inline;
+  }
+
+  .report__name {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: auto;
+  }
+
+  .report__head,
+  .report__row {
+    grid-template-columns: minmax(0, 1fr) 3em 3em 2.8em;
+    gap: 4px;
+  }
+
+  .report .seg__btn {
+    padding: 0 6px;
+    font-size: 13.5px;
+  }
+}
