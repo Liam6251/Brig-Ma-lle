@@ -13,3 +13,6 @@ Thumbs.db
 
 # Temporary copies used by Claude helper agents (never upload)
 .claude/worktrees/
+
+# Working notes of the Claude helper agents (plan, reports): kept on this computer only
+notes/

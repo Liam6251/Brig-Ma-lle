@@ -93,6 +93,8 @@
     <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M3 17c3-1 4-4 6-4s1.5 3 4 3 3-6 5.5-6S21 14 21 14"/><path d="M3 21h18" opacity=".5"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 7h7"/><path d="M9 11.5h.01M12 11.5h.01M15 11.5h.01M9 15h.01M12 15h.01M15 15h.01M9 18h.01M12 18h.01M15 18h.01" stroke-width="2.6"/></symbol>
     <!-- trend arrows -->
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></symbol>
@@ -226,6 +228,11 @@
           <button class="seg__btn" type="button" role="radio" data-period="year" aria-checked="false">Année</button>
         </div>
         <span class="overview__count" data-general-count></span>
+        <!-- Bulletin (automatic) + points calculator: windows at the end of this file -->
+        <div class="overview__tools">
+          <button class="tool-pill" type="button" data-open-report><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>Bulletin</button>
+          <button class="tool-pill" type="button" data-open-calc><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Calculatrice</button>
+        </div>
       </section>
 
       <!-- The 3 boxes (they follow the period) -->
@@ -314,11 +321,16 @@
           <div class="panel sim">
             <div class="sim__head">
               <h2 class="section-title">Et si j’avais…</h2>
-              <p class="hint">Essaie des notes imaginaires. Rien n’est enregistré. <span data-wi-sem></span></p>
+              <p class="hint">Écris une note imaginaire : le calcul se fait tout seul. Rien n’est enregistré.</p>
             </div>
+            <!-- The period of the simulation (the same as the 3 boxes at the top) -->
+            <div class="seg wi-period" role="radiogroup" aria-label="Période de la simulation" data-wi-period></div>
             <div class="sim__rows" data-wi-rows></div>
-            <button class="btn btn--ghost btn--sm" type="button" data-wi-addrow><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Une autre note</button>
+            <button class="wi-more" type="button" data-wi-addrow><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Une autre note imaginaire</button>
+            <p class="hint wi-where" data-wi-sem></p>
           </div>
+          <!-- Big card: now → with the simulation, then the details -->
+          <div class="wi-card" data-wi-card aria-live="polite"></div>
           <div class="results" data-wi-results></div>
         </section>
 
@@ -414,6 +426,7 @@
           <input class="input value-input" id="grade-value" inputmode="decimal" autocomplete="off" placeholder="5,5">
           <div class="quick" data-quick></div>
         </div>
+        <button class="link-btn" type="button" data-calc-from-form><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>J’ai des points : calculer la note</button>
       </div>
 
       <fieldset class="field">
@@ -463,6 +476,50 @@
         <p>Supprimer cette note&nbsp;?</p>
         <button class="btn btn--ghost" type="button" data-gd-no>Non</button>
         <button class="btn btn--danger" type="button" data-gd-yes>Oui, supprimer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- WINDOW 3: the BULLETIN, made by itself from her grades (js/grades.js part 8) -->
+  <dialog class="test-dialog report-dialog" data-report-dialog aria-labelledby="rp-title">
+    <div class="test-form report">
+      <div class="test-form__head">
+        <h2 class="test-form__title report__title" id="rp-title"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>Bulletin</h2>
+        <button class="icon-btn" type="button" data-report-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="seg seg--fill" role="radiogroup" aria-label="Période du bulletin" data-report-period></div>
+      <div class="report__table" data-report-table></div>
+      <p class="report__legend">Note arrondie au dixième. Points = écart avec 4 (au-dessus : en vert, en dessous : en rouge). Touche une branche pour l’ouvrir.</p>
+    </div>
+  </dialog>
+
+  <!-- WINDOW 4: the POINTS CALCULATOR (js/grades.js part 9) -->
+  <dialog class="test-dialog calc-dialog" data-calc-dialog aria-labelledby="calc-title">
+    <form class="test-form calc" data-calc-form novalidate>
+      <div class="test-form__head">
+        <h2 class="test-form__title report__title" id="calc-title"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Calculatrice</h2>
+        <button class="icon-btn" type="button" data-calc-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="calc__inputs">
+        <div class="field">
+          <label class="calc__label" for="calc-total">Total de points</label>
+          <input class="input calc__input" id="calc-total" inputmode="decimal" autocomplete="off" placeholder="p. ex. 24" data-calc-total>
+        </div>
+        <div class="field">
+          <label class="calc__label" for="calc-points">Points obtenus</label>
+          <input class="input calc__input" id="calc-points" inputmode="decimal" autocomplete="off" placeholder="p. ex. 18" data-calc-points>
+        </div>
+      </div>
+      <div class="field">
+        <span class="calc__label">Points nécessaires pour la note…</span>
+        <div class="calc__targets" data-calc-targets></div>
+        <p class="calc__hint" data-calc-hint aria-live="polite">Écris d’abord le total de points.</p>
+      </div>
+      <div class="calc__result" data-calc-result aria-live="polite"></div>
+      <div class="test-form__actions">
+        <p class="calc__formula">Formule : points ÷ total × 5 + 1</p>
+        <span class="spacer"></span>
+        <button class="btn btn--primary" type="submit" data-calc-use disabled><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span data-calc-use-label>Ajouter cette note</span></button>
       </div>
     </form>
   </dialog>

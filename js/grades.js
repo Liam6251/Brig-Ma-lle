@@ -34,7 +34,7 @@
   let filter = 'all';
   let branchId = null;           // the branch on screen (view 2)
   let tab = 'overview';
-  let whatIf = [{ value: 5, weight: 1 }];   // imaginary grades ("Et si…")
+  let whatIf = [{ text: '', weight: 1 }];  // imaginary grades ("Et si…"): what she typed + type
   let goal = { count: 1, weight: 1 };       // "Objectif" options
   let goals = {};
   try { goals = JSON.parse(localStorage.getItem(GOALS_KEY)) || {}; } catch (e) { goals = {}; }
@@ -508,19 +508,35 @@
     return Object.assign({}, data, { grades: data.grades.concat(fake) });
   }
 
+  /* (owner: "when she types the imaginary grade it is computed at once, no
+      'add to the simulation' button; see it by semester and by year")
+     whatIf = [{ text: what she typed, weight }]. A grade counts as soon as it is
+     a number from 1 to 6. The rows are drawn only when their NUMBER changes,
+     so the field keeps the focus (and the keyboard stays open) while she types. */
+  const PERIODS = [['s1', 'Semestre 1'], ['s2', 'Semestre 2'], ['year', 'Année']];
+  const periodName = (p) => (p === 'year' ? 'Année' : `S${p === 's1' ? 1 : 2}`);
+  const fakesOf = () => whatIf.map((f) => ({ value: parseGrade(f.text), weight: f.weight })).filter((f) => f.value !== null);
+
   function renderWhatIf(b) {
     const sem = workSemester();
-    $('[data-wi-sem]').textContent = `Pour le semestre ${sem}.`;
-    $('[data-wi-rows]').innerHTML = whatIf.map((f, i) => `
-      <div class="sim-row">
-        <label class="sim-row__label" for="wi-${i}">Note ${whatIf.length > 1 ? i + 1 : ''}</label>
-        <input class="slider" type="range" id="wi-${i}" min="1" max="6" step="0.25" value="${f.value}" data-wi-value="${i}">
-        <output class="sim-row__value v-${f.value < 4 ? 'low' : 'ok'}" for="wi-${i}">${two(f.value)}</output>
-        <div class="seg seg--small" role="radiogroup" aria-label="Type">
-          ${WEIGHTS.map(([w, label]) => `<button class="seg__btn" type="button" role="radio" data-wi-weight="${i}:${w}" aria-checked="${f.weight === w}" title="${label}">${TYPE[w].replace('Petit test', 'Petit')}</button>`).join('')}
-        </div>
-        ${whatIf.length > 1 ? `<button class="icon-btn" type="button" data-wi-remove="${i}" aria-label="Enlever cette note">${icon('x')}</button>` : ''}
-      </div>`).join('');
+    segOnce($('[data-wi-period]'), PERIODS.map(([key, label]) =>
+      `<button class="seg__btn" type="button" role="radio" data-period="${key}" aria-checked="false">${label}</button>`).join(''), 'data-period', period);
+    $('[data-wi-sem]').textContent = period === 'year'
+      ? `Les notes imaginaires comptent dans le semestre ${sem} (le semestre en cours).`
+      : `Les notes imaginaires comptent dans le semestre ${sem}.`;
+    const rowsEl = $('[data-wi-rows]');
+    if (rowsEl.children.length !== whatIf.length || rowsEl.dataset.branch !== b.id) {
+      rowsEl.dataset.branch = b.id;
+      rowsEl.innerHTML = whatIf.map((f, i) => `
+        <div class="sim-row">
+          <label class="sim-row__label" for="wi-${i}">Note imaginaire${whatIf.length > 1 ? ` ${i + 1}` : ''}</label>
+          <input class="input wi-input" id="wi-${i}" inputmode="decimal" autocomplete="off" placeholder="p. ex. 5" value="${esc(f.text)}" data-wi-value="${i}">
+          <div class="seg seg--small" role="radiogroup" aria-label="Type">
+            ${WEIGHTS.map(([w, label]) => `<button class="seg__btn" type="button" role="radio" data-wi-weight="${i}:${w}" aria-checked="${f.weight === w}" title="${label}">${label}</button>`).join('')}
+          </div>
+          ${whatIf.length > 1 ? `<button class="icon-btn" type="button" data-wi-remove="${i}" aria-label="Enlever cette note">${icon('x')}</button>` : ''}
+        </div>`).join('');
+    }
     $('[data-wi-addrow]').hidden = whatIf.length >= 4;
     renderWhatIfResults(b);
   }
@@ -528,14 +544,42 @@
   function renderWhatIfResults(b) {
     const sem = workSemester();
     const key = `s${sem}`;
-    const after = withFake(b, whatIf);
+    const fakes = fakesOf();
+    const after = withFake(b, fakes);
     const before = D.branchStats(data, b.id);
     const now = D.branchStats(after, b.id);
-    const rows = [
-      [`Moyenne du semestre ${sem}`, before[key], now[key]],
-      ['Bulletin', bulletin(before[key]), bulletin(now[key]), true],
-      ['Moyenne de l’année', before.year, now.year],
-      ['Moyenne générale', D.generalAverage(data, key), D.generalAverage(after, key)]
+
+    // Big card: "Maintenant · S1  4,75  →  Avec la simulation  4,90"
+    const a = before[period];
+    const z = fakes.length ? now[period] : null;
+    const typed = whatIf.some((f) => String(f.text).trim());
+    const wrong = whatIf.some((f) => String(f.text).trim() && parseGrade(f.text) === null);
+    const color = (v) => (v === null ? '' : v < 4 ? 'v-low' : v >= 5 ? 'v-good' : '');
+    const diff = a !== null && z !== null ? z - a : null;
+    $('[data-wi-card]').innerHTML = `
+      <div class="wi-card__side">
+        <span class="wi-card__label">Maintenant · ${periodName(period)}</span>
+        <strong class="wi-card__value ${color(a)}">${a === null ? '—' : two(a)}</strong>
+        <span class="wi-card__sub">${a === null ? 'Pas encore de note' : `bulletin ${bullText(bulletin(a))}`}</span>
+      </div>
+      <span class="wi-card__arrow" aria-hidden="true">${icon('chev-right')}</span>
+      <div class="wi-card__side">
+        <span class="wi-card__label">Avec la simulation</span>
+        <strong class="wi-card__value ${color(z)}">${z === null ? '?' : two(z)}</strong>
+        <span class="wi-card__sub">${z === null
+          ? (wrong ? 'Une note va de 1 à 6' : typed ? '' : 'Entre une note')
+          : `bulletin ${bullText(bulletin(z))}${diff !== null && Math.abs(diff) >= 0.005 ? ` · <b class="${diff > 0 ? 'v-good' : 'v-low'}">${diff > 0 ? '+' : '−'}${two(Math.abs(diff))}</b>` : ''}`}</span>
+      </div>`;
+    document.querySelectorAll('[data-wi-value]').forEach((el) => {
+      const t = String(el.value).trim();
+      el.classList.toggle('is-wrong', !!t && parseGrade(t) === null);
+    });
+
+    // The details (only once a grade is typed)
+    const rows = !fakes.length ? [] : [
+      period === 'year' ? [`Moyenne du semestre ${sem}`, before[key], now[key]] : ['Moyenne de l’année', before.year, now.year],
+      ['Bulletin', bulletin(before[period]), bulletin(now[period]), true],
+      ['Moyenne générale', D.generalAverage(data, period), D.generalAverage(after, period)]
     ];
     $('[data-wi-results]').innerHTML = rows.map(([label, a, z, isBull]) => {
       const diff = a === null || z === null ? null : z - a;
@@ -651,7 +695,7 @@
       testId: grade ? grade.testId || null : null
     };
     $('[data-gd-title]').textContent = grade ? 'Modifier la note' : 'Nouvelle note';
-    valueInput.value = grade ? short(grade.value) : '';
+    valueInput.value = grade ? short(grade.value) : (opts && opts.value != null ? short(opts.value) : '');
     titleInput.value = grade ? grade.title || '' : '';
     dateInput.value = grade ? grade.date || today : today;
     $('[data-gd-error]').textContent = '';
@@ -970,6 +1014,188 @@
   });
 
 
+  /* ---------- 8. THE BULLETIN (made by itself from her grades) ----------
+     (owner sent a picture: one row per branch with the average, the grade
+      rounded to the tenth and the points = the gap with 4)
+     A window with Semestre 1 / Semestre 2 / Année. Green = 5 or more,
+     red = under 4. Touch a branch = open it. */
+  const reportDialog = $('[data-report-dialog]');
+  let reportPeriod = period;
+  const tenth = (v) => Math.round((v + 1e-9) * 10) / 10;          // 4,75 → 4,8 ; 4,44 → 4,4
+  const one = (v) => v.toFixed(1).replace('.', ',');
+  const signed = (v) => (Math.abs(v) < 0.05 ? '0,0' : `${v > 0 ? '+' : '−'}${one(Math.abs(v))}`);
+  const tone = (note) => (note < 4 ? 'is-low' : note >= 5 ? 'is-good' : '');
+
+  function renderReport() {
+    segOnce($('[data-report-period]'), PERIODS.map(([key, label]) =>
+      `<button class="seg__btn" type="button" role="radio" data-report-per="${key}" aria-checked="false">${label}</button>`).join(''), 'data-report-per', reportPeriod);
+    const box = $('[data-report-table]');
+    if (!data.branches.length) {
+      box.innerHTML = '<p class="report__empty">Le bulletin se remplit tout seul : ajoute tes branches et tes notes.</p>';
+      return;
+    }
+    let total = 0;
+    let low = 0;
+    const rows = data.branches.map((b) => {
+      const avg = average(b.id, reportPeriod);
+      const off = b.counts === false;
+      if (avg === null) {
+        return `
+          <button class="report__row is-empty ${off ? 'is-off' : ''}" type="button" data-report-open="${esc(b.id)}" style="--hue: ${b.hue}">
+            <span class="report__name"><span class="report__dot" aria-hidden="true"></span>${esc(b.name)}</span>
+            <span class="report__avg">—</span><span class="report__note"><span>—</span></span><span class="report__pts">—</span>
+          </button>`;
+      }
+      const note = tenth(avg);
+      const pts = note - 4;
+      if (!off) { total += pts; if (note < 4) low += 1; }
+      return `
+        <button class="report__row ${off ? 'is-off' : ''}" type="button" data-report-open="${esc(b.id)}" style="--hue: ${b.hue}"
+                aria-label="${esc(b.name)} : moyenne ${two(avg)}, note ${one(note)}, ${signed(pts)} points${off ? ', hors moyenne générale' : ''}">
+          <span class="report__name"><span class="report__dot" aria-hidden="true"></span>${esc(b.name)}${off ? '<small>hors moyenne</small>' : ''}</span>
+          <span class="report__avg ${tone(note)}">${two(avg)}</span>
+          <span class="report__note ${tone(note)}"><span>${one(note)}</span></span>
+          <span class="report__pts ${pts > 0.04 ? 'is-good' : pts < -0.04 ? 'is-low' : ''}">${signed(pts)}</span>
+        </button>`;
+    }).join('');
+    const general = D.generalAverage(data, reportPeriod);
+    const any = data.branches.some((b) => average(b.id, reportPeriod) !== null);
+    box.innerHTML = `
+      <div class="report__head" aria-hidden="true"><span>Branche</span><span>Moyenne</span><span>Note</span><span>Points</span></div>
+      ${rows}
+      ${any ? `
+      <div class="report__foot">
+        <span>Moyenne générale <b class="${general === null ? '' : tone(tenth(general))}">${general === null ? '—' : two(general)}</b></span>
+        <span>Total des points <b class="${total > 0.04 ? 'is-good' : total < -0.04 ? 'is-low' : ''}">${signed(total)}</b></span>
+        ${low ? `<span class="report__warn">${low} branche${low > 1 ? 's' : ''} sous 4</span>` : ''}
+      </div>` : '<p class="report__empty">Pas encore de note pour cette période.</p>'}`;
+  }
+
+  function openReport() {
+    data = D.load();
+    reportPeriod = period;
+    renderReport();
+    if (typeof reportDialog.showModal === 'function') reportDialog.showModal(); else reportDialog.setAttribute('open', '');
+  }
+  const closeDialog = (d) => { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); };
+
+  reportDialog.addEventListener('click', (e) => {
+    if (e.target === reportDialog || e.target.closest('[data-report-close]')) { closeDialog(reportDialog); return; }
+    const per = e.target.closest('[data-report-per]');
+    if (per) { reportPeriod = per.dataset.reportPer; renderReport(); return; }
+    const row = e.target.closest('[data-report-open]');
+    if (row) {
+      closeDialog(reportDialog);
+      if (reportPeriod !== period) setPeriod(reportPeriod);
+      go(`#branche-${row.dataset.reportOpen}`);
+    }
+  });
+
+
+  /* ---------- 9. THE POINTS CALCULATOR ----------
+     (owner sent a picture; "total first, and the grades to tap only work
+      once the total is written", no emoji)
+     Grade = points ÷ total × 5 + 1. Tap a grade = the points it needs.
+     "Ajouter cette note" opens the grade form with it (rounded to the tenth);
+     opened from the grade form, "Utiliser cette note" fills the field. */
+  const calcDialog = $('[data-calc-dialog]');
+  const totalEl = $('[data-calc-total]');
+  const pointsEl = $('[data-calc-points]');
+  const CALC_GRADES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+  let calcPick = null;          // the grade she tapped (to see the points it needs)
+  let calcFrom = 'hub';         // 'hub' or 'form' (opened from the grade form)
+  let calcNote = null;          // the grade found (rounded to the tenth)
+
+  const numOf = (text) => {
+    const t = String(text || '').trim().replace(',', '.');
+    const n = Number(t);
+    return t && Number.isFinite(n) ? n : null;
+  };
+  const pointsText = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+
+  function renderCalc() {
+    const total = numOf(totalEl.value);
+    const pts = numOf(pointsEl.value);
+    const okTotal = total !== null && total > 0;
+    const box = $('[data-calc-targets]');
+    if (!box.children.length) {
+      box.innerHTML = CALC_GRADES.map((g) => `<button class="calc__grade" type="button" data-calc-grade="${g}" aria-pressed="false">${short(g)}</button>`).join('');
+    }
+    box.querySelectorAll('[data-calc-grade]').forEach((b) => {
+      b.disabled = !okTotal;
+      b.setAttribute('aria-pressed', String(okTotal && Number(b.dataset.calcGrade) === calcPick));
+    });
+    const hint = $('[data-calc-hint]');
+    if (!okTotal) {
+      hint.textContent = String(totalEl.value).trim() ? 'Le total doit être un nombre plus grand que 0.' : 'Écris d’abord le total de points.';
+    } else if (calcPick !== null) {
+      hint.innerHTML = `Pour un <b>${short(calcPick)}</b>, il te faut <b>${pointsText(((calcPick - 1) / 5) * total)}</b> points sur ${pointsText(total)}.`;
+    } else {
+      hint.textContent = 'Touche une note pour voir combien de points il te faut.';
+    }
+
+    // The grade
+    calcNote = null;
+    let html;
+    if (okTotal && pts !== null && (pts < 0 || pts > total)) {
+      html = `<span class="calc__label">Ta note</span><strong class="calc__big">?</strong><span class="calc__sub is-low">Les points obtenus vont de 0 à ${pointsText(total)}.</span>`;
+    } else if (okTotal && pts !== null) {
+      const note = (pts / total) * 5 + 1;
+      calcNote = tenth(note);
+      html = `<span class="calc__label">Ta note</span>
+        <strong class="calc__big ${tone(note)}">${two(note)}</strong>
+        <span class="calc__sub">Arrondie au dixième : <b>${one(calcNote)}</b> · au demi-point : <b>${bullText(bulletin(note))}</b></span>`;
+    } else {
+      html = `<span class="calc__label">Ta note</span><strong class="calc__big is-empty">—</strong><span class="calc__sub">${okTotal ? 'Écris tes points obtenus.' : 'Écris le total, puis tes points.'}</span>`;
+    }
+    $('[data-calc-result]').innerHTML = html;
+    $('[data-calc-use]').disabled = calcNote === null;
+  }
+
+  function openCalc(from) {
+    calcFrom = from;
+    calcPick = null;
+    // The total of last time is kept (often several tests have the same total)
+    try { totalEl.value = sessionStorage.getItem('bm-calc-total') || ''; } catch (e) { totalEl.value = ''; }
+    pointsEl.value = '';
+    $('[data-calc-use-label]').textContent = from === 'form' ? 'Utiliser cette note' : 'Ajouter cette note';
+    renderCalc();
+    if (typeof calcDialog.showModal === 'function') calcDialog.showModal(); else calcDialog.setAttribute('open', '');
+    setTimeout(() => (totalEl.value ? pointsEl : totalEl).focus(), 60);
+  }
+
+  [totalEl, pointsEl].forEach((el) => el.addEventListener('input', () => {
+    if (el === totalEl) { try { sessionStorage.setItem('bm-calc-total', totalEl.value); } catch (e) { /* ignore */ } }
+    renderCalc();
+  }));
+  // Enter in "Total" = go to "Points obtenus"
+  totalEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); pointsEl.focus(); }
+  });
+  calcDialog.addEventListener('click', (e) => {
+    if (e.target === calcDialog || e.target.closest('[data-calc-close]')) { closeDialog(calcDialog); return; }
+    const g = e.target.closest('[data-calc-grade]');
+    if (g && !g.disabled) {
+      const v = Number(g.dataset.calcGrade);
+      calcPick = calcPick === v ? null : v;
+      renderCalc();
+    }
+  });
+  $('[data-calc-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (calcNote === null) return;
+    closeDialog(calcDialog);
+    if (calcFrom === 'form') {
+      valueInput.value = short(calcNote);
+      valueInput.dispatchEvent(new Event('input'));
+      valueInput.focus();
+    } else {
+      openGrade(null, branchId ? { branchId, value: calcNote } : { value: calcNote });
+    }
+  });
+  $('[data-calc-from-form]').addEventListener('click', () => openCalc('form'));
+
+
   /* ---------- 7. NAVIGATION, CLICKS, KEYBOARD ----------
      notes.html#branche-ID = the page of one branch (back button works) */
   function render() {
@@ -1016,7 +1242,7 @@
     branchView.hidden = !branchId;
     if (branchId) {
       tab = 'overview';
-      whatIf = [{ value: 5, weight: 1 }];
+      whatIf = [{ text: '', weight: 1 }];
       renderBranch();
       window.scrollTo({ top: 0, behavior: 'auto' });
       $('[data-gv-title]').focus({ preventScroll: true });
@@ -1049,7 +1275,9 @@
     if (weight) { form.weight = Number(weight.dataset.weight); renderGradeForm(); return; }
     const sem = t.closest('[data-sem]');
     if (sem) { form.semester = Number(sem.dataset.sem); renderGradeForm(); return; }
-    if (gradeDialog.open || branchDialog.open) return;
+    if (gradeDialog.open || branchDialog.open || reportDialog.open || calcDialog.open) return;
+    if (t.closest('[data-open-report]')) { openReport(); return; }
+    if (t.closest('[data-open-calc]')) { openCalc('hub'); return; }
     if (t.closest('[data-new-branch]')) { openBranchForm(null); return; }
     if (t.closest('[data-edit-branch]')) { openBranchForm(findBranch(branchId)); return; }
 
@@ -1079,7 +1307,12 @@
       renderWhatIfResults(findBranch(branchId));
     }
     else if (wiRm) { whatIf.splice(Number(wiRm.dataset.wiRemove), 1); renderBranch(); }
-    else if (t.closest('[data-wi-addrow]')) { whatIf.push({ value: 5, weight: 1 }); renderBranch(); }
+    else if (t.closest('[data-wi-addrow]')) {
+      whatIf.push({ text: '', weight: 1 });
+      renderBranch();
+      const last = document.querySelector(`[data-wi-value="${whatIf.length - 1}"]`);
+      if (last) last.focus();
+    }
     else if (target) {
       goals[branchId] = Number(target.dataset.goalTarget);
       try { localStorage.setItem(GOALS_KEY, JSON.stringify(goals)); } catch (err) { /* ignore */ }
@@ -1089,21 +1322,17 @@
     });
   });
 
-  // "Et si…" slider: update the number and the results while she slides
+  // "Et si…": every key she types updates the results at once (the field is not redrawn)
   document.addEventListener('input', (e) => {
     const i = e.target.dataset ? e.target.dataset.wiValue : undefined;
-    if (i === undefined) return;
-    const v = Number(e.target.value);
-    whatIf[i].value = v;
-    const out = e.target.nextElementSibling;
-    out.textContent = two(v);
-    out.className = `sim-row__value v-${v < 4 ? 'low' : 'ok'}`;
+    if (i === undefined || !whatIf[i]) return;
+    whatIf[i].text = e.target.value;
     renderWhatIfResults(findBranch(branchId));
   });
 
   // Tabs: arrow keys. N = new grade. Escape = back to all branches.
   document.addEventListener('keydown', (e) => {
-    if (gradeDialog.open || branchDialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (gradeDialog.open || branchDialog.open || reportDialog.open || calcDialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest && e.target.closest('[role="tablist"]') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       const tabs = ['overview', 'list', 'whatif', 'goal'];
       tab = tabs[(tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 3)) % 4];
@@ -1133,7 +1362,7 @@
   window.addEventListener('popstate', () => BM.vt(route));
   window.addEventListener('hashchange', () => BM.vt(route));
   window.addEventListener('storage', (e) => {
-    if (e.key !== 'bm-data' || gradeDialog.open || branchDialog.open) return;
+    if (e.key !== 'bm-data' || gradeDialog.open || branchDialog.open || calcDialog.open) return;
     data = D.load();
     render();
   });
