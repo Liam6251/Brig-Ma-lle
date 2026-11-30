@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "brig-maelle",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/serveur.js"],
+      "port": 5174
+    }
+  ]
+}

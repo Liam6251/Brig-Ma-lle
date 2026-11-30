@@ -2,6 +2,19 @@
 
 Project notes for every Claude session, on any computer. Read this first.
 
+## EVERY CHANGE GOES LIVE (owner's rule, 2026-11-30)
+- The owner works LOCALLY in this folder (`C:\Users\liamk\Claude\Projects\Brig-Ma-lle`, a clone of
+  github.com/Liam6251/Brig-Ma-lle). Maëlle uses the online site: https://liam6251.github.io/Brig-Ma-lle/
+- **After every change he asks for: check the page still loads without console errors
+  (`node tools/serveur.js` → http://localhost:5174), then commit and push to `main` right away.**
+  Don't ask first, don't leave work uncommitted. GitHub Actions (`pages.yml`) puts it online in
+  about 1 minute; her open site picks it up on the next reload.
+- Shortcut for him: `.\publier.ps1 "ce que j'ai changé"` in PowerShell from this folder.
+- Before starting: `git pull` (Claude cloud sessions may have pushed `claude/...` branches that
+  `sync-main.yml` merged into main).
+- Her data (notes, tests, settings...) is NOT in the code: it lives in her Firebase account (see
+  ACCOUNT + SYNC below), so publishing a new version never erases anything of hers.
+
 ## What this project is
 A website for revision and school, for Maëlle (a student). One hub: a home page and one page per section.
 
@@ -153,6 +166,11 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Réglages → first group "Compte" (`data-account`): state, e-mail, last sync, Synchroniser maintenant,
   Se déconnecter (data stays on the device).
 - Firestore rules: users/{uid}/brig/** and brig_notes/** only for request.auth.uid == uid.
+- LIVE (2026-11-30): uses the SAME Firebase project as the sign language site (`lsf-maelle`), so one
+  e-mail + password works on both sites. The project's rules hold BOTH sites (`firestore.rules` here
+  is the full file): if you change them, paste the whole file in Firebase → Firestore → Règles, never
+  only the Brig part (that would break the sign language site). Authorized domains already include
+  localhost and liam6251.github.io. Local test: `node tools/serveur.js` → http://localhost:5174.
 - The claude.ai Artifact probably cannot reach Firebase (blocked): the account is for GitHub Pages.
 
 ## Réglages (decided)

@@ -1,0 +1,26 @@
+rules_version = '2';
+// Règles du projet Firebase "lsf-maelle" (partagé par les DEUX sites de Maëlle).
+// Si tu les changes : colle TOUT ce fichier dans Firebase → Firestore → Règles → Publier.
+// Chaque compte ne peut lire et écrire que ses propres données.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Site Langue des signes : progres/{son identifiant}
+    match /progres/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['etat', 'maj', 'xp'])
+        && request.resource.data.etat is string
+        && request.resource.data.etat.size() < 900000;
+    }
+    // Site Brig Maëlle : users/{son identifiant}/brig et brig_notes
+    match /users/{uid}/brig/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/brig_notes/{note} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{autre=**} {
+      allow read, write: if false;
+    }
+  }
+}

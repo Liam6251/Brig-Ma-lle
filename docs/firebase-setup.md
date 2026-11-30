@@ -7,6 +7,10 @@ Les photos / PDF restent sur l'appareil où elles ont été ajoutées.
 
 Tu peux utiliser **le même projet Firebase** que le site langue des signes.
 
+> **C'est fait (30.11.2026)** : le site utilise le projet `lsf-maelle` (le même que le site langue
+> des signes, donc le même e-mail + mot de passe marche sur les deux). Les règles des deux sites
+> sont dans `firestore.rules`. Les étapes ci-dessous restent pour mémoire.
+
 ## 1. Le projet Firebase
 1. Va sur https://console.firebase.google.com et ouvre ton projet (ou crée-en un, gratuit).
 2. **Authentication** → *Sign-in method* → active **E-mail/Mot de passe**.
