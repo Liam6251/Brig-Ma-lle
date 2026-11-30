@@ -370,6 +370,35 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   `tools/build_artifact.py` inlines the CSS/JS (main page without <html>/<head>/<body>,
   other pages as full documents).
   Build: `python3 tools/build_artifact.py . OUT notes.html revision.html agenda.html minuteurs.html reglages.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
+  No Python on the owner's PC: `node tools/build_artifact.js . OUT notes.html revision.html agenda.html minuteurs.html reglages.html`
+  does exactly the same (OUT/brig-maelle.html = the main page).
+
+## "MES NOTES" = THE NOTES LIBRARY (owner asked 2026-11-30: "draft notes, named or not, that I can
+   file later in a branch or a test, a Notes button, save as many as I want with Fini")
+- js/revision.js part 9 + revision.html (view `data-view="library"`, switch `.rev-switch`
+  "Révision / Mes notes", button `.notes-fab` bottom RIGHT = mirror of the "Retour" bubble, badge =
+  drafts, dialog `[data-file-dialog]`). CSS at the end of css/revision.css.
+- A note = IndexedDB record key `note:ID` { title, text, board, mode, branchId, testId, createdAt,
+  updatedAt } → synced by js/cloud.js like test notes (any key syncs). Draft = no branch, no test.
+- Addresses: `revision.html#notes` (library: search, filters Toutes / Brouillons / Classées, cards
+  with the branch color bar), `#note-ID` (the item view with `.is-note`: name input, "Classée dans …"
+  button → dialog branch then optional test, delete with undo, "Fini" → back to the library),
+  `#nouvelle-note` (new note; also in the Ctrl K search: "Prendre une note", "Mes notes").
+- The notes editor works on a KEY (`editKey`, `loadEditor(key, base)`); flushSave saves the WHOLE
+  record. A new note is not saved until she writes; an empty note is thrown away when she leaves
+  (`releaseEditor`). Filed in a TEST → chips in that test's "Mes notes" tab ("Notes du test", each
+  note, "+ Note" = new note filed in this test; "Renommer, classer…" link). Filed in a BRANCH only
+  → a card in the branch panel. Test cards show "N notes".
+
+## NOTIFICATION CENTER (owner asked: "Liam added a revision in …")
+- js/notifs.js on EVERY page (after data.js + revisions.js, now loaded everywhere): a bell first in
+  `.topbar__tools` with a number, a `<dialog class="notif">` (top right; phone: from the top).
+- Built each time from the data: new sheets of js/revisions.js ("Liam a ajouté une révision",
+  time = first time the site saw the sheet id → link to her test or the sheet) and tests from 2 days
+  before ("Test demain : …", says if Liam's revision is ready; id includes the day count so each
+  day is new). Opening = all read; ✕ = removed; "Tout effacer". Saved in `bm-notifs`
+  { known, read, gone } = in SYNC_KEYS (read on one device = read everywhere).
+- Phone (≤ 480 px): "Accueil" in the top bar shows only its arrow so 5 round buttons fit.
 
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)

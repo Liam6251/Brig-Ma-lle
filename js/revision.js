@@ -103,6 +103,12 @@
   }
 
   function findItem(kind, id) {
+    if (kind === 'note') {
+      const n = findNote(`note:${id}`);
+      if (!n) return null;
+      const p = placeOf(n);
+      return { kind, key: n.key, id, note: n, test: p.test, sheet: null, branch: p.branch };
+    }
     if (kind === 'test') {
       const t = data.tests.find((x) => x.id === id);
       if (!t) return null;
@@ -114,9 +120,10 @@
     return { kind, key: `fiche:${s.id}`, id, test: null, sheet: s, branch };
   }
 
-  const itemTitle = (item) => (item.test ? item.test.title : item.sheet.title);
-  const itemDate = (item) => (item.test ? item.test.date : item.sheet.date);
-  const itemDesc = (item) => (item.test ? item.test.description : item.sheet.description);
+  // (kind "note" = a note of "Mes notes", see part 9)
+  const itemTitle = (item) => (item.kind === 'note' ? noteTitle(item.note) : item.test ? item.test.title : item.sheet.title);
+  const itemDate = (item) => (item.kind === 'note' ? null : item.test ? item.test.date : item.sheet.date);
+  const itemDesc = (item) => (item.kind === 'note' ? '' : item.test ? item.test.description : item.sheet.description);
 
 
   /* ---------- 3. VIEW 1: BRANCHES + PANEL ---------- */
@@ -158,6 +165,8 @@
     const ready = !!item.sheet;
     const sum = summary[item.key] || {};
     const desc = itemDesc(item);
+    // Notes of "Mes notes" filed in this test
+    const filed = item.kind === 'test' ? lib.filter((n) => n.testId === item.id && !n.unsaved).length : 0;
     return `
       <li>
         <button class="fiche-card" type="button" data-open="${item.kind}-${escapeHtml(item.id)}">
@@ -170,7 +179,7 @@
               ${ready
                 ? `<span class="pill pill--ready">${icon('check')}Révision de Liam</span>`
                 : `<span class="pill pill--wait">${icon('lock')}Liam prépare…</span>`}
-              ${sum.notes ? `<span class="pill pill--plain">${icon('pen')}Notes</span>` : ''}
+              ${sum.notes || filed ? `<span class="pill pill--plain">${icon('pen')}${filed ? `${filed + (sum.notes ? 1 : 0)} notes` : 'Notes'}</span>` : ''}
               ${sum.files ? `<span class="pill pill--plain">${icon('clip')}${sum.files}</span>` : ''}
             </span>
           </span>
@@ -190,8 +199,20 @@
     panel.style.setProperty('--hue', branch.hue);
     $('[data-panel-title]').textContent = branch.name;
     $('[data-panel-tile]').textContent = branch.name.trim().charAt(0).toUpperCase();
-    $('[data-fiches]').innerHTML = list.map(itemCard).join('');
-    $('[data-fiches-empty]').hidden = list.length > 0;
+    // + the notes of "Mes notes" filed in this branch (not in one test)
+    const branchNotes = lib.filter((n) => n.branchId === branch.id && !n.testId && !n.unsaved);
+    $('[data-fiches]').innerHTML = list.map(itemCard).join('') + branchNotes.map((n) => `
+      <li>
+        <button class="fiche-card fiche-card--note" type="button" data-open="note-${escapeHtml(noteId(n))}">
+          <span class="fiche-card__icon">${icon('pen')}</span>
+          <span class="fiche-card__body">
+            <span class="fiche-card__title">${escapeHtml(noteTitle(n))}</span>
+            <span class="fiche-card__meta"><span class="pill pill--plain">${icon('pen')}Note · ${ago(n.updatedAt)}</span></span>
+          </span>
+          ${icon('chev-right')}
+        </button>
+      </li>`).join('');
+    $('[data-fiches-empty]').hidden = list.length + branchNotes.length > 0;
     // "Add a test" opens the Agenda form with this branch already chosen
     $('[data-add-test]').href = `agenda.html#nouveau-${branch.id}`;
   }
@@ -229,8 +250,7 @@
     const branch = findBranch(branchId);
     if (branch) lastBranchId = branch.id;
     leaveItem();
-    itemView.hidden = true;
-    hubView.hidden = false;
+    setView('hub');
     renderUpcoming();
     renderBranches(branch ? branch.id : null);
     renderPanel(branch);
@@ -257,21 +277,46 @@
     });
     if (focus) $(`[data-tab="${name}"]`).focus();
     if (name === 'notes' && board) board.resize();   // the board needs its size
-    try { sessionStorage.setItem('bm-rev-tab', name); } catch (e) { /* ignore */ }
+    // Remember the tab of her tests (not of a note of "Mes notes": it has only one)
+    if (!currentItem || currentItem.kind !== 'note') {
+      try { sessionStorage.setItem('bm-rev-tab', name); } catch (e) { /* ignore */ }
+    }
   }
 
   function showItem(item) {
     leaveItem();
     currentItem = item;
     const branch = item.branch;
-    hubView.hidden = true;
-    itemView.hidden = false;
+    const isNote = item.kind === 'note';
+    setView('item');
+    itemView.classList.toggle('is-note', isNote);
     itemView.style.setProperty('--hue', branch ? branch.hue : 334);
 
-    // Back button: to the branch, else the last branch opened, else the hub
+    // Back button: a note → "Mes notes"; else to the branch, the last branch opened, or the hub
     const backTo = branch || findBranch(lastBranchId);
     $('[data-back]').dataset.backBranch = backTo ? backTo.id : '';
-    $('[data-back-label]').textContent = backTo ? backTo.name : 'Révision';
+    $('[data-back]').dataset.backNotes = isNote ? '1' : '';
+    $('[data-back-label]').textContent = isNote ? 'Mes notes' : backTo ? backTo.name : 'Révision';
+
+    if (isNote) {
+      // (a brand new note opened from a test: leaving the test dropped it as "empty")
+      if (!findNote(item.key)) lib.unshift(item.note);
+      // A note of "Mes notes": its name, its place, "Fini"; only the notes tab
+      $('[data-edit-agenda]').hidden = true;
+      $('[data-note-head]').hidden = false;
+      $('[data-item-branch]').innerHTML = branch ? `${markSvg}<span>${escapeHtml(branch.name)}</span>` : `${icon('pen')}<span>Brouillon</span>`;
+      $('[data-item-title]').textContent = itemTitle(item);
+      $('[data-item-desc]').hidden = true;
+      fillNoteHead(item);
+      loadNotes(item);
+      renderChips();
+      selectTab('notes', false);
+      document.title = `${itemTitle(item)} · Mes notes · Brig Maëlle`;
+      // A brand new note: ready to write at once (computer: the name first)
+      if (item.note.unsaved && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => nameEl.focus(), 80);
+      return;
+    }
+    $('[data-note-head]').hidden = true;
 
     // Link to this test in the Agenda (only for her tests)
     const edit = $('[data-edit-agenda]');
@@ -297,6 +342,7 @@
 
     renderLiam(item.sheet);
     loadNotes(item);
+    renderChips();
     loadDocs(item);
 
     // First tab: Liam's revision if it's ready, else her notes
@@ -313,7 +359,7 @@
   // Leaving a test: save what's waiting, free the photos from memory
   function leaveItem() {
     if (!currentItem) return;
-    flushSave();
+    releaseEditor();
     if (board && board.isFocus()) board.exitFocus();
     if (nbIsFocus()) nbSetFocus(false);
     docUrls.forEach((u) => URL.revokeObjectURL(u));
@@ -427,9 +473,10 @@
      Everything is saved by itself, a moment after she stops. */
   const textEl = $('[data-note-text]');
   const stateEl = $('[data-save-state]');
-  let notes = null;            // the notes of the test on screen
+  let notes = null;            // the notes on screen (a test's own notes, or a note of "Mes notes")
+  let editKey = null;          // their key: "test:ID", "fiche:ID" or "note:ID"
   let saveTimer = 0;
-  let saveKey = null;          // which test the waiting save belongs to
+  let saveKey = null;          // which notes the waiting save belongs to
 
   // The board is created once, then reused for every test
   const board = BM.createBoard ? BM.createBoard($('[data-board]'), {
@@ -457,20 +504,31 @@
     }
   }
 
+  // Tablet (touch screen) → start "À la main"; computer → "Écrire"
+  // (Réglages → Révision: "auto" = tablet by hand, or always "type" / "hand")
+  function startMode() {
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const pref = BM.settings ? BM.settings.get('notesMode') : 'auto';
+    return pref === 'type' || pref === 'hand' ? pref : (touch ? 'hand' : 'type');
+  }
+
   function loadNotes(item) {
+    loadEditor(item.key, item.note || null);
+  }
+
+  /* Show the notes with this key in the editor. "base" = a new note of
+     "Mes notes" that is not saved yet (it is saved at the first change). */
+  function loadEditor(key, base) {
+    flushSave();
+    editKey = key;
     notes = null;
     textEl.value = '';
     textEl.disabled = true;
     showState('Chargement…', 'wait');
-    const key = item.key;
     NDB.getNotes(key).then((saved) => {
-      if (!currentItem || currentItem.key !== key) return;   // she already left
-      // Tablet (touch screen) → start "À la main"; computer → "Écrire"
-      const touch = window.matchMedia('(pointer: coarse)').matches;
-      // Réglages → Révision: "auto" (tablet = by hand), "type" or "hand"
-      const pref = BM.settings ? BM.settings.get('notesMode') : 'auto';
-      const startMode = pref === 'type' || pref === 'hand' ? pref : (touch ? 'hand' : 'type');
-      notes = saved || { text: '', board: null, mode: startMode };
+      if (editKey !== key) return;                          // she already left
+      notes = saved || Object.assign({ text: '', board: null }, base || {});
+      if (!notes.mode) notes.mode = startMode();
       textEl.value = notes.text || '';
       textEl.disabled = false;
       nbRefresh(true);
@@ -487,22 +545,27 @@
   }
 
   function scheduleSave() {
-    if (!currentItem) return;
-    saveKey = currentItem.key;
+    if (!editKey || !notes) return;
+    saveKey = editKey;
+    if (editKey.startsWith('note:')) libTouch(editKey, notes);   // "Mes notes" shows it at once
     showState('Enregistrement…', 'wait');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flushSave, 700);
   }
 
-  // Save now (also called when she leaves the test or the page)
+  // Save now (also called when she leaves the test or the page).
+  // The whole record is saved: a note of "Mes notes" also keeps its name and its place.
   function flushSave() {
     clearTimeout(saveTimer);
     if (!saveKey || !notes) return;
     const key = saveKey;
     saveKey = null;
-    NDB.saveNotes(key, { text: notes.text, board: notes.board, mode: notes.mode })
+    const record = Object.assign({}, notes);
+    delete record.key;
+    delete record.updatedAt;
+    NDB.saveNotes(key, record)
       .then(() => {
-        if (currentItem && currentItem.key === key) showState('Enregistré', 'ok');
+        if (editKey === key) showState('Enregistré', 'ok');
         summary[key] = Object.assign({}, summary[key], { notes: true });
       })
       .catch(() => showState('Pas enregistré : la mémoire du navigateur est pleine ?', 'error'));
@@ -771,6 +834,392 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 
 
+  /* ---------- 9. "MES NOTES": THE LIBRARY OF NOTES ----------
+     (owner asked: "a place for draft notes, named or not, that she can
+      later file in a branch or a test")
+     - Every note is a record in IndexedDB with the key "note:ID":
+         { title, text, board, mode, branchId, testId, createdAt, updatedAt }
+       → it is synced with her account like every other note (js/cloud.js).
+     - Not filed (no branch, no test) = a "brouillon" (draft).
+     - Filed in a TEST: it appears in that test, "Mes notes" tab, as a chip
+       next to the test's own notes. Filed in a BRANCH only: a card in the
+       branch panel. It always stays in "Mes notes" too.
+     - A new note is saved only when she writes something. "Fini" (or
+       leaving) with nothing written = the empty note is thrown away.
+     - Address: revision.html#notes (the library), #note-ID (one note),
+       #nouvelle-note (opens a new note). */
+  const libView = $('[data-view="library"]');
+  const switchEl = $('[data-rev-switch]');
+  const fab = $('[data-notes-fab]');
+  let lib = [];                 // the notes of "Mes notes" (newest first)
+  let libFilter = 'all';
+  let libQuery = '';
+
+  function loadLibrary() {
+    return NDB.allNotes().then((list) => {
+      lib = list.filter((n) => n && typeof n.key === 'string' && n.key.startsWith('note:'));
+      sortLib();
+      updateCounts();
+    }).catch(() => { lib = []; });
+  }
+
+  const sortLib = () => lib.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  const noteId = (n) => n.key.slice(5);
+  const findNote = (key) => lib.find((n) => n.key === key) || null;
+  const isDraft = (n) => !n.branchId && !n.testId;
+  const strokesOf = (n) => (n.board && Array.isArray(n.board.pages) ? n.board.pages.filter((p) => p.strokes && p.strokes.length).length : 0);
+
+  function noteIsEmpty(n) {
+    return !n || (!String(n.title || '').trim() && !String(n.text || '').trim() && !strokesOf(n));
+  }
+
+  // First written line, without the list sign ("• ", "1. ", "☐ ")
+  function firstLine(text) {
+    const line = String(text || '').split('\n').map((l) => l.replace(/^[ \t]*(• |☐ |☑ |\d+[.)] )?/, '').trim()).find(Boolean);
+    return line ? (line.length > 60 ? `${line.slice(0, 58)}…` : line) : '';
+  }
+
+  // The name shown: her name for it, else the first line, else "Dessin" / "Note sans titre"
+  function noteTitle(n) {
+    return String(n.title || '').trim() || firstLine(n.text) || (strokesOf(n) ? 'Dessin sans titre' : 'Note sans titre');
+  }
+
+  // Where a note is filed: { branch, test } (each can be null)
+  function placeOf(n) {
+    const test = n.testId ? data.tests.find((t) => t.id === n.testId) || null : null;
+    const branch = findBranch(test ? test.branchId : n.branchId);
+    return { branch, test };
+  }
+
+  function placeText(n) {
+    const p = placeOf(n);
+    if (p.test) return `${p.branch ? `${p.branch.name} · ` : ''}${p.test.title}`;
+    if (p.branch) return p.branch.name;
+    return 'Brouillons';
+  }
+
+  // "à l'instant", "il y a 5 min", "il y a 2 h", "hier", "12 nov."
+  function ago(time) {
+    if (!time) return '';
+    const s = (Date.now() - time) / 1000;
+    if (s < 60) return 'à l’instant';
+    if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
+    const d = new Date(time);
+    const today = D.dayKey(new Date());
+    if (D.dayKey(d) === today) return `il y a ${Math.floor(s / 3600)} h`;
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (D.dayKey(d) === D.dayKey(yesterday)) return 'hier';
+    return d.toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
+  }
+
+  // A new note (not saved until she writes): optional place
+  function newNote(place) {
+    const now = Date.now();
+    const rec = {
+      key: `note:${D.makeId()}`,
+      title: '',
+      text: '',
+      board: null,
+      mode: startMode(),
+      branchId: (place && place.branchId) || null,
+      testId: (place && place.testId) || null,
+      createdAt: now,
+      updatedAt: now,
+      unsaved: true
+    };
+    lib.unshift(rec);
+    return rec;
+  }
+
+  // The editor changed a note: keep "Mes notes" up to date (no wait for IndexedDB)
+  function libTouch(key, n) {
+    const rec = findNote(key);
+    if (!rec) return;
+    ['title', 'text', 'board', 'mode', 'branchId', 'testId', 'createdAt'].forEach((k) => { rec[k] = n[k]; });
+    rec.updatedAt = Date.now();
+    delete rec.unsaved;
+    delete n.unsaved;
+    sortLib();
+    updateCounts();
+  }
+
+  // An empty note is thrown away (deleted only if it was ever saved)
+  function discardNote(key) {
+    const rec = findNote(key);
+    lib = lib.filter((n) => n.key !== key);
+    if (rec && !rec.unsaved) NDB.deleteKey(key);
+    updateCounts();
+  }
+
+  // Before the editor shows other notes: save, and drop an empty note of "Mes notes"
+  function releaseEditor() {
+    flushSave();
+    if (editKey && editKey.startsWith('note:') && noteIsEmpty(notes || findNote(editKey))) discardNote(editKey);
+    editKey = null;
+    notes = null;
+  }
+
+  // Numbers: in the switch, the filters, and the bubble of the "Notes" button (drafts)
+  function updateCounts() {
+    const drafts = lib.filter(isDraft).length;
+    $('[data-switch-count]').textContent = lib.length ? String(lib.length) : '';
+    $('[data-lib-count="all"]').textContent = lib.length ? String(lib.length) : '';
+    $('[data-lib-count="draft"]').textContent = drafts ? String(drafts) : '';
+    $('[data-lib-count="filed"]').textContent = lib.length - drafts ? String(lib.length - drafts) : '';
+    const badge = $('[data-notes-fab-badge]');
+    badge.textContent = String(drafts);
+    badge.hidden = !drafts;
+    fab.setAttribute('aria-label', drafts ? `Mes notes, ${drafts} brouillon${drafts > 1 ? 's' : ''}` : 'Mes notes');
+  }
+
+  function noteCard(n) {
+    const p = placeOf(n);
+    const title = noteTitle(n);
+    // Preview: the text without the line already used as the title
+    let lines = String(n.text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!String(n.title || '').trim() && lines.length) lines = lines.slice(1);
+    const preview = lines.slice(0, 3).join(' · ');
+    const pages = strokesOf(n);
+    const hue = p.branch ? `--hue: ${p.branch.hue}; --hs: 1` : '--hue: var(--h1); --hs: var(--sat, 1)';
+    const place = p.test || p.branch
+      ? `<span class="note-card__place">${markSvg}${escapeHtml(placeText(n))}</span>`
+      : `<span class="note-card__place note-card__place--draft">${icon('pen')}Brouillon</span>`;
+    return `
+      <li>
+        <button class="note-card ${p.branch ? 'is-filed' : ''}" type="button" style="${hue}" data-open="note-${escapeHtml(noteId(n))}">
+          <span class="note-card__top">${place}<span class="note-card__when">${ago(n.updatedAt)}</span></span>
+          <span class="note-card__title">${escapeHtml(title)}</span>
+          ${preview ? `<span class="note-card__preview">${escapeHtml(preview)}</span>` : ''}
+          ${pages ? `<span class="note-card__draw">${icon('hand')}Dessin · ${pages} page${pages > 1 ? 's' : ''}</span>` : ''}
+        </button>
+      </li>`;
+  }
+
+  function renderLibrary() {
+    const q = normalize(libQuery);
+    const list = lib.filter((n) => !n.unsaved)
+      .filter((n) => libFilter === 'all' || (libFilter === 'draft' ? isDraft(n) : !isDraft(n)))
+      .filter((n) => !q || normalize(`${n.title} ${n.text} ${placeText(n)}`).includes(q));
+    $('[data-lib-list]').innerHTML = list.map(noteCard).join('');
+    const empty = $('[data-lib-empty]');
+    empty.hidden = list.length > 0;
+    $('[data-lib-empty-text]').textContent = q
+      ? 'Aucune note ne contient ce mot.'
+      : libFilter === 'draft' ? 'Pas de brouillon : tout est classé. Bravo !'
+        : libFilter === 'filed' ? 'Pas encore de note classée. Ouvre une note puis « Classée dans ».'
+          : 'Pas encore de note. Appuie sur « Nouvelle note » : écris ou dessine, puis « Fini ».';
+    document.querySelectorAll('[data-lib-filter]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.libFilter === libFilter)));
+  }
+
+  // Show one of the 3 views; the switch and the "Notes" button follow
+  function setView(name) {
+    hubView.hidden = name !== 'hub';
+    libView.hidden = name !== 'library';
+    itemView.hidden = name !== 'item';
+    switchEl.hidden = name === 'item';
+    document.querySelectorAll('[data-switch]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.switch === (name === 'library' ? 'notes' : 'hub'))));
+    fab.hidden = name === 'library' || (name === 'item' && currentItem && currentItem.kind === 'note');
+    document.body.classList.toggle('has-fab', !fab.hidden);
+  }
+
+  function showLibrary() {
+    leaveItem();
+    setView('library');
+    renderLibrary();
+    document.title = 'Mes notes · Révision · Brig Maëlle';
+  }
+
+  // Open a new note (from "Nouvelle note", the "Notes" button, #nouvelle-note)
+  function openNewNote(place) {
+    const rec = newNote(place);
+    go(`#note-${noteId(rec)}`);
+  }
+
+  /* --- One note of "Mes notes" (in the item view, notes tab only) --- */
+  const nameEl = $('[data-note-name]');
+
+  function fillNoteHead(item) {
+    nameEl.value = item.note.title || '';
+    $('[data-note-place]').textContent = placeText(item.note);
+    $('[data-note-when]').textContent = item.note.unsaved ? 'Nouvelle note' : `Modifiée ${ago(item.note.updatedAt)}`;
+  }
+
+  nameEl.addEventListener('input', () => {
+    if (!notes || !editKey || !editKey.startsWith('note:')) return;
+    notes.title = nameEl.value;
+    scheduleSave();
+    document.title = `${noteTitle(notes)} · Mes notes · Brig Maëlle`;
+  });
+  // Enter in the name = go write
+  nameEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (notes && notes.mode === 'type') textEl.focus();
+    else nameEl.blur();
+  });
+
+  // "Fini": save, back to "Mes notes"
+  $('[data-note-done]').addEventListener('click', () => {
+    if (!notes || !editKey) { go('#notes'); return; }
+    flushSave();
+    const empty = noteIsEmpty(notes);
+    const where = isDraft(notes) ? 'dans tes brouillons' : `dans ${placeText(notes)}`;
+    if (BM.toast) BM.toast(empty ? 'Note vide : rien n’a été gardé.' : `Note gardée ${where}.`);
+    go('#notes');
+  });
+
+  // Delete a note (with "Annuler" for 8 s)
+  $('[data-delete-note]').addEventListener('click', () => {
+    if (!editKey || !editKey.startsWith('note:')) return;
+    clearTimeout(saveTimer);
+    saveKey = null;
+    const key = editKey;
+    const copy = Object.assign({}, notes || findNote(key), { key });
+    const wasSaved = !(findNote(key) || {}).unsaved;
+    lib = lib.filter((n) => n.key !== key);
+    editKey = null;
+    notes = null;
+    updateCounts();
+    go('#notes');
+    if (noteIsEmpty(copy)) { if (wasSaved) NDB.deleteKey(key); return; }
+    BM.toast('Note supprimée.', {
+      action: 'Annuler',
+      onAction: () => {
+        delete copy.unsaved;
+        lib.push(copy);
+        sortLib();
+        updateCounts();
+        const record = Object.assign({}, copy);
+        delete record.key;
+        delete record.updatedAt;
+        NDB.saveNotes(key, record).then(() => go(`#note-${key.slice(5)}`));
+      },
+      onClose: (undone) => { if (!undone && wasSaved) NDB.deleteKey(key); }
+    });
+  });
+
+  /* --- "Classée dans": choose a branch, then (optional) a test --- */
+  const fileDialog = $('[data-file-dialog]');
+  let filePick = { branchId: '', testId: '' };
+
+  function renderFileTests() {
+    const field = $('[data-file-tests-field]');
+    const b = findBranch(filePick.branchId);
+    field.hidden = !b;
+    if (!b) return;
+    const today = D.dayKey(new Date());
+    // Coming tests first (soonest first), then the past ones (newest first)
+    const tests = data.tests.filter((t) => t.branchId === b.id);
+    const coming = tests.filter((t) => t.date >= today).sort((x, y) => x.date.localeCompare(y.date));
+    const past = tests.filter((t) => t.date < today).sort((x, y) => y.date.localeCompare(x.date));
+    const row = (value, title, sub) => `
+      <label class="file-test">
+        <input type="radio" name="file-test" value="${escapeHtml(value)}" ${filePick.testId === value ? 'checked' : ''}>
+        <span class="file-test__ui"><span class="file-test__title">${title}</span>${sub ? `<span class="file-test__sub">${sub}</span>` : ''}</span>
+      </label>`;
+    $('[data-file-tests]').innerHTML = row('', 'Toute la branche', 'Pas un test précis')
+      + coming.concat(past).map((t) => {
+        const d = D.parseDay(t.date);
+        return row(t.id, escapeHtml(t.title), d ? `${formatDate(d, false)} · ${D.relativeDay(d).text}` : '');
+      }).join('')
+      + (tests.length ? '' : `<p class="hint">Pas encore de test dans cette branche. <a href="agenda.html#nouveau-${escapeHtml(b.id)}">Ajouter un test</a></p>`);
+  }
+
+  function openFileDialog() {
+    if (!notes) return;
+    const p = placeOf(notes);
+    filePick = { branchId: p.branch ? p.branch.id : '', testId: p.test ? p.test.id : '' };
+    const pill = (value, name, hue) => `
+      <label class="bpick" style="--hue: ${hue}; --hs: ${value ? 1 : 'var(--sat, 1)'}">
+        <input type="radio" name="file-branch" value="${escapeHtml(value)}" ${filePick.branchId === value ? 'checked' : ''}>
+        <span class="bpick__ui">${value ? markSvg : icon('pen')}${escapeHtml(name)}</span>
+      </label>`;
+    $('[data-file-branches]').innerHTML = pill('', 'Brouillon (pas classée)', 'var(--h1)')
+      + data.branches.map((b) => pill(b.id, b.name, b.hue)).join('');
+    renderFileTests();
+    if (typeof fileDialog.showModal === 'function') fileDialog.showModal(); else fileDialog.setAttribute('open', '');
+  }
+
+  fileDialog.addEventListener('change', (e) => {
+    if (e.target.name === 'file-branch') {
+      filePick = { branchId: e.target.value, testId: '' };
+      renderFileTests();
+    } else if (e.target.name === 'file-test') {
+      filePick.testId = e.target.value;
+    }
+  });
+  fileDialog.addEventListener('click', (e) => {
+    if (e.target.closest('[data-file-close]') || e.target === fileDialog) fileDialog.close();
+  });
+  $('[data-file-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    fileDialog.close();
+    if (!notes) return;
+    notes.branchId = filePick.branchId || null;
+    notes.testId = filePick.testId || null;
+    scheduleSave();
+    flushSave();
+    $('[data-note-place]').textContent = placeText(notes);
+    const p = placeOf(notes);
+    $('[data-item-branch]').innerHTML = p.branch ? `${markSvg}<span>${escapeHtml(p.branch.name)}</span>` : `${icon('pen')}<span>Brouillon</span>`;
+    itemView.style.setProperty('--hue', p.branch ? p.branch.hue : 334);
+    if (BM.toast) {
+      if (p.test) {
+        const testId = p.test.id;
+        BM.toast(`Classée dans ${placeText(notes)}.`, { action: 'Voir le test', onAction: () => go(`#test-${testId}`), duration: 5000 });
+      } else BM.toast(p.branch ? `Classée dans ${p.branch.name}.` : 'Remise dans les brouillons.');
+    }
+  });
+  $('[data-file-note]').addEventListener('click', openFileDialog);
+
+  /* --- In a TEST: its own notes + the notes filed in it, as chips --- */
+  function renderChips() {
+    const el = $('[data-note-chips]');
+    if (!currentItem || currentItem.kind !== 'test') { el.hidden = true; el.innerHTML = ''; return; }
+    const filed = lib.filter((n) => n.testId === currentItem.id);
+    const chip = (key, label, ic) => `
+      <button class="note-chip" type="button" role="tab" data-chip="${escapeHtml(key)}" aria-selected="${key === editKey}">
+        ${icon(ic)}<span>${escapeHtml(label)}</span>
+      </button>`;
+    const onNote = editKey && editKey.startsWith('note:');
+    el.hidden = false;
+    el.innerHTML = chip(currentItem.key, 'Notes du test', 'flag')
+      + filed.map((n) => chip(n.key, noteTitle(n), 'pen')).join('')
+      + `<button class="note-chip note-chip--add" type="button" data-chip-new>${icon('plus')}<span>Note</span></button>`
+      + (onNote ? `<a class="note-chip-open" href="#note-${escapeHtml(editKey.slice(5))}">Renommer, classer…${icon('chev-right')}</a>` : '');
+  }
+
+  $('[data-note-chips]').addEventListener('click', (e) => {
+    const chipBtn = e.target.closest('[data-chip]');
+    if (chipBtn && chipBtn.dataset.chip !== editKey) {
+      const key = chipBtn.dataset.chip;
+      releaseEditor();
+      loadEditor(key, findNote(key));
+      renderChips();
+    } else if (e.target.closest('[data-chip-new]') && currentItem) {
+      releaseEditor();
+      const rec = newNote({ testId: currentItem.id, branchId: currentItem.branch ? currentItem.branch.id : null });
+      loadEditor(rec.key, rec);
+      renderChips();
+    }
+  });
+
+  /* --- Buttons of the library --- */
+  libView.addEventListener('click', (e) => {
+    if (e.target.closest('[data-new-note]')) openNewNote(null);
+    const f = e.target.closest('[data-lib-filter]');
+    if (f) { libFilter = f.dataset.libFilter; renderLibrary(); }
+  });
+  $('[data-lib-search]').addEventListener('input', (e) => { libQuery = e.target.value; renderLibrary(); });
+  switchEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-switch]');
+    if (!b) return;
+    const to = b.dataset.switch === 'notes' ? '#notes' : (lastBranchId ? `#branche-${lastBranchId}` : '');
+    if (BM.vt) BM.vt(() => go(to)); else go(to);
+  });
+
+
   /* ---------- 7. TAB 3: DOCUMENTS AND PHOTOS ---------- */
   const docsEl = $('[data-docs]');
   const docInput = $('[data-doc-input]');
@@ -969,7 +1418,15 @@
 
   function route() {
     const hash = decodeURIComponent(location.hash.slice(1));
-    const m = /^(test|fiche)-(.+)$/.exec(hash);
+    if (hash === 'notes') { showLibrary(); window.scrollTo({ top: 0, behavior: 'auto' }); return; }
+    if (hash === 'nouvelle-note') {
+      // A new note, and this address is replaced by the note's own (#note-ID)
+      const rec = newNote(null);
+      try { history.replaceState(null, '', `${location.pathname}${location.search}#note-${noteId(rec)}`); } catch (e) { /* ignore */ }
+      route();
+      return;
+    }
+    const m = /^(test|fiche|note)-(.+)$/.exec(hash);
     if (m) {
       const item = findItem(m[1], m[2]);
       if (item) {
@@ -1011,7 +1468,7 @@
       go('');
     } else if (event.target.closest('[data-back]')) {
       const id = $('[data-back]').dataset.backBranch;
-      go(id ? `#branche-${id}` : '');
+      go($('[data-back]').dataset.backNotes ? '#notes' : id ? `#branche-${id}` : '');
     } else if (partBtn) {
       const target = document.getElementById(`part-${partBtn.dataset.part}`);
       if (target) target.scrollIntoView({ behavior: scrollMode, block: 'start' });
@@ -1028,8 +1485,9 @@
       return;
     }
     if (event.key !== 'Escape') return;
+    if (fileDialog.open) return;                               // the window closes by itself
     if (nbIsFocus()) { nbSetFocus(false); return; }            // big notes → back to normal
-    if (event.target === textEl) return;                       // typing: keep the text
+    if (event.target === textEl || event.target === nameEl) return;   // typing: keep the text
     if (board && board.isFocus()) { board.exitFocus(); return; }
     if (!itemView.hidden) $('[data-back]').click();
     else if (!panel.hidden) go('');
@@ -1048,5 +1506,6 @@
   $('[data-panel-title]').setAttribute('tabindex', '-1');
   $('[data-item-title]').setAttribute('tabindex', '-1');
 
-  route();
+  // "Mes notes" is read from IndexedDB first (fast), then the page is drawn
+  loadLibrary().then(route);
 })();

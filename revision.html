@@ -42,6 +42,7 @@
   <script src="js/notes-db.js" defer></script>
   <script src="js/board.js" defer></script>
   <script src="js/revisions.js" defer></script>
+  <script src="js/notifs.js" defer></script>
   <script src="js/revision.js" defer></script>
 </head>
 <body>
@@ -198,6 +199,19 @@
 
     <div class="content">
 
+      <!-- Switch between the 2 parts of Révision: tests by branch / her notes library
+           (hidden on a test or a note; js/revision.js part 9) -->
+      <div class="rev-switch" data-rev-switch>
+        <div class="seg" role="radiogroup" aria-label="Partie de Révision">
+          <button class="seg__btn" type="button" role="radio" data-switch="hub" aria-checked="true">
+            <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Révision
+          </button>
+          <button class="seg__btn" type="button" role="radio" data-switch="notes" aria-checked="false">
+            <svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Mes notes<span class="seg__count" data-switch-count></span>
+          </button>
+        </div>
+      </div>
+
       <!-- ===== VIEW 1: HUB ===== -->
       <div class="view" data-view="hub">
         <header class="page-head">
@@ -245,6 +259,41 @@
         </section>
       </div>
 
+      <!-- ===== VIEW 3: MES NOTES (the library) =====
+           Every note she takes: drafts (not filed yet) and notes filed in a
+           branch or a test. Saved in IndexedDB with the key "note:ID". -->
+      <div class="view library" data-view="library" hidden>
+        <header class="page-head">
+          <p class="page-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Mes notes</p>
+          <h1 class="page-title" tabindex="-1" data-lib-title>Note tout. Range après.</h1>
+          <p class="page-sub">Tes brouillons et tes notes de cours. Quand tu veux, classe-les dans une branche ou un test.</p>
+        </header>
+
+        <div class="lib-bar">
+          <button class="btn-test" type="button" data-new-note>
+            <span class="btn-test__plus"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>
+            <span class="btn-test__text">Note<small>Nouvelle note</small></span>
+          </button>
+          <label class="lib-search">
+            <span class="sr-only">Chercher dans mes notes</span>
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <input class="lib-search__input" type="search" placeholder="Chercher dans mes notes" data-lib-search autocomplete="off">
+          </label>
+        </div>
+
+        <div class="seg lib-filter" role="radiogroup" aria-label="Quelles notes">
+          <button class="seg__btn" type="button" role="radio" data-lib-filter="all" aria-checked="true">Toutes<span class="seg__count" data-lib-count="all"></span></button>
+          <button class="seg__btn" type="button" role="radio" data-lib-filter="draft" aria-checked="false">Brouillons<span class="seg__count" data-lib-count="draft"></span></button>
+          <button class="seg__btn" type="button" role="radio" data-lib-filter="filed" aria-checked="false">Classées<span class="seg__count" data-lib-count="filed"></span></button>
+        </div>
+
+        <ul class="lib-grid" data-lib-list></ul>
+        <div class="empty lib-empty" data-lib-empty hidden>
+          <span class="lib-empty__icon"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span>
+          <p data-lib-empty-text>Pas encore de note. Appuie sur « Nouvelle note » : écris ou dessine, puis « Fini ».</p>
+        </div>
+      </div>
+
       <!-- ===== VIEW 2: ONE TEST (or one sheet) =====
            3 tabs: the revision written by Liam, her notes, her documents -->
       <article class="view item" data-view="item" hidden aria-labelledby="item-title">
@@ -261,6 +310,22 @@
         <header class="fiche-head">
           <p class="fiche-head__branch" data-item-branch></p>
           <h1 class="fiche-head__title" id="item-title" data-item-title></h1>
+          <!-- A note from "Mes notes": its name (optional), where it is filed, "Fini" -->
+          <div class="note-head" data-note-head hidden>
+            <label class="sr-only" for="note-name">Nom de la note</label>
+            <input class="note-name" id="note-name" data-note-name type="text" maxlength="80" autocomplete="off" placeholder="Sans titre (donne un nom si tu veux)">
+            <div class="note-head__row">
+              <button class="note-place" type="button" data-file-note>
+                <span class="note-place__label">Classée dans</span>
+                <span class="note-place__value" data-note-place></span>
+                <svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg>
+              </button>
+              <span class="note-head__when" data-note-when></span>
+              <span class="spacer"></span>
+              <button class="icon-btn" type="button" data-delete-note aria-label="Supprimer la note" title="Supprimer la note"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+              <button class="btn btn--primary note-done" type="button" data-note-done><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Fini</button>
+            </div>
+          </div>
           <p class="fiche-head__desc" data-item-desc></p>
           <dl class="fiche-meta">
             <div class="fiche-meta__item">
@@ -306,6 +371,8 @@
 
         <!-- TAB 2: her notes, typed or handwritten -->
         <section class="pane" role="tabpanel" id="pane-notes" aria-labelledby="tab-notes" data-pane="notes" hidden>
+          <!-- A test can have several notes: its own + notes filed in it from "Mes notes" -->
+          <div class="note-chips" data-note-chips hidden role="tablist" aria-label="Notes de ce test"></div>
           <div class="notes-head">
             <div class="seg" role="radiogroup" aria-label="Façon d’écrire">
               <button class="seg__btn" type="button" role="radio" data-mode="type" aria-checked="false">
@@ -365,6 +432,36 @@
       </article>
     </div>
   </main>
+
+  <!-- "Notes" button, bottom right (the other side of the "Retour" bubble):
+       opens "Mes notes". The bubble = how many drafts are not filed yet. -->
+  <a class="notes-fab" href="#notes" data-notes-fab aria-label="Mes notes">
+    <svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>Notes</span>
+    <span class="notes-fab__badge" data-notes-fab-badge hidden></span>
+  </a>
+
+  <!-- "Classer la note": choose a branch, then (optional) one of its tests -->
+  <dialog class="test-dialog file-dialog" data-file-dialog aria-labelledby="file-title">
+    <form class="test-form" method="dialog" data-file-form>
+      <div class="test-form__head">
+        <h2 class="test-form__title" id="file-title">Classer la note</h2>
+        <button class="icon-btn" type="button" data-file-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <fieldset class="field">
+        <legend>Branche</legend>
+        <div class="branch-pick" data-file-branches></div>
+      </fieldset>
+      <fieldset class="field" data-file-tests-field hidden>
+        <legend>Test <span class="optional">(optionnel)</span></legend>
+        <div class="file-tests" data-file-tests></div>
+      </fieldset>
+      <div class="test-form__actions">
+        <span class="spacer"></span>
+        <button class="btn btn--ghost" type="button" data-file-close>Annuler</button>
+        <button class="btn btn--primary" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Classer</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Big view of a photo -->
   <div class="lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="Photo">

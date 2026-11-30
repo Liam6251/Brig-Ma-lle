@@ -1997,3 +1997,570 @@ body.board-open .main {
   opacity: 1;
   box-shadow: 0 8px 22px -8px var(--glow);
 }
+
+
+/* =============================================================
+   "MES NOTES": the notes library (js/revision.js part 9)
+   ============================================================= */
+
+/* Switch "Révision / Mes notes" at the top of the page */
+.rev-switch {
+  display: flex;
+  margin-bottom: -6px;
+}
+
+.rev-switch .seg__btn {
+  min-height: 44px;
+}
+
+.seg__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg__count:empty {
+  display: none;
+}
+
+.seg__btn[aria-checked="true"] .seg__count {
+  background: color-mix(in srgb, var(--bg) 22%, transparent);
+}
+
+/* Big "Nouvelle note" + search, on one line (wraps on phones) */
+.lib-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.lib-search {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--muted);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lib-search:focus-within {
+  border-color: var(--hot);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+.lib-search .ic {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+
+.lib-search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 15px var(--font-body);
+  outline: none;
+}
+
+.lib-filter {
+  align-self: flex-start;
+}
+
+/* The notes: cards like little pages of a notebook */
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lib-grid > li {
+  display: flex;
+}
+
+.note-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: 168px;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 14px 30px -22px var(--shadow);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-out), border-color 0.25s ease, box-shadow 0.35s ease;
+}
+
+/* A thin bar of color on the left: the branch (drafts: the accent, softer) */
+.note-card::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.45);
+}
+
+.note-card.is-filed::before {
+  background: hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l));
+}
+
+.note-card:hover {
+  transform: translateY(-3px);
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l) / 0.45);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 20px 36px -22px hsl(var(--hue) calc(80% * var(--hs, 1)) 30% / 0.6);
+}
+
+.note-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.note-card__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  color: hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l));
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-card__place .mark,
+.note-card__place .ic {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.note-card__place--draft {
+  color: var(--muted);
+}
+
+.note-card__when {
+  flex: none;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.note-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 700 1.15rem/1.25 var(--font-display);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note-card__preview {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.note-card__draw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.note-card__draw .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.lib-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 34px 20px;
+  text-align: center;
+}
+
+.lib-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  background: var(--brand-grad);
+  color: #fff;
+  box-shadow: 0 10px 24px -10px var(--glow);
+}
+
+.lib-empty__icon .ic {
+  width: 24px;
+  height: 24px;
+}
+
+.lib-empty p {
+  max-width: 36ch;
+  margin: 0;
+}
+
+/* ---------- One note of "Mes notes" (item view with .is-note) ---------- */
+.item.is-note .tabs,
+.item.is-note .fiche-meta,
+.item.is-note .fiche-head__title,
+.item.is-note [data-pane="liam"],
+.item.is-note [data-pane="docs"] {
+  display: none !important;
+}
+
+.note-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* The name: looks like the big title, but she can type in it */
+.note-name {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text);
+  font: 700 clamp(1.7rem, 4.6cqi, 2.4rem)/1.15 var(--font-display);
+  letter-spacing: -0.04em;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.note-name::placeholder {
+  color: var(--faint);
+  font-weight: 650;
+}
+
+.note-name:focus {
+  border-bottom-color: hsl(var(--hue) calc(85% * var(--hs, 1)) var(--mark-l) / 0.6);
+}
+
+.note-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* "Classée dans · Français · Test" = a button that opens "Classer la note" */
+.note-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: hsl(0 0% 100% / 0.05);
+  color: var(--text);
+  font: 650 14px/1.2 var(--font-body);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.note-place:hover {
+  border-color: var(--hot);
+}
+
+.note-place__label {
+  flex: none;
+  color: var(--muted);
+}
+
+.note-place__value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-place .ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.note-head__when {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.note-done {
+  min-height: 46px;
+  padding: 0 24px;
+  font-size: 15px;
+}
+
+:root[data-theme="light"] .note-place {
+  background: hsl(0 0% 100% / 0.6);
+}
+
+/* ---------- In a test: chips "Notes du test · Note 1 · + Note" ---------- */
+.note-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -4px 4px;
+  padding: 2px 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.note-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.note-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  max-width: 220px;
+  min-height: 42px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: 650 14px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.note-chip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-chip .ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.note-chip:hover {
+  border-color: var(--hot);
+}
+
+.note-chip[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--brand-grad);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px var(--glow);
+}
+
+.note-chip[aria-selected="true"] .ic {
+  color: #fff;
+}
+
+.note-chip--add {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+
+.note-chip-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  color: var(--hot);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.note-chip-open .ic {
+  width: 15px;
+  height: 15px;
+}
+
+/* A note card in a branch panel */
+.fiche-card--note .fiche-card__icon {
+  background: linear-gradient(135deg, var(--hot), var(--magenta));
+}
+
+/* ---------- "Classer la note" window ---------- */
+.file-tests {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.file-test {
+  position: relative;
+  cursor: pointer;
+}
+
+.file-test input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file-test__ui {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.file-test__title {
+  font-weight: 650;
+}
+
+.file-test__sub {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.file-test input:checked + .file-test__ui {
+  border-color: var(--hot);
+  background: hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.14);
+}
+
+.file-test input:focus-visible + .file-test__ui {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+
+.file-dialog .bpick .mark,
+.file-dialog .bpick .ic {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- The "Notes" button, bottom right ---------- */
+.notes-fab {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 62px;
+  padding: 0 22px 0 18px;
+  border: 5px solid var(--panel-solid);
+  border-radius: 999px;
+  background: var(--brand-grad);
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 16px 40px -12px var(--shadow), 0 6px 16px -6px var(--glow);
+  color: #fff;
+  font: 650 16px/1 var(--font-body);
+  text-decoration: none;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+}
+
+.notes-fab:hover {
+  transform: translateY(-2px);
+}
+
+.notes-fab .ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.1;
+}
+
+.notes-fab__badge {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border: 2px solid var(--panel-solid);
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: 750 12.5px/20px var(--font-body);
+  text-align: center;
+}
+
+.notes-fab[hidden],
+.notes-fab__badge[hidden] {
+  display: none;
+}
+
+/* The full-screen board / notebook: the button would be in the way */
+body.board-open .notes-fab {
+  display: none;
+}
+
+body.has-fab .main {
+  padding-bottom: 104px;
+}
+
+@media (max-width: 820px) {
+  .notes-fab {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    height: 58px;
+  }
+
+  body.has-fab .main {
+    padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  }
+}

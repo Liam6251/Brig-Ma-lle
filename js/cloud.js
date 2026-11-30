@@ -39,7 +39,7 @@
 
   // What goes to the account (things that only make sense on one device stay out)
   const SYNC_KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals', 'bm-settings', 'bm-agenda-view',
-    'bm-grades-period', 'bm-board-tools', 'bm-last-branch'];
+    'bm-grades-period', 'bm-board-tools', 'bm-last-branch', 'bm-notifs'];
   const META_KEY = 'bm-sync-meta';      // { key: time of the last change on THIS device }
   const LAST_KEY = 'bm-sync-last';      // time of the last good sync (shown in Réglages)
   const PUSH_DELAY = 1500;              // wait 1,5 s after a change (many quick changes = 1 send)

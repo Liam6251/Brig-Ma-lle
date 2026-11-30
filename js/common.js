@@ -405,6 +405,8 @@
       { group: 'Pages', title: 'Accueil', sub: 'La page de départ', icon: 'sparkle', href: 'index.html' },
       { group: 'Pages', title: 'Notes et moyennes', sub: 'Tes branches et tes notes', icon: 'chart', href: 'notes.html' },
       { group: 'Pages', title: 'Révision', sub: 'Tes tests, tes notes et tes photos', icon: 'book', href: 'revision.html' },
+      { group: 'Pages', title: 'Mes notes', sub: 'Tes brouillons et tes notes de cours', icon: 'book', href: 'revision.html#notes' },
+      { group: 'Actions', title: 'Prendre une note', sub: 'Mes notes · brouillon, à classer plus tard', icon: 'plus', href: 'revision.html#nouvelle-note' },
       { group: 'Pages', title: 'Minuteurs', sub: 'Lance une session de révision', icon: 'timer', href: 'minuteurs.html' },
       { group: 'Pages', title: 'Agenda', sub: 'Tes tests au mois ou à la semaine', icon: 'calendar', href: 'agenda.html' },
       { group: 'Pages', title: 'Réglages', sub: 'Couleurs, thème, texte, données…', icon: 'gear', href: 'reglages.html' },
