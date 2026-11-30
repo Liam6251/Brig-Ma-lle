@@ -1,0 +1,669 @@
+/* =============================================================
+   BRIG MAËLLE · the ACCOUNT: sign in once, the same data everywhere
+   -------------------------------------------------------------
+   With Firebase (Google): she signs in with her e-mail + password,
+   once per device, and stays signed in. Everything she changes is
+   saved automatically in HER account, and comes to her other devices
+   (phone, computer, tablet) at once.
+
+   What is synced:
+     - her branches, grades, tests (bm-data), timer sessions (bm-timer),
+       goals, settings (colors, theme...), last choices
+     - her written notes and drawings (Révision → Mes notes)
+   Photos / PDF stay on the device where they were added (for now).
+
+   HOW IT WORKS (local first: the site never waits for Internet)
+   1. The site still reads and writes localStorage, like before.
+   2. Every time a synced key is written, we note WHEN ("bm-sync-meta":
+      { "bm-data": 1732960000000, ... }) and send it 1,5 s later to
+      Firestore: users/{her id}/brig/state → { keys: { "bm-data": { v, t } } }
+      (v = the saved text, t = the time it was changed).
+   3. Firestore tells every open device at once (onSnapshot). For each
+      key, the NEWEST one wins (bigger t).
+   4. Notes and drawings: one document per test in users/{id}/brig_notes.
+   5. No Internet? Everything keeps working; it syncs when it comes back.
+
+   Without a configuration (js/cloud-config.js empty) nothing happens:
+   the site works on the device only, like before.
+   ============================================================= */
+(function () {
+  'use strict';
+
+  const BM = (window.BM = window.BM || {});
+  const CFG = window.BM_FIREBASE || {};
+  const CONFIGURED = !!(CFG.apiKey && CFG.projectId);
+
+  // The library, from the jsdelivr CDN (an exact version: it never changes by itself)
+  const LIB = 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
+  const LIB_FILES = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'];
+
+  // What goes to the account (things that only make sense on one device stay out)
+  const SYNC_KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals', 'bm-settings', 'bm-agenda-view',
+    'bm-grades-period', 'bm-board-tools', 'bm-last-branch'];
+  const META_KEY = 'bm-sync-meta';      // { key: time of the last change on THIS device }
+  const LAST_KEY = 'bm-sync-last';      // time of the last good sync (shown in Réglages)
+  const PUSH_DELAY = 1500;              // wait 1,5 s after a change (many quick changes = 1 send)
+
+  // The real localStorage functions (we watch them below)
+  const rawSet = Storage.prototype.setItem;
+  const rawRemove = Storage.prototype.removeItem;
+  const rawGet = Storage.prototype.getItem;
+  const lsGet = (k) => { try { return rawGet.call(localStorage, k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { rawSet.call(localStorage, k, v); } catch (e) { /* full or blocked */ } };
+  const lsRemove = (k) => { try { rawRemove.call(localStorage, k); } catch (e) { /* ignore */ } };
+
+  function getMeta() {
+    try { return JSON.parse(lsGet(META_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function setMeta(m) { lsSet(META_KEY, JSON.stringify(m)); }
+
+  let fb = null;            // the firebase library
+  let auth = null;
+  let db = null;
+  let user = null;          // the signed-in account (null = not signed in)
+  let state = CONFIGURED ? 'loading' : 'off';   // off | loading | signed-out | syncing | ok | offline | error
+  let pushTimer = 0;
+  let unsubscribe = [];     // live listeners (stopped when she signs out)
+  let pendingReload = false;
+  let lastRemote = {};      // the times we know from the account { key: t }
+
+  BM.cloud = {
+    configured: CONFIGURED,
+    get state() { return state; },
+    get user() { return user; },
+    open: () => openAuth('login'),
+    syncNow: () => syncNow(),
+    signOut: () => signOut()
+  };
+
+
+  /* ---------- 1. WATCH THE CHANGES OF THIS DEVICE ----------
+     Every page saves with localStorage.setItem: we add one step to it
+     (note the time + send soon), without changing anything for the pages. */
+  if (CONFIGURED) {
+    Storage.prototype.setItem = function (key, value) {
+      rawSet.call(this, key, value);
+      if (this === window.localStorage && SYNC_KEYS.includes(key)) localChanged(key);
+    };
+    Storage.prototype.removeItem = function (key) {
+      rawRemove.call(this, key);
+      if (this === window.localStorage && SYNC_KEYS.includes(key)) localChanged(key);
+    };
+  }
+
+  function localChanged(key) {
+    const meta = getMeta();
+    meta[key] = Date.now();
+    setMeta(meta);
+    schedulePush();
+  }
+
+  function schedulePush() {
+    if (!user) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(push, PUSH_DELAY);
+  }
+
+
+  /* ---------- 2. START: load Firebase, find out who is signed in ---------- */
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('lib'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function loadLibrary() {
+    if (window.firebase && window.firebase.firestore) return Promise.resolve(window.firebase);
+    // One after the other: auth and firestore need "app" first
+    return LIB_FILES.reduce((p, f) => p.then(() => loadScript(LIB + f)), Promise.resolve())
+      .then(() => window.firebase);
+  }
+
+  function start() {
+    renderUi();
+    if (!CONFIGURED) return;
+    loadLibrary().then((lib) => {
+      fb = lib;
+      if (!fb.apps.length) fb.initializeApp(CFG);
+      auth = fb.auth();
+      db = fb.firestore();
+      // She stays signed in on this device (until she presses "Se déconnecter")
+      auth.setPersistence(fb.auth.Auth.Persistence.LOCAL).catch(() => {});
+      auth.onAuthStateChanged((u) => {
+        const wasIn = !!user;
+        user = u || null;
+        stopListening();
+        if (user) {
+          setState('syncing');
+          closeAuth();
+          listen();
+          if (!wasIn && sessionStorage.getItem('bm-just-signed-in')) {
+            sessionStorage.removeItem('bm-just-signed-in');
+            BM.toast && BM.toast('Connectée ! Tes données sont synchronisées.');
+          }
+        } else {
+          setState('signed-out');
+          askToSignIn();
+        }
+      });
+    }).catch(() => setState('offline'));
+
+    // Back to the site, Internet back: sync
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { if (user) pullNotes(); }
+      else if (user && pushTimer) { clearTimeout(pushTimer); push(); }   // leaving: send now
+    });
+    window.addEventListener('online', () => { if (user) { setState('syncing'); push(); pullNotes(); } });
+    window.addEventListener('offline', () => { if (user) setState('offline'); });
+  }
+
+
+  /* ---------- 3. SYNC: the account ↔ this device ---------- */
+  const stateDoc = () => db.doc(`users/${user.uid}/brig/state`);
+  const notesCol = () => db.collection(`users/${user.uid}/brig_notes`);
+
+  // Live: every time the account changes (here or on another device), we get it
+  function listen() {
+    unsubscribe.push(stateDoc().onSnapshot((snap) => {
+      const data = snap.exists ? snap.data() : {};
+      applyRemote((data && data.keys) || {}, snap.metadata && snap.metadata.hasPendingWrites);
+    }, () => setState(navigator.onLine === false ? 'offline' : 'error')));
+    pullNotes();
+  }
+
+  function stopListening() {
+    unsubscribe.forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
+    unsubscribe = [];
+  }
+
+  // What came from the account: for each key, the newest wins
+  function applyRemote(keys, ownEcho) {
+    const meta = getMeta();
+    const firstTime = !lsGet(LAST_KEY + '-' + user.uid);   // first sync of this account on this device
+    let changed = false;
+    let needPush = false;
+    let saved = null;
+    SYNC_KEYS.forEach((k) => {
+      const r = keys[k];
+      const rt = r ? Number(r.t) || 0 : 0;
+      const lt = Number(meta[k]) || 0;
+      lastRemote[k] = rt;
+      const local = lsGet(k);
+      if (r && rt > lt) {
+        if ((r.v === null ? null : r.v) !== local) {
+          // First time with this account and different data here: keep a copy (Réglages → "Revenir à avant")
+          if (firstTime && lt === 0 && local !== null) {
+            saved = saved || {};
+            saved[k] = local;
+          }
+          if (r.v === null) lsRemove(k); else lsSet(k, r.v);
+          changed = true;
+        }
+        meta[k] = rt;
+      } else if (lt > rt || (!r && local !== null)) {
+        // This device has newer (or something the account does not have yet)
+        if (!meta[k]) meta[k] = 1;
+        needPush = true;
+      }
+    });
+    setMeta(meta);
+    if (saved) {
+      const before = {};
+      SYNC_KEYS.forEach((k) => { if (saved[k] !== undefined) before[k] = saved[k]; });
+      lsSet('bm-before-restore', JSON.stringify({ savedAt: Date.now(), keys: before }));
+    }
+    markSynced();
+    if (needPush) schedulePush(); else if (!ownEcho) setState(navigator.onLine === false ? 'offline' : 'ok');
+    if (changed) somethingCameIn();
+  }
+
+  // Send the keys that are newer here than in the account (only those: "merge")
+  function push() {
+    pushTimer = 0;
+    if (!user || !db) return Promise.resolve();
+    const meta = getMeta();
+    const keys = {};
+    SYNC_KEYS.forEach((k) => {
+      const t = Number(meta[k]) || 0;
+      if (t > (lastRemote[k] || 0)) keys[k] = { v: lsGet(k), t };
+    });
+    if (!Object.keys(keys).length) { setState('ok'); return Promise.resolve(); }
+    setState('syncing');
+    Object.keys(keys).forEach((k) => { lastRemote[k] = keys[k].t; });
+    // merge: true = only these keys change in the account, the others stay
+    return stateDoc().set({ keys, updatedAt: Date.now() }, { merge: true })
+      .then(() => { markSynced(); setState('ok'); })
+      .catch(() => {
+        Object.keys(keys).forEach((k) => { lastRemote[k] = 0; });   // try again later
+        setState(navigator.onLine === false ? 'offline' : 'error');
+      });
+  }
+
+  function markSynced() {
+    lsSet(LAST_KEY, String(Date.now()));
+    if (user) lsSet(LAST_KEY + '-' + user.uid, '1');
+    renderUi();
+  }
+
+  // New data from the account: the page shows it (reload when she is not busy)
+  function somethingCameIn() {
+    if (pendingReload) return;
+    pendingReload = true;
+    if (BM.toast) BM.toast('Mis à jour depuis ton autre appareil.');
+    const tryReload = () => {
+      const busy = document.querySelector('dialog[open]') ||
+        /^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || '') ||
+        document.body.classList.contains('board-open');
+      if (busy) { setTimeout(tryReload, 2000); return; }
+      location.reload();
+    };
+    setTimeout(tryReload, 900);
+  }
+
+  function syncNow() {
+    if (!user) { openAuth('login'); return; }
+    setState('syncing');
+    // Read the account once more, then send what is newer here
+    stateDoc().get({ source: 'server' }).then((snap) => {
+      applyRemote((snap.exists && snap.data().keys) || {}, false);
+      return push();
+    }).then(() => pullNotes()).then(() => {
+      if (BM.toast) BM.toast('Tout est synchronisé.');
+    }).catch(() => setState(navigator.onLine === false ? 'offline' : 'error'));
+  }
+
+
+  /* ---------- 4. NOTES AND DRAWINGS (IndexedDB ↔ the account) ----------
+     One document per test: { key, json (the notes as text), t, deleted }.
+     (Text, because Firestore does not accept "lists inside lists",
+      and a drawing is made of lists of points.) */
+  const MAX_NOTE = 900000;              // a Firestore document must stay under 1 Mo
+  const docId = (key) => String(key).replace(/\//g, '_');
+  const noteTimers = {};
+  let notesHooked = false;
+
+  function hookNotes() {
+    const NDB = BM.notesDB;
+    if (notesHooked || !NDB || !NDB.saveNotes) return;
+    notesHooked = true;
+    const save = NDB.saveNotes;
+    const del = NDB.deleteKey;
+    // Saved on this device → sent to the account 1,5 s later
+    NDB.saveNotes = function (key, notes) {
+      return save.call(NDB, key, notes).then((r) => { queueNote(key); return r; });
+    };
+    // Deleted here (a test was deleted) → deleted in the account too
+    NDB.deleteKey = function (key) {
+      return del.call(NDB, key).then((r) => {
+        if (user && db) notesCol().doc(docId(key)).set({ key, json: null, deleted: true, t: Date.now() }).catch(() => {});
+        return r;
+      });
+    };
+    if (user) pullNotes();
+  }
+
+  function queueNote(key) {
+    if (!user) return;
+    clearTimeout(noteTimers[key]);
+    noteTimers[key] = setTimeout(() => pushNote(key), PUSH_DELAY);
+  }
+
+  function pushNote(key) {
+    const NDB = BM.notesDB;
+    if (!user || !db || !NDB) return Promise.resolve();
+    return NDB.getNotes(key).then((n) => {
+      if (!n) return null;
+      const copy = Object.assign({}, n);
+      delete copy.key;
+      const json = JSON.stringify(copy);
+      if (json.length > MAX_NOTE) {
+        if (BM.toast) BM.toast('Ces notes sont trop grandes pour aller dans le compte (elles restent ici).');
+        return null;
+      }
+      setState('syncing');
+      return notesCol().doc(docId(key)).set({ key, json, deleted: false, t: n.updatedAt || Date.now() })
+        .then(() => { markSynced(); setState('ok'); });
+    }).catch(() => setState(navigator.onLine === false ? 'offline' : 'error'));
+  }
+
+  // Compare all the notes: download the newer ones, send the newer ones
+  let pullingNotes = null;
+  function pullNotes() {
+    const NDB = BM.notesDB;
+    if (!user || !db || !NDB || !NDB.allNotes) return Promise.resolve();
+    if (pullingNotes) return pullingNotes;
+    pullingNotes = Promise.all([notesCol().get(), NDB.allNotes()]).then(([snap, local]) => {
+      const mine = {};
+      local.forEach((n) => { mine[n.key] = n; });
+      const jobs = [];
+      let came = false;
+      const seen = {};
+      snap.forEach((doc) => {
+        const r = doc.data();
+        if (!r || !r.key) return;
+        seen[r.key] = true;
+        const l = mine[r.key];
+        const lt = l ? l.updatedAt || 0 : 0;
+        if (r.t > lt) {
+          came = true;
+          if (r.deleted) { if (l) jobs.push(deleteLocalNotes(r.key)); }
+          else {
+            try { jobs.push(NDB.putNotes([Object.assign(JSON.parse(r.json), { key: r.key, updatedAt: r.t })])); } catch (e) { /* broken note: skip */ }
+          }
+        } else if (lt > r.t && !r.deleted) {
+          jobs.push(pushNote(r.key));
+        }
+      });
+      // Notes only on this device → to the account
+      Object.keys(mine).forEach((k) => { if (!seen[k]) jobs.push(pushNote(k)); });
+      return Promise.all(jobs).then(() => {
+        markSynced();
+        if (came && /revision/.test(location.pathname)) somethingCameIn();
+      });
+    }).catch(() => {}).then(() => { pullingNotes = null; });
+    return pullingNotes;
+  }
+
+  // Delete notes here WITHOUT telling the account again (it already knows)
+  function deleteLocalNotes(key) {
+    const NDB = BM.notesDB;
+    return new Promise((resolve) => {
+      const req = indexedDB.open('bm-notes');
+      req.onsuccess = () => {
+        try {
+          const tx = req.result.transaction('notes', 'readwrite');
+          tx.objectStore('notes').delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      };
+      req.onerror = () => resolve();
+    }).then(() => NDB);
+  }
+
+
+  /* ---------- 5. SIGN IN / CREATE AN ACCOUNT / FORGOT PASSWORD ---------- */
+  // French messages for Firebase's error codes
+  function niceError(err) {
+    const code = (err && err.code) || '';
+    const map = {
+      'auth/invalid-email': 'Cette adresse e-mail n’est pas valide.',
+      'auth/missing-email': 'Écris ton adresse e-mail.',
+      'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
+      'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
+      'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+      'auth/invalid-login-credentials': 'E-mail ou mot de passe incorrect.',
+      'auth/missing-password': 'Écris ton mot de passe.',
+      'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail : connecte-toi.',
+      'auth/weak-password': 'Le mot de passe doit avoir au moins 6 caractères.',
+      'auth/too-many-requests': 'Trop d’essais. Attends un moment puis réessaie.',
+      'auth/network-request-failed': 'Pas de connexion Internet. Réessaie quand tu es connectée.',
+      'auth/operation-not-allowed': 'La connexion par e-mail n’est pas activée dans Firebase.',
+      'auth/unauthorized-domain': 'Ce site n’est pas encore autorisé dans Firebase.'
+    };
+    return map[code] || 'Oups, ça n’a pas marché. Réessaie.';
+  }
+
+  let dialog = null;
+  let mode = 'login';       // login | signup | reset
+
+  function buildDialog() {
+    if (dialog) return dialog;
+    dialog = document.createElement('dialog');
+    dialog.className = 'test-dialog auth';
+    dialog.setAttribute('aria-labelledby', 'auth-title');
+    dialog.innerHTML = `
+      <form class="test-form auth__form" data-auth-form novalidate>
+        <div class="auth__top">
+          <span class="auth__logo" aria-hidden="true">${cloudSvg()}</span>
+          <button class="icon-btn" type="button" data-auth-close aria-label="Fermer">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <h2 class="test-form__title" id="auth-title" data-auth-title>Connecte-toi</h2>
+        <p class="auth__sub" data-auth-sub>Tes notes, tests et progrès, pareils sur ton téléphone et ton ordi.</p>
+        <div class="seg auth__seg" role="radiogroup" aria-label="Compte" data-auth-seg>
+          <button class="seg__btn" type="button" role="radio" data-auth-mode="login" aria-checked="true">J’ai un compte</button>
+          <button class="seg__btn" type="button" role="radio" data-auth-mode="signup" aria-checked="false">Créer un compte</button>
+        </div>
+        <div class="field">
+          <label for="auth-email">E-mail</label>
+          <input class="input" id="auth-email" type="email" autocomplete="email" inputmode="email" required placeholder="toi@exemple.ch">
+        </div>
+        <div class="field" data-auth-pass-field>
+          <label for="auth-pass">Mot de passe</label>
+          <div class="auth__pass">
+            <input class="input" id="auth-pass" type="password" autocomplete="current-password" minlength="6" required placeholder="Au moins 6 caractères">
+            <button class="auth__eye" type="button" data-auth-eye aria-label="Montrer le mot de passe">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="form-error" data-auth-error aria-live="polite"></p>
+        <p class="auth__ok" data-auth-ok hidden></p>
+        <button class="btn btn--primary auth__go" type="submit" data-auth-go>Se connecter</button>
+        <div class="auth__links">
+          <button class="auth__link" type="button" data-auth-forgot>Mot de passe oublié ?</button>
+          <button class="auth__link" type="button" data-auth-skip>Continuer sans compte</button>
+        </div>
+      </form>`;
+    document.body.appendChild(dialog);
+
+    const $ = (s) => dialog.querySelector(s);
+    dialog.addEventListener('click', (e) => {
+      const m = e.target.closest('[data-auth-mode]');
+      if (m) { setMode(m.dataset.authMode); return; }
+      if (e.target.closest('[data-auth-forgot]')) { setMode(mode === 'reset' ? 'login' : 'reset'); return; }
+      if (e.target.closest('[data-auth-skip]') || e.target.closest('[data-auth-close]') || e.target === dialog) {
+        try { sessionStorage.setItem('bm-auth-skip', '1'); } catch (err) { /* ignore */ }
+        closeAuth();
+        return;
+      }
+      if (e.target.closest('[data-auth-eye]')) {
+        const p = $('#auth-pass');
+        p.type = p.type === 'password' ? 'text' : 'password';
+        $('[data-auth-eye]').setAttribute('aria-label', p.type === 'password' ? 'Montrer le mot de passe' : 'Cacher le mot de passe');
+      }
+    });
+
+    $('[data-auth-form]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = $('#auth-email').value.trim();
+      const pass = $('#auth-pass').value;
+      const err = $('[data-auth-error]');
+      const ok = $('[data-auth-ok]');
+      err.textContent = '';
+      ok.hidden = true;
+      if (!auth) { err.textContent = 'Pas de connexion Internet pour le moment.'; return; }
+      if (!email) { err.textContent = 'Écris ton adresse e-mail.'; $('#auth-email').focus(); return; }
+      const go = $('[data-auth-go]');
+      go.disabled = true;
+      let job;
+      if (mode === 'reset') {
+        // Firebase sends an e-mail with a link to choose a new password
+        job = auth.sendPasswordResetEmail(email).then(() => {
+          ok.hidden = false;
+          ok.textContent = 'C’est envoyé ! Regarde tes e-mails (et les spams), choisis un nouveau mot de passe, puis reviens te connecter.';
+        });
+      } else {
+        if (pass.length < 6) { err.textContent = 'Le mot de passe doit avoir au moins 6 caractères.'; go.disabled = false; $('#auth-pass').focus(); return; }
+        try { sessionStorage.setItem('bm-just-signed-in', '1'); } catch (er) { /* ignore */ }
+        job = mode === 'signup'
+          ? auth.createUserWithEmailAndPassword(email, pass).then((cred) => {
+            // An e-mail to confirm the address (useful to get the password back one day)
+            if (cred && cred.user && cred.user.sendEmailVerification) cred.user.sendEmailVerification().catch(() => {});
+          })
+          : auth.signInWithEmailAndPassword(email, pass);
+      }
+      job.catch((er) => { err.textContent = niceError(er); })
+        .then(() => { go.disabled = false; });
+    });
+    return dialog;
+  }
+
+  function setMode(m) {
+    mode = m;
+    const $ = (s) => dialog.querySelector(s);
+    dialog.querySelectorAll('[data-auth-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.authMode === (m === 'reset' ? 'login' : m))));
+    $('[data-auth-title]').textContent = m === 'signup' ? 'Crée ton compte' : m === 'reset' ? 'Mot de passe oublié' : 'Connecte-toi';
+    $('[data-auth-sub]').textContent = m === 'reset'
+      ? 'Écris ton e-mail : tu vas recevoir un lien pour choisir un nouveau mot de passe.'
+      : m === 'signup'
+        ? 'Une seule fois. Ensuite, tout se sauvegarde tout seul dans ton compte.'
+        : 'Tes notes, tests et progrès, pareils sur ton téléphone et ton ordi.';
+    $('[data-auth-pass-field]').hidden = m === 'reset';
+    $('[data-auth-seg]').hidden = m === 'reset';
+    $('#auth-pass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    $('[data-auth-go]').textContent = m === 'signup' ? 'Créer mon compte' : m === 'reset' ? 'Envoyer le lien' : 'Se connecter';
+    $('[data-auth-forgot]').textContent = m === 'reset' ? '← Revenir à la connexion' : 'Mot de passe oublié ?';
+    $('[data-auth-error]').textContent = '';
+    $('[data-auth-ok]').hidden = true;
+  }
+
+  function openAuth(m) {
+    if (!CONFIGURED) return;
+    buildDialog();
+    setMode(m || 'login');
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    }
+    setTimeout(() => dialog.querySelector('#auth-email').focus(), 60);
+  }
+
+  function closeAuth() {
+    if (dialog && dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+    }
+  }
+
+  // The first time on a device (not signed in): the window opens by itself.
+  // "Continuer sans compte" = not again until the browser is closed.
+  function askToSignIn() {
+    let skip = false;
+    try { skip = sessionStorage.getItem('bm-auth-skip') === '1'; } catch (e) { /* ignore */ }
+    const inFrame = window.top !== window;     // inside the claude.ai preview: don't push it
+    if (!skip && !inFrame) openAuth('login');
+  }
+
+  function signOut() {
+    if (!auth) return;
+    clearTimeout(pushTimer);
+    push().then(() => auth.signOut()).then(() => {
+      if (BM.toast) BM.toast('Déconnectée. Tes données restent sur cet appareil.');
+    });
+  }
+
+
+  /* ---------- 6. WHAT SHE SEES: the cloud button + Réglages → Compte ---------- */
+  function cloudSvg() {
+    return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg>';
+  }
+
+  const LABEL = {
+    off: 'Compte pas encore activé',
+    loading: 'Connexion…',
+    'signed-out': 'Pas connectée',
+    syncing: 'Synchronisation…',
+    ok: 'Synchronisé',
+    offline: 'Hors ligne : ça se synchronisera plus tard',
+    error: 'Problème de synchronisation'
+  };
+
+  function setState(s) {
+    state = s;
+    renderUi();
+  }
+
+  function ago(t) {
+    const s = Math.round((Date.now() - t) / 1000);
+    if (s < 10) return 'à l’instant';
+    if (s < 60) return `il y a ${s} s`;
+    const m = Math.round(s / 60);
+    if (m < 60) return `il y a ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `il y a ${h} h`;
+    return `il y a ${Math.round(h / 24)} j`;
+  }
+
+  // A small cloud in the top bar of every page (green = ok, turning = sending...)
+  let btn = null;
+  function renderButton() {
+    const tools = document.querySelector('.topbar__tools');
+    if (!tools || !CONFIGURED) return;
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tool-btn tool-btn--icon cloud-btn';
+      btn.innerHTML = cloudSvg() + '<span class="cloud-btn__dot" aria-hidden="true"></span>';
+      btn.addEventListener('click', () => {
+        if (!user) openAuth('login');
+        else location.href = 'reglages.html#compte';
+      });
+      tools.insertBefore(btn, tools.firstChild);
+    }
+    btn.dataset.state = state;
+    const text = user ? `${LABEL[state] || ''} · ${user.email}` : 'Se connecter à ton compte';
+    btn.title = text;
+    btn.setAttribute('aria-label', text);
+  }
+
+  // Réglages → Compte (only on the Réglages page)
+  function renderSettings() {
+    const box = document.querySelector('[data-account]');
+    if (!box) return;
+    const status = box.querySelector('[data-acc-status]');
+    const text = box.querySelector('[data-acc-text]');
+    const actions = box.querySelector('[data-acc-actions]');
+    const last = Number(lsGet(LAST_KEY)) || 0;
+    if (!CONFIGURED) {
+      status.textContent = '';
+      text.textContent = 'Le compte n’est pas encore activé sur ce site : pour l’instant tout reste sur cet appareil (pense aux sauvegardes).';
+      actions.innerHTML = '';
+      return;
+    }
+    status.textContent = user ? (state === 'ok' ? 'Synchronisé' : LABEL[state]) : 'Pas connectée';
+    status.className = `set-status ${user && state === 'ok' ? 'is-ok' : 'is-warn'}`;
+    if (user) {
+      text.textContent = `Connectée : ${user.email}. ${last ? `Dernière synchronisation ${ago(last)}.` : ''} Tout ce que tu changes va dans ton compte, sur tous tes appareils. Les photos restent sur l’appareil où tu les as ajoutées.`;
+      const html = `
+        <button class="btn btn--ghost" type="button" data-acc-sync>${cloudSvg()}Synchroniser maintenant</button>
+        <button class="btn btn--ghost btn--danger-text" type="button" data-acc-out>Se déconnecter</button>`;
+      if (actions.dataset.mode !== 'in') { actions.innerHTML = html; actions.dataset.mode = 'in'; }
+    } else {
+      text.textContent = 'Connecte-toi pour retrouver tes notes, tests et progrès sur ton téléphone et ton ordi. Une seule fois : tu restes connectée.';
+      const html = `
+        <button class="btn btn--primary" type="button" data-acc-in>Se connecter</button>
+        <button class="btn btn--ghost" type="button" data-acc-new>Créer un compte</button>`;
+      if (actions.dataset.mode !== 'out') { actions.innerHTML = html; actions.dataset.mode = 'out'; }
+    }
+  }
+
+  function renderUi() {
+    renderButton();
+    renderSettings();
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-acc-in]')) openAuth('login');
+    else if (e.target.closest('[data-acc-new]')) openAuth('signup');
+    else if (e.target.closest('[data-acc-sync]')) syncNow();
+    else if (e.target.closest('[data-acc-out]')) signOut();
+  });
+
+  // "il y a 30 s" stays true
+  setInterval(() => { if (document.visibilityState === 'visible') renderSettings(); }, 20000);
+
+  // Wait until ALL the page's scripts have run (DOMContentLoaded): only then
+  // does the notes storage (js/notes-db.js, loaded after this file) exist.
+  // (Careful: while "defer" scripts run, readyState is already "interactive".)
+  function boot() {
+    hookNotes();
+    start();
+  }
+  if (document.readyState === 'complete') boot();
+  else document.addEventListener('DOMContentLoaded', boot);
+})();

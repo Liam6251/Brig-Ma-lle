@@ -129,6 +129,32 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   The search window (Ctrl K) also offers: sauvegarder, copie d'hier, vérifier, mode léger.
 - `.main` has `overflow-x: clip` (3D entrances never make the page scroll sideways).
 
+## ACCOUNT + SYNC (owner asked: "she signs in once, same data on phone and computer", like his
+   "langue des signes" site → FIREBASE, e-mail + password)
+- `js/cloud-config.js` = `window.BM_FIREBASE` (public web config, NOT a secret; empty = account off,
+  the site works on the device only). `js/cloud.js` loads Firebase 10.12.2 "compat" from jsdelivr
+  (only when configured), on EVERY page right after common.js. Setup guide: `docs/firebase-setup.md`.
+- LOCAL FIRST: pages still use localStorage. cloud.js wraps Storage.prototype.setItem/removeItem: a
+  change to a SYNC_KEYS key (bm-data, bm-timer, bm-grade-goals, bm-settings, bm-agenda-view,
+  bm-grades-period, bm-board-tools, bm-last-branch) notes its time in `bm-sync-meta` and is sent
+  1,5 s later (and at once when the tab is hidden) to Firestore `users/{uid}/brig/state`
+  `{ keys: { key: { v, t } } }` with set(..., {merge:true}) (only the changed keys). onSnapshot =
+  live: for each key the newest `t` wins; new data from another device → toast + soft reload when she
+  is not busy (no dialog / field / full-screen board). First sign-in on a device that had other data:
+  a copy goes to `bm-before-restore` (Réglages → "Revenir à avant").
+- Notes + drawings (IndexedDB) → `users/{uid}/brig_notes/{key}` `{ key, json (text: Firestore refuses
+  lists in lists), deleted, t }`; NDB.saveNotes / deleteKey are wrapped; full compare on load
+  (pullNotes). > 900 KB → stays local (toast). Photos are NOT synced yet.
+- UI: sign-in window (built by cloud.js, `.auth`): "J'ai un compte / Créer un compte", show password,
+  "Mot de passe oublié ?" (Firebase sends the e-mail), "Continuer sans compte" (sessionStorage
+  `bm-auth-skip`). Opens by itself when signed out, NOT inside the claude.ai preview (iframe).
+  Errors in French (`niceError`). Verification e-mail sent at sign-up. Stays signed in (LOCAL).
+  Cloud button in every top bar (dot: green ok, pulsing = sending, orange = offline/problem).
+  Réglages → first group "Compte" (`data-account`): state, e-mail, last sync, Synchroniser maintenant,
+  Se déconnecter (data stays on the device).
+- Firestore rules: users/{uid}/brig/** and brig_notes/** only for request.auth.uid == uid.
+- The claude.ai Artifact probably cannot reach Firebase (blocked): the account is for GitHub Pages.
+
 ## Réglages (decided)
 - Saved in localStorage `bm-settings` via `BM.settings` (js/common.js: get / set / all / reset).
   The <head> script of EVERY page applies them before drawing (data-theme, data-palette,

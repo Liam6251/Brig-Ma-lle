@@ -2312,3 +2312,148 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
     navigation: none;
   }
 }
+
+
+/* ---------- ACCOUNT (js/cloud.js) ----------
+   The small cloud in the top bar: a dot shows the state
+   (green = synced, accent and pulsing = sending, orange = offline / problem). */
+.cloud-btn {
+  position: relative;
+}
+
+.cloud-btn__dot {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--panel-solid);
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.cloud-btn[data-state="ok"] .cloud-btn__dot { background: var(--ok); }
+.cloud-btn[data-state="syncing"] .cloud-btn__dot,
+.cloud-btn[data-state="loading"] .cloud-btn__dot {
+  background: var(--hot);
+  animation: cloud-pulse 1s ease-in-out infinite alternate;
+}
+.cloud-btn[data-state="offline"] .cloud-btn__dot,
+.cloud-btn[data-state="error"] .cloud-btn__dot { background: hsl(40 90% 55%); }
+.cloud-btn[data-state="signed-out"] .cloud-btn__dot { background: var(--faint); }
+
+@keyframes cloud-pulse {
+  to { opacity: 0.35; transform: scale(0.7); }
+}
+
+/* The sign-in window (built on the shared form window) */
+.auth {
+  width: min(440px, calc(100vw - 24px));
+}
+
+.auth__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth__logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--brand-grad);
+  box-shadow: 0 10px 24px -8px var(--glow);
+  color: #fff;
+}
+
+.auth__logo .ic {
+  width: 28px;
+  height: 28px;
+}
+
+.auth__sub {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.auth__seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.auth__seg .seg__btn {
+  justify-content: center;
+}
+
+.auth__pass {
+  position: relative;
+}
+
+.auth__pass .input {
+  padding-right: 52px;
+}
+
+.auth__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.auth__eye .ic {
+  width: 20px;
+  height: 20px;
+}
+
+.auth__go {
+  width: 100%;
+  min-height: 50px;
+  font-size: 16px;
+}
+
+.auth__ok {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.auth__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auth__link {
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.auth__link:hover {
+  color: var(--text);
+}

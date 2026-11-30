@@ -35,6 +35,9 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/settings.css">
   <script src="js/common.js" defer></script>
+  <!-- The account (Firebase): sign in once, same data on every device -->
+  <script src="js/cloud-config.js" defer></script>
+  <script src="js/cloud.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/notes-db.js" defer></script>
   <script src="js/settings.js" defer></script>
@@ -201,10 +204,22 @@
 
       <div class="set-layout">
         <nav class="set-nav" aria-label="Groupes de réglages">
-          <ol class="set-nav__list"><li><button class="set-nav__link" type="button" data-goto="apparence"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>Apparence</button></li><li><button class="set-nav__link" type="button" data-goto="profil"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>Profil</button></li><li><button class="set-nav__link" type="button" data-goto="ecole"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>École</button></li><li><button class="set-nav__link" type="button" data-goto="minuteur"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Minuteur</button></li><li><button class="set-nav__link" type="button" data-goto="agenda-set"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Agenda</button></li><li><button class="set-nav__link" type="button" data-goto="revision-set"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Révision</button></li><li><button class="set-nav__link" type="button" data-goto="donnees"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Données</button></li><li><button class="set-nav__link" type="button" data-goto="depannage"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Dépannage</button></li><li><button class="set-nav__link" type="button" data-goto="raccourcis"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg>Raccourcis</button></li></ol>
+          <ol class="set-nav__list"><li><button class="set-nav__link" type="button" data-goto="compte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg>Compte</button></li><li><button class="set-nav__link" type="button" data-goto="apparence"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>Apparence</button></li><li><button class="set-nav__link" type="button" data-goto="profil"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg>Profil</button></li><li><button class="set-nav__link" type="button" data-goto="ecole"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>École</button></li><li><button class="set-nav__link" type="button" data-goto="minuteur"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Minuteur</button></li><li><button class="set-nav__link" type="button" data-goto="agenda-set"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Agenda</button></li><li><button class="set-nav__link" type="button" data-goto="revision-set"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Révision</button></li><li><button class="set-nav__link" type="button" data-goto="donnees"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Données</button></li><li><button class="set-nav__link" type="button" data-goto="depannage"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Dépannage</button></li><li><button class="set-nav__link" type="button" data-goto="raccourcis"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg>Raccourcis</button></li></ol>
         </nav>
 
         <div class="set-groups">
+          <!-- COMPTE: filled by js/cloud.js (signed in or not, last sync, buttons) -->
+          <section class="set-group panel" id="compte" aria-labelledby="compte-title" data-account>
+            <header class="set-group__head">
+              <span class="set-group__icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></span>
+              <div><h2 class="set-group__title" id="compte-title">Compte</h2><p class="set-group__sub">Les mêmes données sur ton téléphone, ta tablette et ton ordi.</p></div>
+            </header>
+            <div class="set-row set-row--wide" data-k="compte connexion connecter synchroniser téléphone ordinateur appareils email mot de passe déconnecter">
+              <div class="set-row__text"><p class="set-row__label">Synchronisation <span class="set-status" data-acc-status></span></p><p class="set-row__hint" data-acc-text></p></div>
+              <div class="set-row__control"><div class="set-actions" data-acc-actions></div></div>
+            </div>
+          </section>
+
           <section class="set-group panel" id="apparence" aria-labelledby="apparence-title">
             <header class="set-group__head">
               <span class="set-group__icon"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
