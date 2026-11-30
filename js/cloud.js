@@ -154,10 +154,10 @@
 
     // Back to the site, Internet back: sync
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { if (user) pullNotes(); }
+      if (document.visibilityState === 'visible') { if (user) { pullNotes(); pullFiles(); } }
       else if (user && pushTimer) { clearTimeout(pushTimer); push(); }   // leaving: send now
     });
-    window.addEventListener('online', () => { if (user) { setState('syncing'); push(); pullNotes(); } });
+    window.addEventListener('online', () => { if (user) { setState('syncing'); push(); pullNotes(); pullFiles(); } });
     window.addEventListener('offline', () => { if (user) setState('offline'); });
   }
 
@@ -173,6 +173,7 @@
       applyRemote((data && data.keys) || {}, snap.metadata && snap.metadata.hasPendingWrites);
     }, () => setState(navigator.onLine === false ? 'offline' : 'error')));
     pullNotes();
+    pullFiles();
   }
 
   function stopListening() {
@@ -271,7 +272,7 @@
     stateDoc().get({ source: 'server' }).then((snap) => {
       applyRemote((snap.exists && snap.data().keys) || {}, false);
       return push();
-    }).then(() => pullNotes()).then(() => {
+    }).then(() => pullNotes()).then(() => pullFiles()).then(() => {
       if (BM.toast) BM.toast('Tout est synchronisé.');
     }).catch(() => setState(navigator.onLine === false ? 'offline' : 'error'));
   }
@@ -383,6 +384,168 @@
       };
       req.onerror = () => resolve();
     }).then(() => NDB);
+  }
+
+
+  /* ---------- 4b. PHOTOS AND PDF (IndexedDB "files" ↔ the account) ----------
+     (owner asked: "documents, photos and PDF synced on every device", free:
+      no Firebase Storage, so they go in the same database as the notes)
+     A Firestore document must stay under 1 Mo, so a file is cut in PIECES:
+       users/{id}/brig_files/{fileId}               → the card: { id, key, name, type, size, addedAt, parts, deleted, t }
+       users/{id}/brig_files/{fileId}/parts/{0,1…}  → { d: a piece of the file, as text (base64) }
+     The pieces are sent FIRST, the card LAST: another device only sees a file
+     once it is complete. Deleted = the card says deleted: true (pieces removed).
+     Files bigger than 15 Mo stay on the device where they were added.
+     Downloads happen on the Révision page only (where files are shown), so the
+     other pages never wait for photos. */
+  const PART = 700000;                   // bytes per piece (≈ 930 000 characters in base64)
+  const MAX_FILE = 15 * 1024 * 1024;     // 15 Mo
+  const GONE_KEY = 'bm-files-gone';      // files deleted here while offline: { id: time }
+  const filesCol = () => db.collection(`users/${user.uid}/brig_files`);
+  const onRevision = () => /revision/.test(location.pathname) || !!document.querySelector('[data-docs]');
+  let rawDeleteFile = null;
+  let filesHooked = false;
+  const uploading = {};
+
+  function getGone() { try { return JSON.parse(lsGet(GONE_KEY)) || {}; } catch (e) { return {}; } }
+  function setGone(g) { lsSet(GONE_KEY, JSON.stringify(g)); }
+
+  function hookFiles() {
+    const NDB = BM.notesDB;
+    if (filesHooked || !NDB || !NDB.addFile || !NDB.allFiles) return;
+    filesHooked = true;
+    const add = NDB.addFile;
+    rawDeleteFile = NDB.deleteFile;
+    const delKey = NDB.deleteKey;
+    // Added here → sent to the account
+    NDB.addFile = function (key, file) {
+      return add.call(NDB, key, file).then((record) => {
+        if (record.size > MAX_FILE) {
+          if (BM.toast) setTimeout(() => BM.toast(`« ${record.name} » est trop gros (plus de 15 Mo) : il reste sur cet appareil.`), 1200);
+        } else uploadFile(record);
+        return record;
+      });
+    };
+    // Deleted here → deleted in the account too
+    NDB.deleteFile = function (id) {
+      return rawDeleteFile.call(NDB, id).then((r) => { removeRemote(id); return r; });
+    };
+    // A whole test deleted (its notes AND its files)
+    NDB.deleteKey = function (key) {
+      return NDB.listFiles(key).catch(() => []).then((files) => delKey.call(NDB, key).then((r) => {
+        files.forEach((f) => removeRemote(f.id));
+        return r;
+      }));
+    };
+  }
+
+  // A piece of a file → text (base64), and back
+  function toBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1] || '');
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+  function fromBase64(text) {
+    const bin = atob(text);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function uploadFile(record) {
+    if (!user || !db || !record || !record.blob || record.size > MAX_FILE || uploading[record.id]) return Promise.resolve();
+    uploading[record.id] = true;
+    setState('syncing');
+    const parts = Math.max(1, Math.ceil(record.blob.size / PART));
+    const ref = filesCol().doc(record.id);
+    let chain = Promise.resolve();
+    for (let i = 0; i < parts; i++) {
+      chain = chain
+        .then(() => toBase64(record.blob.slice(i * PART, (i + 1) * PART)))
+        .then((d) => ref.collection('parts').doc(String(i)).set({ d }));
+    }
+    return chain
+      .then(() => ref.set({
+        id: record.id, key: record.key, name: record.name, type: record.type,
+        size: record.size, addedAt: record.addedAt || Date.now(), parts, deleted: false, t: Date.now()
+      }))
+      .then(() => { markSynced(); setState('ok'); })
+      .catch(() => setState(navigator.onLine === false ? 'offline' : 'error'))
+      .then(() => { delete uploading[record.id]; });
+  }
+
+  // Mark a file deleted in the account and remove its pieces.
+  // Offline: remembered in "bm-files-gone", done at the next sync.
+  function removeRemote(id) {
+    const gone = getGone();
+    gone[id] = Date.now();
+    setGone(gone);
+    if (!user || !db) return Promise.resolve();
+    const ref = filesCol().doc(id);
+    return ref.get().then((snap) => {
+      const parts = snap.exists ? Number(snap.data().parts) || 0 : 0;
+      const jobs = [];
+      for (let i = 0; i < parts; i++) jobs.push(ref.collection('parts').doc(String(i)).delete());
+      return Promise.all(jobs).then(() => ref.set({ id, deleted: true, parts: 0, t: Date.now() }));
+    }).then(() => {
+      const g = getGone();
+      delete g[id];
+      setGone(g);
+    }).catch(() => {});
+  }
+
+  function downloadFile(meta) {
+    const ref = filesCol().doc(meta.id);
+    const jobs = [];
+    for (let i = 0; i < meta.parts; i++) jobs.push(ref.collection('parts').doc(String(i)).get());
+    return Promise.all(jobs).then((snaps) => {
+      if (snaps.some((s) => !s.exists)) return false;   // not complete (yet): next time
+      const blob = new Blob(snaps.map((s) => fromBase64(s.data().d || '')), { type: meta.type || 'application/octet-stream' });
+      return BM.notesDB.putFile({
+        id: meta.id, key: meta.key, name: meta.name || 'Document', type: meta.type || blob.type,
+        size: meta.size || blob.size, blob, addedAt: meta.addedAt || Date.now()
+      }).then(() => true);
+    });
+  }
+
+  // Compare the files here and in the account: download new ones, send missing ones, apply deletions
+  let pullingFiles = null;
+  function pullFiles() {
+    const NDB = BM.notesDB;
+    if (!user || !db || !NDB || !NDB.allFiles || !onRevision()) return Promise.resolve();
+    if (pullingFiles) return pullingFiles;
+    pullingFiles = Promise.all([filesCol().get(), NDB.allFiles()]).then(([snap, local]) => {
+      const mine = {};
+      local.forEach((f) => { mine[f.id] = f; });
+      const gone = getGone();
+      const seen = {};
+      const jobs = [];
+      let came = false;
+      snap.forEach((doc) => {
+        const m = doc.data();
+        if (!m || !m.id) return;
+        seen[m.id] = true;
+        if (m.deleted) {
+          // Deleted on another device → delete here (without telling the account again)
+          if (mine[m.id]) { came = true; jobs.push(rawDeleteFile.call(NDB, m.id)); }
+        } else if (gone[m.id]) {
+          jobs.push(removeRemote(m.id));                 // deleted here while offline
+        } else if (!mine[m.id]) {
+          jobs.push(downloadFile(m).then((ok) => { if (ok) came = true; }).catch(() => {}));
+        }
+      });
+      // Files only on this device (added before the sync existed, or offline) → to the account
+      local.forEach((f) => { if (!seen[f.id] && !gone[f.id]) jobs.push(uploadFile(f)); });
+      Object.keys(gone).forEach((id) => { if (!seen[id]) { const g = getGone(); delete g[id]; setGone(g); } });
+      return Promise.all(jobs).then(() => {
+        markSynced();
+        if (came) somethingCameIn();
+      });
+    }).catch(() => {}).then(() => { pullingFiles = null; });
+    return pullingFiles;
   }
 
 
@@ -662,6 +825,7 @@
   // (Careful: while "defer" scripts run, readyState is already "interactive".)
   function boot() {
     hookNotes();
+    hookFiles();
     start();
   }
   if (document.readyState === 'complete') boot();

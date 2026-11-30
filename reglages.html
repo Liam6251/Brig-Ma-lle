@@ -6,6 +6,13 @@
   <title>Réglages · Brig Maëlle</title>
   <meta name="description" content="Réglages : couleurs, thème, taille du texte, animations, minuteur, sauvegarde.">
   <meta name="theme-color" content="#160a13">
+  <!-- Installable app: icon + full screen on the home screen (manifest.webmanifest, sw.js) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Brig Maëlle">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff4f74'/%3E%3Cstop offset='1' stop-color='%23e5489f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='16,4 29,27 3,27' fill='url(%23g)' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 
   <!-- Apply the saved settings BEFORE the page draws (no flash of the wrong colors).
@@ -219,6 +226,27 @@
             <div class="set-row set-row--wide" data-k="compte connexion connecter synchroniser téléphone ordinateur appareils email mot de passe déconnecter">
               <div class="set-row__text"><p class="set-row__label">Synchronisation <span class="set-status" data-acc-status></span></p><p class="set-row__hint" data-acc-text></p></div>
               <div class="set-row__control"><div class="set-actions" data-acc-actions></div></div>
+            </div>
+          </section>
+
+          <!-- APPLICATION: install Brig Maëlle on the home screen (js/common.js part 10) -->
+          <section class="set-group panel" id="application" aria-labelledby="app-title">
+            <header class="set-group__head">
+              <span class="set-group__icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></span>
+              <div><h2 class="set-group__title" id="app-title">Application</h2><p class="set-group__sub">Brig Maëlle comme une vraie app : son icône, plein écran, et même sans internet.</p></div>
+            </header>
+            <div class="set-row set-row--wide" data-k="application app installer icône écran d’accueil hors ligne internet ipad iphone tablette">
+              <div class="set-row__text">
+                <p class="set-row__label">Installer l’app <span class="set-status" data-app-status></span></p>
+                <p class="set-row__hint" data-app-hint>Une seule fois par appareil. Tout reste synchronisé avec ton compte.</p>
+                <ol class="install-steps" data-app-steps>
+                  <li><span>Ouvre ce site dans <strong>Safari</strong> (sur iPad / iPhone).</span></li>
+                  <li><span>Touche le bouton <strong>Partager</strong> (le carré avec une flèche vers le haut).</span></li>
+                  <li><span>Choisis <strong>« Sur l’écran d’accueil »</strong>, puis <strong>Ajouter</strong>.</span></li>
+                  <li><span>Ouvre <strong>Brig Maëlle</strong> depuis son icône et connecte-toi une fois.</span></li>
+                </ol>
+              </div>
+              <div class="set-row__control"><div class="set-actions"><button class="btn btn--primary" type="button" data-app-install hidden>Installer</button></div></div>
             </div>
           </section>
 

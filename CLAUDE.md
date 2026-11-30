@@ -400,6 +400,33 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   { known, read, gone } = in SYNC_KEYS (read on one device = read everywhere).
 - Phone (≤ 480 px): "Accueil" in the top bar shows only its arrow so 5 round buttons fit.
 
+## PHOTOS AND PDF SYNC (owner chose "option A", 2026-11-30: free, no Firebase Storage / no card)
+- js/cloud.js part 4b. A file is cut in pieces of 700 000 bytes (base64 ≈ 933 000 chars < 1 Mo):
+  `users/{uid}/brig_files/{fileId}/parts/{n}` = { d }, then the card `brig_files/{fileId}` =
+  { id, key, name, type, size, addedAt, parts, deleted, t } (pieces FIRST, card LAST).
+  NDB.addFile / deleteFile / deleteKey are wrapped; NDB.allFiles / putFile added in notes-db.js.
+  > 15 Mo stays on the device (toast). Downloads only on the Révision page (`pullFiles`), new files
+  → `somethingCameIn` (soft reload). Deleted while offline → `bm-files-gone`, done at next sync.
+- Firestore rules: `match /users/{uid}/brig_files/{rest=**}` (published 2026-11-30, both repos'
+  firestore.rules updated). Free quota: 1 GiB stored, plenty for school photos.
+
+## INSTALLABLE APP (PWA, owner asked 2026-11-30, "still updated automatically")
+- manifest.webmanifest (standalone, icons/, shortcuts: Prendre une note, Mes notes, Agenda,
+  Minuteurs) + head tags on EVERY page (manifest, apple-touch-icon, apple-mobile-web-app-*,
+  status bar black-translucent → `.main` / `.side` get env(safe-area-inset-top) room).
+- sw.js (root): NETWORK FIRST for the site's files (4 s limit, then the copy) = every push still
+  arrives at once when online; cache first for fonts + Firebase lib (jsdelivr). Firebase API
+  requests untouched. CORE list in sw.js: ADD NEW CSS/JS FILES THERE. Bump VERSION only if sw.js
+  logic changes. Registered in js/common.js part 10 (only github.io / localhost, never the Artifact).
+- js/common.js part 10: Réglages → Application (`#application`): iPad steps (Safari → Partager →
+  « Sur l'écran d'accueil »), "Installer" button with beforeinstallprompt (Android / Chrome),
+  "Installée" when standalone; one-time tip on the home page for iPad/iPhone Safari
+  (`bm-install-tip`); in the app, back after ≥ 30 min hidden → reload (if not busy).
+- iOS: the installed app has its OWN storage (separate from Safari): she signs in once in it.
+- Icons: `node tools/make_icons.js` (draws the logo triangle, PNG, no library).
+- The Claude Browser pane blocks service workers ("unknown error when fetching the script"):
+  test the app in real Chrome. tools/build_artifact.js strips the app tags for the Artifact.
+
 ## Planned features (build later, when asked)
 - Flashcards (flip, mark "known" / "to review", saved progress)
 - Quizzes (multiple choice and type-the-answer, with a score)

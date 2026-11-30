@@ -90,6 +90,16 @@
     return run('files', 'readwrite', (s) => s.delete(id));
   }
 
+  // For the sync with her account (js/cloud.js): all the files, and putting back
+  // a file that came from another device (same id, same key)
+  function allFiles() {
+    return run('files', 'readonly', (s) => s.getAll()).then((list) => list || []).catch(() => []);
+  }
+
+  function putFile(record) {
+    return run('files', 'readwrite', (s) => s.put(record));
+  }
+
   /* ---------- CLEAN UP ----------
      When a test is deleted, its notes and files go too. */
   function deleteKey(key) {
@@ -149,5 +159,5 @@
     }));
   }
 
-  BM.notesDB = { getNotes, saveNotes, listFiles, addFile, deleteFile, deleteKey, summary, allNotes, putNotes };
+  BM.notesDB = { getNotes, saveNotes, listFiles, addFile, deleteFile, deleteKey, summary, allNotes, putNotes, allFiles, putFile };
 })();

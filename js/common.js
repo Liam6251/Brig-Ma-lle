@@ -904,4 +904,101 @@
     el.classList.add('is-pressed');
     setTimeout(release, 10);
   });
+
+
+  /* ---------- 10. THE INSTALLED APP (home screen) ----------
+     (owner asked: "make it an app, still updated automatically")
+     - sw.js (the service worker) keeps a copy of the site on the device:
+       it works without Internet, and always takes the newest version first
+       when there is Internet. Only on the real site (GitHub Pages) and the
+       local preview, never inside the claude.ai preview.
+     - Réglages → Application: how to install (iPad / iPhone: Safari →
+       Partager → « Sur l'écran d'accueil »), or an "Installer" button where
+       the browser allows it (Android, Chrome on a computer).
+     - iPad / iPhone in Safari, home page: one small tip, only once.
+     - In the app: back after 30 min or more → the page reloads by itself
+       (the newest version, like a fresh start), unless she is busy. */
+  var realSite = /github\.io$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var isApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var installEvent = null;
+  document.documentElement.classList.toggle('is-app', isApp);
+
+  if (realSite && 'serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* not available: the site works without */ });
+    });
+  }
+
+  // Android / Chrome: the browser offers to install; we keep it for the "Installer" button
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installEvent = e;
+    renderInstall();
+  });
+  window.addEventListener('appinstalled', function () {
+    installEvent = null;
+    if (BM.toast) BM.toast('Brig Maëlle est installée ! Ouvre-la depuis son icône.');
+    renderInstall();
+  });
+
+  function renderInstall() {
+    var status = document.querySelector('[data-app-status]');
+    if (!status) return;
+    var hint = document.querySelector('[data-app-hint]');
+    var steps = document.querySelector('[data-app-steps]');
+    var btn = document.querySelector('[data-app-install]');
+    status.textContent = isApp ? 'Installée' : '';
+    status.classList.toggle('is-ok', isApp);
+    if (isApp) {
+      hint.textContent = 'Tu utilises l’app. Elle se met à jour toute seule et marche aussi sans internet.';
+      steps.hidden = true;
+      btn.hidden = true;
+    } else if (installEvent) {
+      hint.textContent = 'Un seul appui : l’app arrive sur ton écran d’accueil. Tout reste synchronisé avec ton compte.';
+      steps.hidden = true;
+      btn.hidden = false;
+    } else if (!isApple) {
+      hint.textContent = 'Sur Android ou un ordinateur avec Chrome : menu ⋮ → « Installer l’application » (ou « Ajouter à l’écran d’accueil »). Sur iPad / iPhone :';
+      steps.hidden = false;
+      btn.hidden = true;
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-app-install]') || !installEvent) return;
+    installEvent.prompt();
+    installEvent.userChoice.then(function () { installEvent = null; renderInstall(); });
+  });
+  renderInstall();
+
+  // iPad / iPhone in Safari (not the app yet): one tip on the home page, once
+  if (realSite && isApple && !isApp && document.querySelector('[data-home-root], .stage, .shards') !== null) {
+    var tipSeen = false;
+    try { tipSeen = !!localStorage.getItem('bm-install-tip'); } catch (e) { tipSeen = true; }
+    if (!tipSeen) {
+      setTimeout(function () {
+        try { localStorage.setItem('bm-install-tip', '1'); } catch (e) { /* ignore */ }
+        if (BM.toast) {
+          BM.toast('Astuce : installe Brig Maëlle comme une app (Partager → « Sur l’écran d’accueil »).', {
+            action: 'Comment ?',
+            onAction: function () { location.href = 'reglages.html#application'; },
+            duration: 9000
+          });
+        }
+      }, 3500);
+    }
+  }
+
+  // The app comes back after a long time: start fresh with the newest version (if she is not busy)
+  if (isApp) {
+    var hiddenAt = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (!hiddenAt || Date.now() - hiddenAt < 30 * 60 * 1000) return;
+      var busy = document.querySelector('dialog[open]') || document.body.classList.contains('board-open') ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+      if (!busy && navigator.onLine !== false) location.reload();
+    });
+  }
 })();

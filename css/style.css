@@ -2746,3 +2746,61 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
     gap: 6px;
   }
 }
+
+/* =============================================================
+   INSTALLED APP (home screen, full screen): the page goes under the
+   status bar of the iPad / iPhone (time, battery). Leave room for it.
+   In the normal browser env(safe-area-inset-top) is 0: nothing changes.
+   ============================================================= */
+.main {
+  padding-top: max(clamp(14px, 3vh, 24px), calc(env(safe-area-inset-top, 0px) + 8px));
+}
+
+.side {
+  top: max(14px, calc(env(safe-area-inset-top, 0px) + 8px));
+}
+
+/* No grey flash when a finger taps a button (the press animation is enough) */
+@media (display-mode: standalone) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* "Installer l'app" in Réglages (js/common.js part 10) */
+.install-steps {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.install-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.45;
+  counter-increment: step;
+}
+
+.install-steps li::before {
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-grad);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.install-steps strong {
+  color: var(--text);
+}

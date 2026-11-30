@@ -14,6 +14,10 @@ fs.mkdirSync(out, { recursive: true });
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 function inline(html) {
+  // The installable app (manifest, icon) only works on the real site, not in the Artifact
+  html = html.replace(/\s*<!-- Installable app:[^>]*-->/g, '')
+    .replace(/\s*<link rel="(manifest|apple-touch-icon)"[^>]*>/g, '')
+    .replace(/\s*<meta name="(apple-mobile-web-app-[a-z-]+|mobile-web-app-capable)"[^>]*>/g, '');
   html = html.replace(/<link rel="stylesheet" href="(css\/[^"]+)">/g, (m, f) => `<style>\n${read(f)}\n</style>`);
   const scripts = [...html.matchAll(/\s*<script src="(js\/[^"]+)" defer><\/script>/g)].map((m) => m[1]);
   html = html.replace(/\s*<script src="js\/[^"]+" defer><\/script>/g, '');
