@@ -24,8 +24,9 @@ function inline(html) {
 
 // Main page
 let { html, js } = inline(read('index.html'));
-[/<!doctype html>\s*/i, /<html[^>]*>\s*/i, /<\/html>\s*/i, /<head>\s*/i, /<\/head>\s*/i,
-  /<body>\s*/i, /<\/body>\s*/i, /<meta charset="utf-8">\s*/i, /<meta name="viewport"[^>]*>\s*/i]
+// (every match, like re.sub in the Python version)
+[/<!doctype html>\s*/gi, /<html[^>]*>\s*/gi, /<\/html>\s*/gi, /<head>\s*/gi, /<\/head>\s*/gi,
+  /<body>\s*/gi, /<\/body>\s*/gi, /<meta charset="utf-8">\s*/gi, /<meta name="viewport"[^>]*>\s*/gi]
   .forEach((re) => { html = html.replace(re, ''); });
 html = html.replace('<title>Brig Maëlle</title>', '<title>Brig Maëlle</title>\n<meta name="claude:viewport-fit-sides" content="cover">');
 fs.writeFileSync(path.join(out, 'brig-maelle.html'), `${html.trimEnd()}\n${js}`, 'utf8');
