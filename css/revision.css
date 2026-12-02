@@ -2820,3 +2820,349 @@ body.has-fab .main {
     padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* =============================================================
+   BOARD: NOTHING ELSE STEALS THE PEN + "FOND" (paper color and pattern)
+   + "DESSINER" IN ÉCRIRE (the ink layer on the typed notes, js/revision.js 6c)
+   (owner asked 2026-12-02: "it stops writing, Rechercher gets highlighted",
+    "a button for the background color, an option without squares",
+    "a button in Écrire to draw with every À la main feature")
+   ============================================================= */
+
+/* No text of the board can be selected / no iPad "copy" bubble on it */
+.board,
+.board__bar {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* While the big board is open, nothing behind it can get selected either */
+body.board-open .side,
+body.board-open .topbar {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- Paper colors. tone = the ink colors that go with it ---------- */
+.board[data-tone="dark"] {
+  --board-line: rgb(255 255 255 / 0.11);
+  --ink-ink: #fff4f7;
+  --ink-red: #ff6b81;
+  --ink-blue: #6eaaff;
+  --ink-green: #5fd39a;
+  --ink-orange: #ffa552;
+  --ink-purple: #bd92ff;
+  --ink-yellow: #ffd84a;
+}
+
+.board[data-tone="light"] {
+  --board-line: rgb(40 90 190 / 0.14);
+  --ink-ink: #1d1418;
+  --ink-red: #d7263d;
+  --ink-blue: #1f5fd1;
+  --ink-green: #12864b;
+  --ink-orange: #d26600;
+  --ink-purple: #7b3fe4;
+  --ink-yellow: #f2b600;
+}
+
+.board[data-paper="black"] { --board-bg: #0c0c0f; }
+.board[data-paper="night"] { --board-bg: #101b35; }
+.board[data-paper="chalk"] { --board-bg: #1f3b2e; --board-line: rgb(255 255 255 / 0.13); }
+.board[data-paper="white"] { --board-bg: #ffffff; }
+.board[data-paper="cream"] { --board-bg: #fbf4e1; --board-line: rgb(150 110 40 / 0.16); }
+.board[data-paper="sky"] { --board-bg: #e7f0fd; }
+.board[data-paper="rose"] { --board-bg: #fdecf2; --board-line: rgb(190 60 110 / 0.13); }
+
+/* "Points" pattern: a dot at every crossing of the squares */
+.board__paper[data-bg="dots"] {
+  background-image: radial-gradient(circle, var(--board-line) 2px, transparent 2.4px);
+  background-size: var(--cell, 3.75%) var(--cell, 5%);
+  background-position: calc(var(--px, 0px) - var(--cell, 45px) / 2) calc(var(--py, 0px) - var(--cell, 45px) / 2);
+}
+
+/* ---------- "Fond" button + its small window ---------- */
+.board__paperpick {
+  position: relative;
+}
+
+.paper-chip {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--board-bg);
+}
+
+/* the pattern of the paper, drawn small inside the chip */
+.paper-chip[data-bg="grid"] {
+  background-image:
+    linear-gradient(to bottom, var(--board-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--board-line) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.paper-chip[data-bg="lines"] {
+  background-image: linear-gradient(to bottom, var(--board-line) 1px, transparent 1px);
+  background-size: 100% 6px;
+}
+
+.paper-chip[data-bg="dots"] {
+  background-image: radial-gradient(circle, var(--board-line) 1px, transparent 1.3px);
+  background-size: 6px 6px;
+}
+
+.board__pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  width: min(330px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--panel-solid);
+  box-shadow: 0 24px 50px -16px var(--shadow);
+  animation: soft-in 0.3s var(--ease-apple);
+}
+
+.board__pop-title {
+  margin: 2px 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.board__pop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.board__pop-row:last-child {
+  margin-bottom: 0;
+}
+
+/* Pattern choices: a small square showing the pattern + its name */
+.bg-opt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 64px;
+  padding: 8px 6px 6px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--line);
+  color: var(--text);
+  font: 650 12.5px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.bg-opt[aria-checked="true"] {
+  border-color: var(--hot);
+  background: hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.16);
+}
+
+.bg-opt__look {
+  width: 34px;
+  height: 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background-color: var(--board-bg);
+}
+
+.bg-opt__look--grid {
+  background-image:
+    linear-gradient(to bottom, var(--board-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--board-line) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+.bg-opt__look--lines {
+  background-image: linear-gradient(to bottom, var(--board-line) 1px, transparent 1px);
+  background-size: 100% 7px;
+}
+
+.bg-opt__look--dots {
+  background-image: radial-gradient(circle, var(--muted) 0.9px, transparent 1.2px);
+  background-size: 7px 7px;
+}
+
+/* Paper colors: round swatches (44 px with the finger) */
+.paper-sw {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .paper-sw { width: 42px; height: 42px; }
+}
+
+.paper-sw[aria-checked="true"] {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px var(--panel-solid), 0 0 0 5px var(--hot);
+}
+
+.paper-sw--auto { background: linear-gradient(135deg, #1d0f1a 0 50%, #ffffff 50% 100%); }
+.paper-sw--black { background: #0c0c0f; }
+.paper-sw--night { background: #101b35; }
+.paper-sw--chalk { background: #1f3b2e; }
+.paper-sw--white { background: #ffffff; }
+.paper-sw--cream { background: #fbf4e1; }
+.paper-sw--sky { background: #e7f0fd; }
+.paper-sw--rose { background: #fdecf2; }
+
+/* Full screen: the window opens under the floating bar, inside the screen */
+.board.is-focus .board__pop {
+  position: fixed;
+  top: calc(var(--bar-h, 60px) + max(18px, env(safe-area-inset-top, 0px)));
+  right: 12px;
+}
+
+/* ---------- "Dessiner" in Écrire: the button ---------- */
+.nb-btn--draw {
+  background: var(--brand-grad);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px var(--glow);
+}
+
+.nb-btn--draw .ic,
+.nb-btn--draw:hover .ic {
+  color: #fff;
+}
+
+.nb-btn--draw:hover:not(:disabled) {
+  background: var(--brand-grad);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+/* On: a white ring says "you are drawing now" */
+.nb-btn--draw[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4px var(--hot), 0 6px 16px -6px var(--glow);
+}
+
+/* While drawing, the text buttons rest (they act on the text, not on the drawing) */
+.notebook.is-drawing .notebook__group:not(.notebook__group--draw):not(.notebook__group--end) {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.notebook.is-drawing [data-nb="smaller"],
+.notebook.is-drawing [data-nb="bigger"] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* The drawing tools, just under the notebook bar (they stay on screen too) */
+.notebook__inkbar {
+  position: sticky;
+  top: calc(16px + var(--nb-bar-h, 60px));
+  z-index: 2;
+  margin: -2px 8px 8px;
+}
+
+.notebook.is-focus .notebook__inkbar {
+  top: calc(6px + var(--nb-bar-h, 60px));
+  width: min(100% - 16px, 980px);
+  margin-inline: auto;
+}
+
+.board__bar--ink {
+  background: var(--panel-solid);
+  box-shadow: 0 10px 24px -16px var(--shadow);
+  animation: soft-in 0.35s var(--ease-apple);
+}
+
+/* the ink layer has no photos, no pages, no full screen, no paper choice */
+.board__bar--ink [data-tool="move"],
+.board__bar--ink [data-img-add],
+.board__bar--ink [data-focus],
+.board__bar--ink [data-paper-group] {
+  display: none;
+}
+
+@container (max-width: 900px) {
+  .board__bar--ink .tool__label { display: none; }
+  .board__bar--ink .tool__short { display: inline; }
+}
+
+/* ---------- "Dessiner" in Écrire: the transparent layer on the text ---------- */
+.board--overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;                      /* above the text and its pictures */
+  display: block;
+  pointer-events: none;            /* "Dessiner" off: every touch goes to the text */
+}
+
+.board--overlay .board__paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.board--overlay.is-drawing .board__paper {
+  pointer-events: auto;
+}
+
+.board--overlay .board__pages,
+.board--overlay .board__toggle,
+.board--overlay .board__zoom,
+.board--overlay .board__sel {
+  display: none !important;
+}
+
+/* Drawing: a soft accent glow says the page is in "drawing" mode */
+.notebook.is-drawing {
+  border-color: hsl(var(--h1) calc(90% * var(--sat, 1)) 65% / 0.5);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 24px 50px -28px var(--shadow),
+    0 0 0 4px var(--glow);
+}
+
+/* The page grows so the lowest drawing is always on it (js: --nb-ink-bottom) */
+.note-text.has-ink,
+.note-text.has-ink.has-free-pics {
+  min-height: max(60vh, calc(var(--nb-pics-bottom, 0px) + 24px), calc(var(--nb-ink-bottom, 0px) + 40px));
+}
+
+/* "Agrandir": the text scrolls inside its box → an invisible point at the lowest drawing */
+.note-text.has-ink::after,
+.note-text.has-ink.has-free-pics::after {
+  content: "";
+  position: absolute;
+  top: calc(max(var(--nb-pics-bottom, 0px), var(--nb-ink-bottom, 0px)) + 40px);
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* The two toolbars stay ABOVE the drawings when the page scrolls under them */
+.notebook__bar {
+  z-index: 7;
+}
+
+.notebook__inkbar {
+  z-index: 6;
+}

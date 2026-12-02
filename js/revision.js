@@ -506,7 +506,8 @@
     document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
     document.querySelectorAll('[data-mode-pane]').forEach((p) => { p.hidden = p.dataset.modePane !== mode; });
     if (mode === 'hand' && board) board.resize();
-    if (mode === 'type') nbRefresh();
+    if (mode !== 'type' && drawingOn()) setDrawing(false);
+    if (mode === 'type') { nbRefresh(); placeInkSoon(); }
     if (mode !== 'type' && nbIsFocus()) nbSetFocus(false);
     if (notes && notes.mode !== mode) {
       notes.mode = mode;
@@ -535,6 +536,7 @@
     assetsKey = key;
     notes = null;
     loadFailed = false;
+    if (ink) { setDrawing(false); ink.load(null); }         // the drawings of the old note go away (part 6c)
     nbReset();                                              // empty page, no writing while loading (part 6b)
     showState('Chargement…', 'wait');
     NDB.getNotes(key).then((saved) => {
@@ -545,6 +547,7 @@
       nbRefresh(true);
       if (board) board.load(notes.board);
       if (board && board.setNoteKey) board.setNoteKey(key);   // where the board's photos are kept
+      if (ink) { ink.load(notes.ink || null); placeInkSoon(); }   // her drawings on the typed notes (part 6c)
       setMode(notes.mode || 'type');
       showState(saved ? 'Enregistré' : '', 'ok');
     }).catch(() => {
@@ -577,7 +580,14 @@
     if (editKey.startsWith('note:')) libTouch(editKey, notes);   // "Mes notes" shows it at once
     showState('Enregistrement…', 'wait');
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(flushSave, 700);
+    saveTimer = setTimeout(saveWhenIdle, 700);
+  }
+
+  // Never save in the middle of a line: saving a big drawing takes a moment, and
+  // doing it while the pen moves made the writing stop for a second. Wait for the lift.
+  function saveWhenIdle() {
+    if (window.__bmBoardBusy) { saveTimer = setTimeout(saveWhenIdle, 400); return; }
+    flushSave();
   }
 
   // Save now (also called when she leaves the test or the page).
@@ -1737,6 +1747,7 @@
       return;
     }
     if (k === 'focus') { nbSetFocus(!nbIsFocus()); return; }
+    if (k === 'draw') { setDrawing(!drawingOn()); return; }   // part 6c
     if (!nbOn || !notes) return;
     if (k === 'bullet' || k === 'number' || k === 'todo') edit(() => toggleList(k));
     else if (k === 'title') edit(toggleTitle);
@@ -1790,7 +1801,8 @@
     b.title = on ? 'Réduire' : 'Agrandir';
     b.innerHTML = icon(on ? 'shrink' : 'expand');
     closePop();
-    if (on && nbOn) textEl.focus({ preventScroll: true });
+    if (on && nbOn && !drawingOn()) textEl.focus({ preventScroll: true });
+    placeInkSoon();                                   // the drawings follow the new size (part 6c)
   }
 
   // --- 6b-8. BM.notebook: the door for the pictures module (see the top of 6b) ---
@@ -1863,6 +1875,100 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 
 
+  /* ---------- 6c. "DESSINER" IN ÉCRIRE: a drawing layer ON the typed notes ----------
+     (owner asked: "a button in Écrire to draw with every À la main feature,
+      a version that combines both")
+     The colored "Dessiner" button of the notebook bar turns it on:
+       - the board's tools (stylo, surligneur, gomme, 7 colors, 3 sizes, ↶ ↷,
+         Touches multiples, trait droit, 2-finger tap = undo, palm rejection,
+         eraser end of the stylus) appear under the notebook bar
+       - the pen draws over the text and its pictures; 2 fingers scroll the notes
+       - on again "Dessiner" (now "Taper") = back to typing; the drawings stay
+     It is a second BM.createBoard in "overlay" mode (js/board.js): transparent,
+     one page exactly as big as the text, no zoom / photos / pages.
+     Saved in the note record as notes.ink = { pages: [{ strokes }] } (synced
+     like the rest of the note). The x / y of the drawings are on a board 1200
+     wide, like À la main: they follow the width of the page.
+     The page grows so the lowest drawing is always on it (--nb-ink-bottom). */
+  const inkHost = document.createElement('div');
+  pageEl.appendChild(inkHost);
+  const inkBarHost = document.createElement('div');
+  inkBarHost.className = 'notebook__inkbar';
+  nbBar.after(inkBarHost);
+  const ink = BM.createBoard ? BM.createBoard(inkHost, {
+    overlay: true,
+    barHost: inkBarHost,
+    onChange: (d) => {
+      if (!notes) return;
+      notes.ink = d.pages.some((p) => p.strokes.length) ? d : null;
+      scheduleSave();
+      placeInkSoon();
+    },
+    // 2 fingers on the drawing layer: the notes scroll
+    scroll: (dy) => {
+      if (nbIsFocus()) textEl.scrollTop += dy;
+      else window.scrollBy(0, dy);
+    }
+  }) : null;
+
+  function drawingOn() {
+    return !!ink && ink.isActive();
+  }
+
+  function setDrawing(on) {
+    if (!ink) return;
+    on = !!on && !!notes && !loadFailed;
+    ink.setActive(on);
+    notebook.classList.toggle('is-drawing', on);
+    const b = notebook.querySelector('[data-nb="draw"]');
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Revenir au clavier (les dessins restent)' : 'Dessiner sur tes notes (stylo, surligneur, gomme…)';
+    notebook.querySelector('[data-nb-draw-label]').textContent = on ? 'Taper' : 'Dessiner';
+    if (on) {
+      closePop();
+      try { textEl.blur(); } catch (e) { /* ignore */ }   // the tablet keyboard closes
+      placeInk();
+    }
+  }
+
+  // The layer sits exactly on the text (and scrolls with it in "Agrandir")
+  function placeInk() {
+    if (!ink) return;
+    const w = textEl.clientWidth;
+    if (!w) return;                                         // hidden (À la main, another tab)
+    const bottom = Math.ceil(ink.inkBottom() * (w / 1200));
+    textEl.classList.toggle('has-ink', bottom > 0);
+    textEl.style.setProperty('--nb-ink-bottom', `${bottom}px`);
+    // (the room set just above may have changed the text height: measure after it)
+    inkHost.style.left = `${textEl.offsetLeft}px`;
+    inkHost.style.top = `${textEl.offsetTop}px`;
+    inkHost.style.width = `${w}px`;
+    inkHost.style.height = `${Math.max(textEl.scrollHeight, 1)}px`;
+    const y = nbIsFocus() ? textEl.scrollTop : 0;
+    inkHost.style.transform = y ? `translateY(${-y}px)` : '';
+    ink.ensureFresh();
+  }
+  let inkFrame = 0;
+  function placeInkSoon() {
+    if (inkFrame || !ink) return;
+    inkFrame = requestAnimationFrame(() => { inkFrame = 0; placeInk(); });
+  }
+  if (ink) {
+    if (window.ResizeObserver) new ResizeObserver(placeInkSoon).observe(textEl);
+    window.addEventListener('resize', placeInkSoon);
+    textEl.addEventListener('scroll', () => {
+      if (!nbIsFocus()) return;
+      const y = textEl.scrollTop;
+      inkHost.style.transform = y ? `translateY(${-y}px)` : '';
+    }, { passive: true });
+    api.onChange(() => placeInkSoon());                     // the text grew / shrank
+    // The ink toolbar sticks just under the notebook bar
+    const barH = () => notebook.style.setProperty('--nb-bar-h', `${nbBar.offsetHeight}px`);
+    if (window.ResizeObserver) new ResizeObserver(barH).observe(nbBar);
+    barH();
+  }
+
+
   /* ---------- 9. "MES NOTES": THE LIBRARY OF NOTES ----------
      (owner asked: "a place for draft notes, named or not, that she can
       later file in a branch or a test")
@@ -1903,7 +2009,9 @@
   // (a picture in the text = the character U+FFFC: it counts as "something written")
   function noteIsEmpty(n) {
     return !n || (!String(n.title || '').trim() && !String(n.text || '').trim() && !strokesOf(n) &&
-      !(Array.isArray(n.pics) && n.pics.length));
+      !(Array.isArray(n.pics) && n.pics.length) &&
+      // drawings made with "Dessiner" on the typed notes (part 6c) count too
+      !(n.ink && Array.isArray(n.ink.pages) && n.ink.pages.some((p) => p && Array.isArray(p.strokes) && p.strokes.length)));
   }
 
   // Text without the picture anchors (U+FFFC), for titles, previews and search
@@ -1973,7 +2081,7 @@
   function libTouch(key, n) {
     const rec = findNote(key);
     if (!rec) return;
-    ['title', 'text', 'marks', 'pics', 'board', 'mode', 'branchId', 'testId', 'createdAt'].forEach((k) => { rec[k] = n[k]; });
+    ['title', 'text', 'marks', 'pics', 'board', 'ink', 'mode', 'branchId', 'testId', 'createdAt'].forEach((k) => { rec[k] = n[k]; });
     rec.updatedAt = Date.now();
     delete rec.unsaved;
     delete n.unsaved;

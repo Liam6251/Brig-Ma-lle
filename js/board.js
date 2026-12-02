@@ -73,11 +73,27 @@
   const HOLD_MOVE = 5;                   // moving less than this (board units) = "still"
   const TAP_MS = 320;                    // 2 fingers down + up within this time = a tap (undo)
   const TAP_MOVE = 12;                   // px: a tap barely moves
+  // Pattern of the paper ("Fond" button). "Uni" = no squares, no lines.
   const BACKGROUNDS = [
     { key: 'grid', name: 'Carreaux' },
     { key: 'lines', name: 'Lignes' },
-    { key: 'blank', name: 'Vide' }
+    { key: 'dots', name: 'Points' },
+    { key: 'blank', name: 'Uni' }
   ];
+  /* Color of the paper ("Fond" button). tone = dark or light paper: the ink
+     colors follow it (white ink on black paper, dark ink on white paper).
+     "auto" = the color of the theme (dark / light), like before. */
+  const PAPERS = [
+    { key: 'auto', name: 'Comme le thème', tone: null },
+    { key: 'black', name: 'Noir', tone: 'dark' },
+    { key: 'night', name: 'Bleu nuit', tone: 'dark' },
+    { key: 'chalk', name: 'Tableau vert', tone: 'dark' },
+    { key: 'white', name: 'Blanc', tone: 'light' },
+    { key: 'cream', name: 'Crème', tone: 'light' },
+    { key: 'sky', name: 'Bleu ciel', tone: 'light' },
+    { key: 'rose', name: 'Rose pâle', tone: 'light' }
+  ];
+  const MAX_CANVAS_PX = 12e6;            // pixels per canvas at most (iPad refuses bigger ones)
   const TOOLS_KEY = 'bm-board-tools';    // her last tool / color / size
   // Photos (part 10), in board units
   const IMG_MIN = 60;                    // smallest photo width
@@ -95,11 +111,21 @@
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+  /* options:
+       onChange(data)  called after every change (save it)
+       overlay: true   INK LAYER on top of something else ("Dessiner" in Écrire):
+                       transparent, one page that is as tall as the paper, no zoom,
+                       no photos, no pages; 2 fingers scroll the page (scroll(dy)).
+       barHost         element where the toolbar goes (overlay: the notebook)
+       scroll(dy)      overlay: move the page up / down by dy px */
   BM.createBoard = function (root, options) {
-    const onChange = (options && options.onChange) || function () {};
+    options = options || {};
+    const onChange = options.onChange || function () {};
+    const OVERLAY = !!options.overlay;
+    const scrollPage = typeof options.scroll === 'function' ? options.scroll : null;
 
     /* ---------- 1. STATE ---------- */
-    let data = { bg: 'grid', pages: [{ strokes: [], images: [] }] };
+    let data = { bg: 'grid', paper: 'auto', pages: [{ strokes: [], images: [] }] };
     let pageIndex = 0;
     let undoStack = [];                  // older versions of the page (for ↶)
     let redoStack = [];                  // versions removed by ↶ (for ↷)
@@ -131,6 +157,13 @@
       if (!okSize(tools[t].size)) tools[t].size = t === 'hl' ? 2 : 1;
     });
     if (!okSize(tools.eraser.size)) tools.eraser.size = 2;
+    // The last "Fond" she chose: new notes start with it
+    const okBg = (b) => BACKGROUNDS.some((x) => x.key === b);
+    const okPaper = (p) => PAPERS.some((x) => x.key === p);
+    if (!okBg(tools.lastBg)) tools.lastBg = 'grid';
+    if (!okPaper(tools.lastPaper)) tools.lastPaper = 'auto';
+    // The ink layer of "Écrire" never moves photos (the text has its own pictures)
+    if (OVERLAY && tools.tool === 'move') tools.tool = 'pen';
 
     // Photos (part 10)
     let noteKey = null;                  // the note the photos belong to ("test:ID"...)
@@ -205,10 +238,22 @@
           </button>
         </div>
         <div class="board__group board__group--end">
-          <label class="sr-only" for="board-bg">Fond du tableau</label>
-          <select class="board__select" id="board-bg" data-bg>
-            ${BACKGROUNDS.map((b) => `<option value="${b.key}">${b.name}</option>`).join('')}
-          </select>
+          <!-- "Fond": pattern (carreaux, lignes, points, uni) + color of the paper -->
+          <div class="board__paperpick" data-paper-group>
+            <button class="tool" type="button" data-paper-btn aria-haspopup="true" aria-expanded="false" title="Fond de la page (couleur, carreaux…)">
+              <span class="paper-chip" data-paper-chip aria-hidden="true"></span><span class="tool__label">Fond</span>
+            </button>
+            <div class="board__pop" data-paper-pop role="group" aria-label="Fond de la page" hidden>
+              <p class="board__pop-title">Motif</p>
+              <div class="board__pop-row" role="radiogroup" aria-label="Motif">
+                ${BACKGROUNDS.map((b) => `<button class="bg-opt" type="button" role="radio" aria-checked="false" data-bg-v="${b.key}"><span class="bg-opt__look bg-opt__look--${b.key}" aria-hidden="true"></span>${b.name}</button>`).join('')}
+              </div>
+              <p class="board__pop-title">Couleur</p>
+              <div class="board__pop-row" role="radiogroup" aria-label="Couleur du fond">
+                ${PAPERS.map((p) => `<button class="paper-sw paper-sw--${p.key}" type="button" role="radio" aria-checked="false" data-paper-v="${p.key}" title="${p.name}" aria-label="${p.name}"></button>`).join('')}
+              </div>
+            </div>
+          </div>
           <button class="tool tool--icon" type="button" data-clear title="Effacer la page" aria-label="Effacer la page">${icon('trash')}</button>
           <button class="tool tool--icon" type="button" data-focus title="Agrandir" aria-label="Agrandir le tableau" aria-pressed="false">${icon('expand')}</button>
         </div>
@@ -254,7 +299,18 @@
         <button class="tool tool--danger" type="button" data-page-delete hidden>${icon('trash')}<span class="tool__label" data-page-delete-label>Supprimer la page</span></button>
       </div>`;
 
-    const $ = (sel) => root.querySelector(sel);
+    // The toolbar can live somewhere else (overlay: in the notebook): look in both places
+    const barEl = root.querySelector('.board__bar');
+    if (OVERLAY) {
+      root.classList.add('board--overlay');
+      barEl.classList.add('board__bar--ink');
+      barEl.setAttribute('aria-label', 'Outils pour dessiner sur tes notes');
+      barEl.querySelector('[data-clear]').title = 'Effacer tous les dessins';
+      barEl.querySelector('[data-clear]').setAttribute('aria-label', 'Effacer tous les dessins');
+    }
+    if (options.barHost) options.barHost.appendChild(barEl);
+    const $ = (sel) => root.querySelector(sel) || barEl.querySelector(sel);
+    const $$ = (sel) => Array.from(root.querySelectorAll(sel)).concat(barEl.parentNode === root ? [] : Array.from(barEl.querySelectorAll(sel)));
     const paper = $('[data-paper]');
     const main = $('[data-main]');
     const live = $('[data-live]');
@@ -285,11 +341,13 @@
        a tablet held upright, the paper is taller than the page: she can write
        below, and the page grows (page.h) so nothing is ever cut off later. */
     let s = 1;
-    const pageH = () => page().h || H;
+    // Overlay: the page is exactly as tall as the paper it covers (the notes)
+    const pageH = () => (OVERLAY ? (rect && rect.width ? rect.height / s : H) : page().h || H);
     const CELL = 45;                       // size of a square / line gap (board units)
 
     // Outside full screen, the paper has the shape of the page
     function setPaperShape() {
+      if (OVERLAY) return;                 // its size comes from what it covers
       paper.style.setProperty('--ratio', `${W} / ${pageH()}`);
     }
 
@@ -329,7 +387,10 @@
       measure();
       if (!rect.width) return;
       built = { w: rect.width, h: rect.height };
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      s = rect.width / W;
+      // Sharp on retina screens, but never more pixels than the iPad accepts
+      // (a long page drawn at full sharpness could make the canvas blank)
+      const dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(MAX_CANVAS_PX / (rect.width * rect.height))));
       [main, live].forEach((c) => {
         c.width = Math.round(rect.width * dpr);
         c.height = Math.round(rect.height * dpr);
@@ -427,17 +488,27 @@
         ctx.restore();
         return;
       }
+      /* Pieces next to each other with the SAME thickness are drawn in one go
+         (one path): a long page redraws many times faster, so the board never
+         freezes after an undo, the eraser or a highlight. (The thickness is
+         rounded to 0.2 units: the eye cannot see the difference.) */
       const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       let start = pts[0];
+      let curW = -1;
       for (let i = 1; i < pts.length; i++) {
         const end = i < pts.length - 1 ? mid(pts[i], pts[i + 1]) : pts[i];
-        ctx.lineWidth = width((pts[i - 1][2] + pts[i][2]) / 2);
-        ctx.beginPath();
-        ctx.moveTo(start[0], start[1]);
+        const w = Math.round(width((pts[i - 1][2] + pts[i][2]) / 2) * 5) / 5;
+        if (w !== curW) {
+          if (curW >= 0) ctx.stroke();
+          curW = w;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(start[0], start[1]);
+        }
         ctx.quadraticCurveTo(pts[i][0], pts[i][1], end[0], end[1]);
-        ctx.stroke();
         start = end;
       }
+      if (curW >= 0) ctx.stroke();
       ctx.restore();
     }
 
@@ -665,7 +736,7 @@
         endStroke({ pointerId: pid, pointerType: kind, stale: true });
       });
       [...blocked].forEach((pid) => { if (kinds.get(pid) === kind) { blocked.delete(pid); kinds.delete(pid); } });
-      if (kind === 'touch') { pending = null; gesture = null; tapWait = null; }
+      if (kind === 'touch') { pending = null; gesture = null; tapWait = null; scrollTouches.clear(); }
       if (imgDrag && (imgDrag.touch === (kind === 'touch'))) endImageDrag();   // a photo drag that lost its "lift"
       if (eraserId !== null && kinds.get(eraserId) === kind) {
         const gone = eraserId;
@@ -675,6 +746,59 @@
         if (erasedAny) changed(); else undoStack.pop();
         drawLiveNow();
       }
+    }
+
+    /* NOTHING ELSE ON THE PAGE MAY STEAL HER PEN (owner: "it stops writing after
+       a few lines, something like Rechercher gets highlighted").
+       On the iPad, two quick taps or a long press of the Pencil are "select a
+       word" / "magnifier" / Scribble gestures: Safari selected some text of the
+       page (the menu…) and from then on the Pencil moved that selection instead
+       of writing. Pointer events cannot stop that; touch events can:
+         - touchstart / touchmove / touchend on the canvas: preventDefault
+         - any text selection on the page is removed when she touches the board,
+           and no new one can start while she writes (selectstart)
+         - a text field that had the focus lets it go (no keyboard, no Scribble) */
+    let lastBoardTouch = 0;                // when the board was last touched (ms)
+    function guardOutside() {
+      lastBoardTouch = Date.now();
+      try {
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges();
+      } catch (err) { /* ignore */ }
+      const a = document.activeElement;
+      if (a && a !== document.body && !root.contains(a) && !barEl.contains(a) &&
+        (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) {
+        try { a.blur(); } catch (err) { /* ignore */ }
+      }
+    }
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((type) => {
+      live.addEventListener(type, (e) => {
+        if (type === 'touchstart') guardOutside();
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+    });
+    live.addEventListener('dblclick', (e) => e.preventDefault());
+    // iPad Safari: no page pinch-zoom started on the board (our own zoom is used)
+    ['gesturestart', 'gesturechange'].forEach((type) => paper.addEventListener(type, (e) => e.preventDefault()));
+    // While she writes (and a moment after), no text of the page can be selected
+    document.addEventListener('selectstart', (e) => {
+      const writing = drawing.size || eraserId !== null || pending || gesture || Date.now() - lastBoardTouch < 800;
+      if (!writing) return;
+      const t = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+      // (a real text field she taps on afterwards keeps working: only during / right after writing)
+      if (t && t.closest && t.closest('input, textarea')) return;
+      e.preventDefault();
+    }, true);
+
+    // Overlay + stylus: fingers never write, but 2 fingers scroll the page
+    const scrollTouches = new Map();       // touch id → [x, y]
+    function scrollWith(id, x, y) {
+      const before = [...scrollTouches.values()];
+      scrollTouches.set(id, [x, y]);
+      if (scrollTouches.size < 2 || !scrollPage) return;
+      const after = [...scrollTouches.values()];
+      const midY = (list) => (list[0][1] + list[1][1]) / 2;
+      if (before.length >= 2) scrollPage(midY(before) - midY(after));
     }
 
     // The eraser end of a stylus (or its eraser button) erases, whatever the tool
@@ -687,6 +811,7 @@
       const touch = e.pointerType === 'touch';
       const now = performance.now();
       kinds.set(id, e.pointerType);
+      guardOutside();
 
       // A PRIMARY pointer = the browser says nothing else of its kind is touching now.
       // Anything we still remember of that kind lost its "lift" (a system gesture,
@@ -705,7 +830,11 @@
         // (otherwise "a photo is being dragged" would block the stylus)
         if (imgDrag && imgDrag.touch) cancelImageDrag();
       }
-      if (touch && penSeen) { blocked.add(id); return; }  // palm rejection (stylus)
+      if (touch && penSeen) {                              // palm rejection (stylus)
+        if (OVERLAY) scrollTouches.set(id, [e.clientX, e.clientY]);   // …but 2 fingers scroll the notes
+        blocked.add(id);
+        return;
+      }
       if (!tools.multi && isPalm(e)) { blocked.add(id); return; }
       if (pending || gesture) { blocked.add(id); return; } // a 3rd touch: ignored
       if (imgDrag) { blocked.add(id); return; }           // a photo is being dragged: only that finger
@@ -772,6 +901,7 @@
 
     live.addEventListener('pointermove', (e) => {
       const id = e.pointerId;
+      if (scrollTouches.has(id)) { scrollWith(id, e.clientX, e.clientY); return; }
       if (blocked.has(id)) return;
 
       // A photo is being moved by this finger (part 10)
@@ -803,7 +933,8 @@
             a: pending.a, b: pending.b,
             startDist: Math.max(20, dist(pending.a.start, pending.b.start)),
             startZ: view.z,
-            anchor: [(mid[0] - rect.left - view.x) / view.z, (mid[1] - rect.top - view.y) / view.z]
+            anchor: [(mid[0] - rect.left - view.x) / view.z, (mid[1] - rect.top - view.y) / view.z],
+            midY: (pending.a.now[1] + pending.b.now[1]) / 2      // overlay: 2 fingers scroll
           };
           pending = null;
         } else if (Math.max(ma, mb) < DECIDE) {
@@ -823,6 +954,12 @@
         (id === gesture.a.id ? gesture.a : gesture.b).now = [e.clientX, e.clientY];
         const A = gesture.a.now;
         const B = gesture.b.now;
+        if (OVERLAY) {                                  // the ink layer: no zoom, the notes scroll
+          const my = (A[1] + B[1]) / 2;
+          if (scrollPage) scrollPage(gesture.midY - my);
+          gesture.midY = my;
+          return;
+        }
         view.z = Math.min(ZOOM_MAX, Math.max(1, gesture.startZ * (dist(A, B) / gesture.startDist)));
         view.x = (A[0] + B[0]) / 2 - rect.left - gesture.anchor[0] * view.z;
         view.y = (A[1] + B[1]) / 2 - rect.top - gesture.anchor[1] * view.z;
@@ -896,6 +1033,7 @@
     function endStrokeInner(e) {
       const id = e.pointerId;
       const now = performance.now();
+      if (scrollTouches.delete(id)) { blocked.delete(id); return; }   // a finger that scrolled the notes
       // The finger that moved a photo lifts (part 10)
       if (imgDrag && id === imgDrag.id) {
         endImageDrag();
@@ -955,6 +1093,8 @@
         const last = d.stroke.pts[d.stroke.pts.length - 1];
         if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 1.2) d.stroke.pts.push([pt[0], pt[1], last[2]]);
       }
+      // Fewer points, same look: the note stays small (fast to save and to sync)
+      if (!d.straight && d.stroke.pts.length > 3) d.stroke.pts = simplify(d.stroke.pts, 0.35);
       remember();
       page().strokes.push(d.stroke);
       growPage(d.stroke);
@@ -969,6 +1109,7 @@
        the page becomes as tall as the paper she sees (in whole squares),
        so the next time, outside full screen, the whole page is shown. */
     function growPage(stroke) {
+      if (OVERLAY) return;                                // its height follows the notes
       const bottom = Math.max(...stroke.pts.map((p) => p[1]));
       if (bottom <= pageH() - 4) return;
       const seen = (rect.height - view.y) / (s * view.z);   // board units down to the screen bottom
@@ -976,6 +1117,36 @@
       if (h <= pageH()) return;
       page().h = h;
       setPaperShape();
+    }
+
+    /* Douglas–Peucker: keeps only the points that change the shape (more than
+       "tol" board units away from the straight line between the kept ones).
+       0.35 unit ≈ a quarter of a screen pixel: invisible, but often 2–3× fewer points. */
+    function simplify(pts, tol) {
+      const keep = new Uint8Array(pts.length);
+      keep[0] = 1;
+      keep[pts.length - 1] = 1;
+      const stack = [[0, pts.length - 1]];
+      while (stack.length) {
+        const [a, b] = stack.pop();
+        const [ax, ay] = pts[a];
+        const dx = pts[b][0] - ax;
+        const dy = pts[b][1] - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        let far = -1;
+        let farD = tol;
+        for (let i = a + 1; i < b; i++) {
+          const dd = Math.abs(dy * (pts[i][0] - ax) - dx * (pts[i][1] - ay)) / len;
+          // a big change of pressure is kept too (the thickness of the line)
+          const dp = Math.abs(pts[i][2] - pts[a][2]) > 0.12 ? tol * 2 : 0;
+          if (dd + dp > farD) { farD = dd + dp; far = i; }
+        }
+        if (far > 0) {
+          keep[far] = 1;
+          stack.push([a, far], [far, b]);
+        }
+      }
+      return pts.filter((p, i) => keep[i]);
     }
 
     // After her very first line (once per device): the 2 gestures she cannot guess
@@ -991,6 +1162,7 @@
 
     // Computer: Ctrl + wheel (= pinch on a trackpad) zooms. When zoomed, the wheel moves the board.
     live.addEventListener('wheel', (e) => {
+      if (OVERLAY) return;                               // the notes scroll as usual (no zoom there)
       ensureFresh();
       // More page than paper (zoomed, or a wide screen in full screen): the wheel moves the board
       const more = view.z > 1.01 || pageH() * s > rect.height + 1;
@@ -1024,13 +1196,12 @@
     }
 
     function updateBar() {
-      root.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tools.tool)));
-      root.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.color === tools.color)));
-      root.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.size) === tools.size)));
+      $$('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tools.tool)));
+      $$('[data-color]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.color === tools.color)));
+      $$('[data-size]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.size) === tools.size)));
       $('[data-undo]').disabled = !undoStack.length;
       $('[data-redo]').disabled = !redoStack.length;
-      $('[data-bg]').value = data.bg;
-      paper.dataset.bg = data.bg;
+      applyPaper();
       paper.dataset.activeTool = tools.tool;
       $('[data-page-num]').textContent = `Page ${pageIndex + 1} / ${data.pages.length}`;
       $('[data-page-prev]').disabled = pageIndex === 0;
@@ -1043,6 +1214,44 @@
         : 'Une seule touche : tu peux poser ta main sur l’écran';
       $('[data-multi-state]').textContent = tools.multi ? 'Oui' : 'Non';
     }
+
+    /* "Fond": the pattern (data-bg on the paper) and the color of the paper
+       (data-paper + data-tone on the board: the ink colors follow the tone). */
+    let shownPaper = null;
+    function applyPaper() {
+      if (!okBg(data.bg)) data.bg = 'grid';
+      if (!okPaper(data.paper)) data.paper = 'auto';
+      paper.dataset.bg = OVERLAY ? 'blank' : data.bg;
+      $$('[data-bg-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bgV === data.bg)));
+      $$('[data-paper-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.paperV === data.paper)));
+      const chip = $('[data-paper-chip]');
+      if (chip) { chip.dataset.paper = data.paper; chip.dataset.bg = data.bg; }
+      if (OVERLAY) return;
+      const p = PAPERS.find((x) => x.key === data.paper);
+      root.dataset.paper = data.paper;
+      if (p && p.tone) root.dataset.tone = p.tone; else delete root.dataset.tone;
+      // A new paper color = new ink colors (white ink on black paper…): draw again
+      if (shownPaper !== data.paper) {
+        shownPaper = data.paper;
+        readPalette();
+        if (rect && rect.width) redraw();
+      }
+    }
+
+    function setPopOpen(open) {
+      const pop = $('[data-paper-pop]');
+      const btn = $('[data-paper-btn]');
+      if (!pop || !btn) return;
+      pop.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    }
+    // A tap anywhere else closes the "Fond" window
+    document.addEventListener('pointerdown', (e) => {
+      const pop = $('[data-paper-pop]');
+      if (!pop || pop.hidden) return;
+      if (e.target.closest && e.target.closest('[data-paper-group]')) return;
+      setPopOpen(false);
+    }, true);
 
     function goToPage(index) {
       pageIndex = Math.max(0, Math.min(index, data.pages.length - 1));
@@ -1091,14 +1300,26 @@
 
     // The arrow sits just under the floating toolbar (or at the top when it is hidden)
     function placeToggle() {
-      const bar = $('.board__bar');
+      const bar = barEl;
       root.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
     }
-    if (window.ResizeObserver) new ResizeObserver(placeToggle).observe($('.board__bar'));
+    if (window.ResizeObserver) new ResizeObserver(placeToggle).observe(barEl);
 
-    root.addEventListener('click', (e) => {
+    function onBarClick(e) {
       const b = e.target.closest('button');
-      if (!b || !root.contains(b)) return;
+      if (!b || !(root.contains(b) || barEl.contains(b))) return;
+      if (b.hasAttribute('data-paper-btn')) {
+        setPopOpen($('[data-paper-pop]').hidden);
+        return;
+      } else if (b.dataset.bgV || b.dataset.paperV) {
+        // "Fond": this note gets it, and new notes start with it
+        if (b.dataset.bgV) { data.bg = b.dataset.bgV; tools.lastBg = data.bg; }
+        if (b.dataset.paperV) { data.paper = b.dataset.paperV; tools.lastPaper = data.paper; }
+        applyPaper();
+        saveTools();
+        changed();
+        return;
+      }
       if (b.dataset.tool) {
         useTool(b.dataset.tool);
         if (tools.tool !== 'eraser' && cursorPt) setCursor(null);
@@ -1205,23 +1426,23 @@
       }
       saveTools();
       updateBar();
-    });
-
-    $('[data-bg]').addEventListener('change', (e) => {
-      data.bg = e.target.value;
-      changed();
-    });
+    }
+    root.addEventListener('click', onBarClick);
+    if (barEl.parentNode !== root) barEl.addEventListener('click', onBarClick);
 
     // Ctrl+Z / Ctrl+Y (keyboard), only when the board is on screen
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented) return;   // already handled (Ctrl+Z on an "Annuler" message: do not undo twice)
+      if (e.key === 'Escape' && !$('[data-paper-pop]').hidden) { setPopOpen(false); return; }
       if (!root.offsetParent && !root.classList.contains('is-focus')) return;
+      if (OVERLAY && !root.classList.contains('is-drawing')) return;   // "Dessiner" is off: the keys are for the text
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'textarea' || tag === 'input') return;
+      if (e.target.isContentEditable) return;           // typing in the notes: P, S, G… are letters
       if (tag === 'select' || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = (e.key || '').toLowerCase();
-      const keyTools = { p: 'pen', s: 'hl', g: 'eraser', m: 'move' };
+      const keyTools = OVERLAY ? { p: 'pen', s: 'hl', g: 'eraser' } : { p: 'pen', s: 'hl', g: 'eraser', m: 'move' };
       if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
       // A photo is selected: Suppr / ⌫ = delete it, Échap = no more selection
@@ -1826,7 +2047,7 @@
     // Drag a picture from the computer onto the board
     const hasFiles = (dt) => !!dt && Array.from(dt.types || []).includes('Files');
     root.addEventListener('dragover', (e) => {
-      if (!hasFiles(e.dataTransfer)) return;
+      if (OVERLAY || !hasFiles(e.dataTransfer)) return;   // (the ink layer has no photos: the text takes them)
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
       root.classList.add('is-dropping');
@@ -1836,7 +2057,7 @@
     });
     root.addEventListener('drop', (e) => {
       root.classList.remove('is-dropping');
-      if (!hasFiles(e.dataTransfer)) return;
+      if (OVERLAY || !hasFiles(e.dataTransfer)) return;
       e.preventDefault();                // never let the browser open the file instead
       const files = BM.noteImages ? BM.noteImages.fromTransfer(e.dataTransfer) : [];
       if (files.length) addImages(files);
@@ -1890,8 +2111,10 @@
       added.clear();
       selId = null;
       data = {
-        bg: saved && saved.bg ? saved.bg : 'grid',
-        pages: pages.map((p) => {
+        // A new note starts with the last "Fond" she chose; a saved one keeps its own
+        bg: saved && okBg(saved.bg) ? saved.bg : (saved ? 'grid' : tools.lastBg),
+        paper: saved && okPaper(saved.paper) ? saved.paper : (saved ? 'auto' : tools.lastPaper),
+        pages: (OVERLAY ? pages.slice(0, 1) : pages).map((p) => {
           p = p && typeof p === 'object' ? p : {};
           const page = { strokes: Array.isArray(p.strokes) ? p.strokes : [], images: cleanImages(p.images) };
           // A taller page (written in full screen, tablet upright) keeps its height
@@ -1899,10 +2122,33 @@
           return page;
         })
       };
-      readPalette();
+      shownPaper = null;                                   // read the ink colors of this paper again
       view = { z: 1, x: 0, y: 0 };                         // a new test opens at 100 %
       goToPage(0);
+      readPalette();
       resize();
+    }
+
+    /* Overlay ("Dessiner" in Écrire): on = the pen draws on the notes,
+       off = the drawings stay visible but every touch goes to the text. */
+    function setActive(on) {
+      root.classList.toggle('is-drawing', !!on);
+      barEl.hidden = !on;
+      if (!on) {
+        // whatever was being drawn is kept, nothing stays "half pressed"
+        [...drawing.keys()].forEach((pid) => endStroke({ pointerId: pid, pointerType: kinds.get(pid) || 'pen', stale: true }));
+        setPopOpen(false);
+        if (cursorPt) setCursor(null);
+      } else {
+        ensureFresh();
+      }
+    }
+
+    // The lowest point of the drawings (board units): the notes page grows to show it
+    function inkBottom() {
+      let b = 0;
+      data.pages.forEach((p) => p.strokes.forEach((st) => st.pts.forEach((q) => { if (q[1] > b) b = q[1]; })));
+      return b;
     }
 
     function getData() {
@@ -1914,12 +2160,18 @@
     }
 
     updateBar();
+    if (OVERLAY) setActive(false);
 
     return {
       load,
       getData,
       isEmpty,
       resize,
+      ensureFresh,
+      setActive,
+      isActive: () => root.classList.contains('is-drawing'),
+      inkBottom,
+      scale: () => s,
       setNoteKey,
       addImages,
       release,

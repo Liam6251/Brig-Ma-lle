@@ -286,6 +286,15 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
      Our own changes edit the model then redraw (never execCommand). Toolbar
      pointerdown is prevented (the tablet keyboard stays open). Word + ticked-box count below.
      Save state = a pill (green, pulsing dot while saving). Board bar / paper restyled to match.
+     "DESSINER" (owner asked 2026-12-02: "a version that combines both"): colored first button of
+     the notebook bar (then labelled "Taper"). A second BM.createBoard in OVERLAY mode
+     (js/revision.js part 6c, `.board--overlay`): transparent layer exactly on the text (inside
+     .notebook__page, follows its scroll in "Agrandir"), every À la main tool (pen, highlighter,
+     eraser, colors, sizes, ↶ ↷, Touches multiples, trait droit, 2-finger tap undo, palm
+     rejection) in a bar under the notebook bar (`.notebook__inkbar`); no zoom / photos / pages /
+     Fond: 2 fingers scroll the notes. Off = drawings stay visible, touches go to the text. Saved
+     as `notes.ink = { pages: [{ strokes }] }` (1200-wide units, follows the page width); the page
+     grows to the lowest drawing (`--nb-ink-bottom`, `.has-ink`). Text buttons rest while drawing.
   3. "Docs et photos": photos / PDF. Big photos are shrunk to 2000 px JPEG before saving.
 - Her notes, drawings and files are in IndexedDB (`js/notes-db.js`, database `bm-notes`),
   key `test:ID` or `fiche:ID`. Too big for localStorage. Only on her device.
@@ -310,6 +319,21 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   the board was measured mid-animation and the ink slid away from the pen. A new PRIMARY pointer
   ends any pointer of its kind that lost its "lift" (`forgetStale`, its line is kept). The lift
   point is part of the line. "Trait droit" never fires after a stall (timer late / input pending).
+  NOTHING ELSE STEALS THE PEN (fix 2026-12-02, "it stops writing after a few lines, Rechercher
+  gets highlighted"): on iPad, quick Pencil taps / long press = Safari's select-word / magnifier /
+  Scribble gestures; the Pencil then moved a text selection instead of writing. Now: touchstart /
+  touchmove / touchend preventDefault on the canvas (passive: false), any page selection is
+  removed and a focused text field blurred at each board touch (`guardOutside`), `selectstart`
+  is blocked while she writes (+ 0,8 s), no dblclick / gesturestart. Saves (revision.js
+  `saveWhenIdle`) and cloud pushes (cloud.js queueNote) WAIT while the pen is down
+  (`window.__bmBoardBusy`). Strokes are simplified at the lift (Douglas–Peucker 0,35 unit: same
+  look, 2–3× fewer points) and drawn in batches of same width (fast redraws). Canvases are capped
+  at 12 M pixels (iPad blanks bigger ones).
+  "FOND" button (replaces the old select; owner asked 2026-12-02): pattern Carreaux / Lignes /
+  Points / Uni + paper color Comme le thème / Noir / Bleu nuit / Tableau vert / Blanc / Crème /
+  Bleu ciel / Rose pâle. Saved per note (`board.bg`, `board.paper`); new notes start with the last
+  choice (`bm-board-tools.lastBg / lastPaper`). `data-paper` + `data-tone` (dark / light) on the
+  .board: the ink colors follow the paper (white ink on black paper, dark ink on white).
   Ctrl + wheel / trackpad pinch zooms on a computer, the wheel moves when zoomed. "150 %" pill in
   the corner = back to 100 %. A new test opens at 100 %. Canvas transform + CSS vars --z/--px/--py
   (background squares follow).

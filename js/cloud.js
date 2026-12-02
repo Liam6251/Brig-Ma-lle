@@ -337,7 +337,13 @@
   function queueNote(key) {
     if (!user) return;
     clearTimeout(noteTimers[key]);
-    noteTimers[key] = setTimeout(() => pushNote(key), PUSH_DELAY);
+    // Not while the pen is on the handwriting board: sending a big drawing takes a
+    // moment, and the writing must never stop for it. Sent as soon as she lifts.
+    const go = () => {
+      if (window.__bmBoardBusy) { noteTimers[key] = setTimeout(go, 800); return; }
+      pushNote(key);
+    };
+    noteTimers[key] = setTimeout(go, PUSH_DELAY);
   }
 
   function pushNote(key) {

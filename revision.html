@@ -400,6 +400,10 @@
                  js/revision.js part 6b makes the buttons and the smart lists work. -->
             <div class="notebook" data-notebook>
               <div class="notebook__bar" role="toolbar" aria-label="Mise en forme des notes">
+                <!-- "Dessiner": draw ON the typed notes with every tool of "À la main" (js/revision.js part 6c) -->
+                <div class="notebook__group notebook__group--draw">
+                  <button class="nb-btn nb-btn--draw" type="button" data-nb="draw" aria-pressed="false" title="Dessiner sur tes notes (stylo, surligneur, gomme…)"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span class="nb-btn__label" data-nb-draw-label>Dessiner</span></button>
+                </div>
                 <div class="notebook__group">
                   <button class="nb-btn" type="button" data-nb="bullet" title="Liste à puces (ou tape « - » + espace)"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span class="nb-btn__label">Liste</span></button>
                   <button class="nb-btn" type="button" data-nb="number" title="Liste numérotée (ou tape « 1. » + espace)"><svg class="ic" aria-hidden="true"><use href="#i-numlist"/></svg><span class="nb-btn__label">1, 2, 3</span></button>
