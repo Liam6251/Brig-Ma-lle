@@ -293,9 +293,42 @@
       paper.style.setProperty('--ratio', `${W} / ${pageH()}`);
     }
 
+    /* WHERE IS THE BOARD? (the ink must land exactly under the finger / stylus)
+       - We measure the CANVAS itself, not the paper (the paper has a 1 px border).
+       - While the board opens it is animated (zoom-in, pane-in...): measured at
+         that moment it looks smaller. Before, that small size was kept for good:
+         the ink slid away from the pen (more and more towards the right / bottom).
+         Now, at every touch (ensureFresh) and when an animation ends, the size is
+         checked again and the canvases are rebuilt if it changed.
+       - The position is read again at every touch and every move, so a page
+         that scrolled, or a bar that appeared, never moves the ink. */
+    let built = { w: 0, h: 0 };            // the size the canvases were made for
+    function measure() {
+      const r = live.getBoundingClientRect();
+      // fit = CSS px of the layout per screen px. Not 1 when "Taille du texte" is
+      // bigger (CSS zoom on .content): the photo layer and the photo frame need it.
+      const cssW = parseFloat(getComputedStyle(live).width) || 0;
+      rect = { left: r.left, top: r.top, width: r.width, height: r.height, fit: cssW > 0 && r.width > 0 ? cssW / r.width : 1 };
+      return rect;
+    }
+    // Light version for every move: only the position (the size cannot change while she writes)
+    function syncPos() {
+      if (!rect) return measure();
+      const r = live.getBoundingClientRect();
+      rect.left = r.left;
+      rect.top = r.top;
+      return rect;
+    }
+    // The canvases must match the layout size; if not (a missed resize), build them again
+    function ensureFresh() {
+      measure();
+      if (rect.width && (Math.abs(rect.width - built.w) > 0.5 || Math.abs(rect.height - built.h) > 0.5)) resize();
+    }
+
     function resize() {
-      rect = paper.getBoundingClientRect();
+      measure();
       if (!rect.width) return;
+      built = { w: rect.width, h: rect.height };
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       [main, live].forEach((c) => {
         c.width = Math.round(rect.width * dpr);
@@ -474,8 +507,14 @@
       d.holdAt = pt;
       if (d.straight || d.path < 30) return;          // too short: a dot or a small letter
       if (d.stroke.tool === 'move') return;           // "Déplacer" draws nothing
+      const due = performance.now() + HOLD_MS;
       d.hold = setTimeout(() => {
         if (drawing.get(id) !== d) return;
+        // The browser was busy (or moves are waiting to be read): she may NOT be
+        // still. Never turn her writing into a straight line because of a stall.
+        const late = performance.now() - due > 120;
+        const waiting = navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending();
+        if (late || waiting) { armHold(id, d, d.holdAt || pt); return; }
         d.straight = true;
         const pts = d.stroke.pts;
         // Same thickness all along: the average pressure of the line
@@ -582,9 +621,14 @@
                only one moves   → that one writes, the other is her palm
        - ON = every finger draws its own line at the same time (no zoom).
        With a stylus, touches are always ignored (the stylus is the pen). */
-    const PALM_SIZE = 42;      // a touch at least this big (px) = a palm, not a finger
+    const PALM_SIZE = 80;      // a touch at least this big (px) = a palm, not a finger.
+                               // (A firm fingertip can report 40–60 px on a tablet: with 42 her own
+                               //  finger was taken for a palm and some lines never appeared.)
     const SMALL_PATH = 20;     // moved less than this (board units) = "barely moved"
-    const BOTH = 5;            // px: both touches moved at least this much = a ZOOM
+    const BOTH = 5;            // px: both touches moved at least this much (zoom needs more, see below)
+    const PINCH_MIN = 8;       // px: the distance between the 2 fingers changed this much = a pinch
+    const PAN_MIN = 16;        // px: both fingers travelled this far, about the same = a 2-finger move
+    const ZOOM_LAND_MS = 300;  // the 2 fingers of a zoom land (nearly) together; a hand lands before
     const DECIDE = 24;         // px: one moved this much and the other did not = WRITING
                                // (the moves of the 2 fingers arrive one after the other,
                                //  so we give the second finger a little time to move too)
@@ -610,6 +654,29 @@
       scheduleLive();
     }
 
+    // The kind of each pointer we follow (touch / pen / mouse), to clean up after a lost "lift"
+    const kinds = new Map();
+
+    // A new primary pointer of this kind landed: the old ones of that kind are over.
+    // Lines they were drawing are KEPT (as if they had lifted); the rest is forgotten.
+    function forgetStale(kind) {
+      [...drawing.keys()].forEach((pid) => {
+        if (kinds.get(pid) !== kind) return;
+        endStroke({ pointerId: pid, pointerType: kind, stale: true });
+      });
+      [...blocked].forEach((pid) => { if (kinds.get(pid) === kind) { blocked.delete(pid); kinds.delete(pid); } });
+      if (kind === 'touch') { pending = null; gesture = null; tapWait = null; }
+      if (imgDrag && (imgDrag.touch === (kind === 'touch'))) endImageDrag();   // a photo drag that lost its "lift"
+      if (eraserId !== null && kinds.get(eraserId) === kind) {
+        const gone = eraserId;
+        eraserId = null;
+        kinds.delete(gone);
+        cursorPt = null;
+        if (erasedAny) changed(); else undoStack.pop();
+        drawLiveNow();
+      }
+    }
+
     // The eraser end of a stylus (or its eraser button) erases, whatever the tool
     const penEraser = (e) => e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) === 32);
 
@@ -619,6 +686,14 @@
       const id = e.pointerId;
       const touch = e.pointerType === 'touch';
       const now = performance.now();
+      kinds.set(id, e.pointerType);
+
+      // A PRIMARY pointer = the browser says nothing else of its kind is touching now.
+      // Anything we still remember of that kind lost its "lift" (a system gesture,
+      // a finger that slid off the screen...). Without this clean-up the board
+      // thought a finger was still down and ignored the next lines.
+      if (e.isPrimary) forgetStale(e.pointerType);
+      blocked.delete(id);                                  // a new touch with this id: not ignored any more
 
       // A stylus: from now on touches are the hand. Lines started by a touch are dropped.
       if (e.pointerType === 'pen') {
@@ -634,7 +709,7 @@
       if (!tools.multi && isPalm(e)) { blocked.add(id); return; }
       if (pending || gesture) { blocked.add(id); return; } // a 3rd touch: ignored
       if (imgDrag) { blocked.add(id); return; }           // a photo is being dragged: only that finger
-      rect = paper.getBoundingClientRect();
+      ensureFresh();
 
       // "Déplacer": touching a photo selects it and starts moving it (part 10).
       // Touching the paper elsewhere: no more selection, and the code below
@@ -714,7 +789,14 @@
         t.pts.push(pointFrom(e));
         const ma = dist(pending.a.start, pending.a.now);
         const mb = dist(pending.b.start, pending.b.now);
-        if (ma >= BOTH && mb >= BOTH) {
+        // A real zoom: two fingers that landed TOGETHER and either move apart / together
+        // (pinch) or travel the same distance (2-finger move). A hand resting on the
+        // screen drifts a little while she writes: that is NOT a zoom.
+        const together = Math.abs(pending.b.t0 - pending.a.t0) < ZOOM_LAND_MS;
+        const spread = Math.abs(dist(pending.a.now, pending.b.now) - dist(pending.a.start, pending.b.start));
+        const pinch = ma >= BOTH && mb >= BOTH && spread >= PINCH_MIN;
+        const travel = Math.min(ma, mb) >= PAN_MIN && Math.min(ma, mb) / Math.max(ma, mb) >= 0.5;
+        if (together && (pinch || travel)) {
           // Both move: ZOOM. We remember the board point under the middle of the fingers.
           const mid = [(pending.a.start[0] + pending.b.start[0]) / 2, (pending.a.start[1] + pending.b.start[1]) / 2];
           gesture = {
@@ -752,12 +834,12 @@
       if (!d && id !== eraserId) {
         // Hovering (mouse, or stylus above the screen) with the eraser: move the circle
         if (tools.tool === 'eraser' && e.pointerType !== 'touch') {
-          rect = rect || paper.getBoundingClientRect();
+          syncPos();
           setCursor(pointFrom(e));
         }
         // Hovering a photo with "Déplacer": the mouse shows it can be moved
         if (tools.tool === 'move' && e.pointerType !== 'touch') {
-          rect = paper.getBoundingClientRect();         // fresh: the page may have scrolled
+          syncPos();                                    // fresh: the page may have scrolled
           paper.classList.toggle('is-over-img', !!imageAt(pointFrom(e)));
         }
         return;
@@ -768,6 +850,7 @@
         panWith(d, e);
         return;
       }
+      syncPos();                                          // the board may have moved on screen (scroll, bar)
       // getCoalescedEvents = all the small moves between two frames (smoother lines)
       const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       (events.length ? events : [e]).forEach((ev) => {
@@ -803,6 +886,14 @@
     }
 
     function endStroke(e) {
+      try {
+        endStrokeInner(e);
+      } finally {
+        kinds.delete(e.pointerId);
+      }
+    }
+
+    function endStrokeInner(e) {
       const id = e.pointerId;
       const now = performance.now();
       // The finger that moved a photo lifts (part 10)
@@ -856,6 +947,14 @@
       clearTimeout(d.hold);
       drawing.delete(id);
       if (d.stroke.tool === 'move') { drawLiveNow(); return; }   // "Déplacer": nothing to keep
+      // The place where she LIFTED is part of the line (a fast flick may have no move at all,
+      // or the last move may be a few pixels before the end). A cancelled / lost pointer has none.
+      if (e.type === 'pointerup' && !d.straight && rect && isFinite(e.clientX) && isFinite(e.clientY)) {
+        syncPos();
+        const pt = pointFrom(e);
+        const last = d.stroke.pts[d.stroke.pts.length - 1];
+        if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 1.2) d.stroke.pts.push([pt[0], pt[1], last[2]]);
+      }
       remember();
       page().strokes.push(d.stroke);
       growPage(d.stroke);
@@ -892,7 +991,7 @@
 
     // Computer: Ctrl + wheel (= pinch on a trackpad) zooms. When zoomed, the wheel moves the board.
     live.addEventListener('wheel', (e) => {
-      rect = paper.getBoundingClientRect();
+      ensureFresh();
       // More page than paper (zoomed, or a wide screen in full screen): the wheel moves the board
       const more = view.z > 1.01 || pageH() * s > rect.height + 1;
       if (!e.ctrlKey && !more) return;                   // else the page scrolls as usual
@@ -908,7 +1007,6 @@
 
     live.addEventListener('pointerup', endStroke);
     live.addEventListener('pointercancel', endStroke);
-
     /* "Is the board being touched?" for js/cloud.js: a soft reload (new data
        from another device) must NOT happen while she writes or moves a photo.
        These listeners are added AFTER the ones above, so they run after them. */
@@ -1146,6 +1244,13 @@
     // Redraw when the size changes (rotation, window, "Agrandir")
     if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(paper);
     else window.addEventListener('resize', resize);
+    // An opening animation (zoom-in, pane-in...) just ended: the board now has
+    // its real size, check that the canvases match it (see part 4)
+    ['animationend', 'transitionend'].forEach((type) => document.addEventListener(type, (e) => {
+      if (!e.target || !e.target.contains || !e.target.contains(paper)) return;
+      if (drawing.size || eraserId !== null || pending || gesture || imgDrag) return;   // never while she writes
+      if (live.offsetParent || root.classList.contains('is-focus')) ensureFresh();
+    }, true));
 
     // Redraw with the new colors when the theme changes
     new MutationObserver(() => { readPalette(); redraw(); })
@@ -1173,8 +1278,8 @@
     const normAngle = (a) => round1(((a % 360) + 360) % 360);
     const newImgId = () => 'im' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const selectedImage = () => (selId ? imgs().find((im) => im.id === selId) || null : null);
-    // The canvases are drawn inside the 1 px border of the paper: same tiny correction
-    const fit = () => (rect && rect.width ? paper.clientWidth / rect.width : 1);
+    // Layout px per screen px (1, or less with a bigger "Taille du texte"), measured in part 4
+    const fit = () => (rect && rect.fit) || 1;
     const boardVisible = () => !!root.offsetParent || root.classList.contains('is-focus');
 
     // Saved data can be old or broken (it also comes from her account): keep only good photos
@@ -1503,7 +1608,7 @@
       e.preventDefault();
       if (touchRejected(e)) { e.stopPropagation(); return; }
       e.stopPropagation();
-      rect = paper.getBoundingClientRect();
+      ensureFresh();
       try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       const corner = { nw: [-1, -1], ne: [1, -1], se: [1, 1], sw: [-1, 1] }[handle.dataset.h];
       beginDrag(e, im, corner ? 'resize' : 'rotate');

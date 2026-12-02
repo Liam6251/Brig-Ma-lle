@@ -294,13 +294,22 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   (full screen). Strokes are vectors on a fixed 1200×900 board. Stylus pressure is used, and
   once a stylus is seen the palm (touch) is ignored.
   "TOUCHES MULTIPLES" toggle in the toolbar (owner asked; saved in `bm-board-tools.multi`):
-  Non (default) = ONE touch writes so she can rest her hand: a big contact (≥ 42 px) is ignored,
+  Non (default) = ONE touch writes so she can rest her hand: a big contact (≥ 80 px; was 42, which
+  took her firm fingertip for a palm and lost lines) is ignored,
   a touch landing while she writes is ignored, and if the palm landed first and barely moved
   (< 20 board units) the next finger takes over and the palm's mark is removed.
   Oui = every finger draws its own line (eraser stays one finger).
   ZOOM (only when "Touches multiples" = Non): 2 touches that land before she really writes are
-  "pending": both moved ≥ 5 px → pinch zoom / 2-finger move (100–400 %); one moved 24 px
-  and the other < 5 px → that one writes, the other is the palm; one lifts first → it was a tap (dot).
+  "pending": they landed < 300 ms apart AND (pinch: both moved ≥ 5 px and their distance changed
+  ≥ 8 px, or 2-finger move: both moved ≥ 16 px, about the same) → zoom (100–400 %); otherwise once
+  one moved 24 px → the one that moved more writes, the other is the palm (a resting hand that
+  drifts is NOT a zoom); one lifts first → it was a tap (dot).
+  INPUT SAFETY (fix 2026-12-02, "only 1 line in 2–3 registers, ink not under the pen"):
+  the canvas is measured itself (not the paper and its 1 px border), position re-read on every
+  touch / move, size re-checked at every touch and after any opening animation (`ensureFresh`):
+  the board was measured mid-animation and the ink slid away from the pen. A new PRIMARY pointer
+  ends any pointer of its kind that lost its "lift" (`forgetStale`, its line is kept). The lift
+  point is part of the line. "Trait droit" never fires after a stall (timer late / input pending).
   Ctrl + wheel / trackpad pinch zooms on a computer, the wheel moves when zoomed. "150 %" pill in
   the corner = back to 100 %. A new test opens at 100 %. Canvas transform + CSS vars --z/--px/--py
   (background squares follow).
