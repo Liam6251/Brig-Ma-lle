@@ -41,13 +41,17 @@
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/revision.css">
+  <link rel="stylesheet" href="css/note-page-images.css">
+  <link rel="stylesheet" href="css/board-images.css">
   <script src="js/common.js" defer></script>
   <!-- The account (Firebase): sign in once, same data on every device -->
   <script src="js/cloud-config.js" defer></script>
   <script src="js/cloud.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/notes-db.js" defer></script>
+  <script src="js/note-images.js" defer></script>
   <script src="js/board.js" defer></script>
+  <script src="js/note-page-images.js" defer></script>
   <script src="js/revisions.js" defer></script>
   <script src="js/notifs.js" defer></script>
   <script src="js/revision.js" defer></script>
@@ -402,11 +406,43 @@
                   <button class="nb-btn" type="button" data-nb="todo" title="À cocher (ou tape « [] » + espace). Touche ☐ pour cocher."><svg class="ic" aria-hidden="true"><use href="#i-checkbox"/></svg><span class="nb-btn__label">À cocher</span></button>
                   <button class="nb-btn" type="button" data-nb="title" title="Titre en majuscules"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg><span class="nb-btn__label">Titre</span></button>
                 </div>
+                <!-- Colors: text color + Stabilo (highlighter). Each opens a small window of colors. -->
+                <div class="notebook__group">
+                  <button class="nb-btn" type="button" data-nb="colors" title="Couleur du texte" aria-haspopup="true" aria-expanded="false"><span class="nb-colorA" aria-hidden="true">A<span class="nb-colorA__bar" data-nb-curbar></span></span><span class="nb-btn__label">Couleur</span></button>
+                  <div class="nb-pop" data-nb-pop="colors" role="group" aria-label="Couleur du texte" hidden>
+                    <div class="nb-pop__row">
+                      <button class="nb-sw" type="button" data-nb="color" data-v="" title="Noir (couleur normale)" aria-label="Noir (couleur normale)"></button>
+                      <button class="nb-sw" type="button" data-nb="color" data-v="red" title="Rouge" aria-label="Rouge"></button>
+                      <button class="nb-sw" type="button" data-nb="color" data-v="orange" title="Orange" aria-label="Orange"></button>
+                      <button class="nb-sw" type="button" data-nb="color" data-v="green" title="Vert" aria-label="Vert"></button>
+                      <button class="nb-sw" type="button" data-nb="color" data-v="blue" title="Bleu" aria-label="Bleu"></button>
+                      <button class="nb-sw" type="button" data-nb="color" data-v="purple" title="Violet" aria-label="Violet"></button>
+                      <button class="nb-sw" type="button" data-nb="color" data-v="pink" title="Rose" aria-label="Rose"></button>
+                    </div>
+                    <button class="nb-pop__item" type="button" data-nb="uncolor"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg>Effacer les couleurs</button>
+                  </div>
+                  <button class="nb-btn" type="button" data-nb="stabilo" title="Stabilo (surligneur)" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><span class="nb-hl" aria-hidden="true"><svg class="ic"><use href="#i-marker"/></svg><span class="nb-hl__dot" data-nb-hldot></span></span><span class="nb-btn__label">Stabilo</span></button>
+                  <div class="nb-pop" data-nb-pop="stabilo" role="group" aria-label="Couleur du Stabilo" hidden>
+                    <div class="nb-pop__row">
+                      <button class="nb-sw nb-sw--hl" type="button" data-nb="hl" data-v="yellow" title="Jaune" aria-label="Stabilo jaune"></button>
+                      <button class="nb-sw nb-sw--hl" type="button" data-nb="hl" data-v="green" title="Vert" aria-label="Stabilo vert"></button>
+                      <button class="nb-sw nb-sw--hl" type="button" data-nb="hl" data-v="pink" title="Rose" aria-label="Stabilo rose"></button>
+                      <button class="nb-sw nb-sw--hl" type="button" data-nb="hl" data-v="blue" title="Bleu" aria-label="Stabilo bleu"></button>
+                      <button class="nb-sw nb-sw--hl" type="button" data-nb="hl" data-v="orange" title="Orange" aria-label="Stabilo orange"></button>
+                      <button class="nb-sw nb-sw--hl" type="button" data-nb="hl" data-v="purple" title="Violet" aria-label="Stabilo violet"></button>
+                    </div>
+                    <button class="nb-pop__item" type="button" data-nb="hl" data-v="erase"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg>Gomme (enlève le Stabilo)</button>
+                  </div>
+                </div>
                 <div class="notebook__group">
                   <button class="nb-btn nb-btn--icon" type="button" data-nb="outdent" title="Moins en retrait" aria-label="Moins en retrait"><svg class="ic" aria-hidden="true"><use href="#i-outdent"/></svg></button>
                   <button class="nb-btn nb-btn--icon" type="button" data-nb="indent" title="Plus en retrait (Tab)" aria-label="Plus en retrait"><svg class="ic" aria-hidden="true"><use href="#i-indent"/></svg></button>
                   <button class="nb-btn nb-btn--icon nb-btn--text" type="button" data-nb="arrow" title="Flèche → (ou tape « -> »)" aria-label="Insérer une flèche">→</button>
                   <button class="nb-btn nb-btn--icon" type="button" data-nb="date" title="Date du jour" aria-label="Insérer la date du jour"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+                </div>
+                <!-- A photo in the text (js/note-page-images.js); paste / drop a photo works too -->
+                <div class="notebook__group">
+                  <button class="nb-btn" type="button" data-nb="image" title="Ajouter une image (tu peux aussi coller ou glisser une photo)"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span class="nb-btn__label">Image</span></button>
                 </div>
                 <div class="notebook__group notebook__group--end">
                   <button class="nb-btn nb-btn--icon nb-btn--text" type="button" data-nb="smaller" title="Texte plus petit" aria-label="Texte plus petit">A<small>−</small></button>
@@ -415,8 +451,9 @@
                 </div>
               </div>
               <div class="notebook__page">
-                <label class="sr-only" for="note-text">Mes notes</label>
-                <textarea class="note-text" id="note-text" data-note-text spellcheck="true" autocapitalize="sentences" placeholder="Écris tes notes ici…&#10;&#10;- puis espace = une liste&#10;[] puis espace = une case à cocher&#10;Tout s’enregistre tout seul."></textarea>
+                <!-- The page: an editable box (js/revision.js part 6b draws the text and its colors in it).
+                     Nothing between the tags: an empty box shows the placeholder (CSS :empty). -->
+                <div class="note-text" id="note-text" data-note-text role="textbox" aria-multiline="true" aria-label="Mes notes" contenteditable="false" spellcheck="true" autocapitalize="sentences" translate="no" data-placeholder="Écris tes notes ici…&#10;&#10;- puis espace = une liste&#10;[] puis espace = une case à cocher&#10;Tout s’enregistre tout seul."></div>
               </div>
               <p class="notebook__foot" data-nb-count aria-live="off"></p>
             </div>

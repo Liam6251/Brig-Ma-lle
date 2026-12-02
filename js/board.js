@@ -21,7 +21,17 @@
            end of a line → it becomes straight (almost flat = perfectly flat)
          · tap with 2 FINGERS = undo (one touch mode)
          · the eraser shows a circle; the eraser end of a stylus erases
-         · computer keys: P = stylo, S = surligneur, G = gomme
+         · computer keys: P = stylo, S = surligneur, G = gomme, M = déplacer
+     - PHOTOS on a page (part 10): button "Image" (or paste / drop a
+       picture). Tool "Déplacer": touch a photo to select it, drag to move,
+       corners = bigger / smaller, round handle on top = turn it, small bar
+       = premier plan / arrière-plan / dupliquer / supprimer (with "Annuler").
+       Double tap = as wide as the page. Keys: Suppr = delete the selected
+       photo, Échap = no more selection. The ink is drawn ABOVE the photos.
+       The photo FILES are kept by js/note-images.js (BM.noteImages); the
+       board only keeps where they sit:
+         page.images = [{ id, f, x, y, w, h, r }]   (board units, r = degrees,
+         f = the file id, the last one of the list is in front)
 
    HOW IT WORKS
    A drawing is saved as a list of "strokes" (one stroke = the finger
@@ -33,7 +43,10 @@
 
    USE (in js/revision.js):
      const board = BM.createBoard(element, { onChange: (data) => save(data) });
-     board.load({ bg: 'grid', pages: [{ strokes: [] }] });
+     board.load({ bg: 'grid', pages: [{ strokes: [], images: [] }] });
+     board.setNoteKey('test:ab12');   // where the photos are kept (BM.noteImages)
+     board.addImages(files);          // File[] → photos on the current page
+     board.release();                 // leaving the note: no selection, no <img> left
    ============================================================= */
 (function () {
   'use strict';
@@ -66,6 +79,19 @@
     { key: 'blank', name: 'Vide' }
   ];
   const TOOLS_KEY = 'bm-board-tools';    // her last tool / color / size
+  // Photos (part 10), in board units
+  const IMG_MIN = 60;                    // smallest photo width
+  const IMG_START = W * 0.45;            // a new photo is at most this wide
+  const IMG_MAX_PER_PAGE = 60;           // more than this in a save = broken data
+  const ROT_SNAP = 4;                    // degrees: near 0 / 90 / 180 / 270 = exactly that
+  const DOUBLE_TAP_MS = 350;             // 2 taps on a photo within this time = double tap
+
+  // Small drawings (inline SVG) for the new buttons, same style as the sprite
+  const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const ICON_FRONT = svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>');
+  const ICON_BACK = svg('<rect x="4" y="4" width="12" height="12" rx="2"/><path d="M20 8v10a2 2 0 0 1-2 2H8"/>');
+  const ICON_DUP = svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/><path d="M14 11v6M11 14h6"/>');
+  const ICON_ROTATE = svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>');
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
@@ -73,7 +99,7 @@
     const onChange = (options && options.onChange) || function () {};
 
     /* ---------- 1. STATE ---------- */
-    let data = { bg: 'grid', pages: [{ strokes: [] }] };
+    let data = { bg: 'grid', pages: [{ strokes: [], images: [] }] };
     let pageIndex = 0;
     let undoStack = [];                  // older versions of the page (for ↶)
     let redoStack = [];                  // versions removed by ↶ (for ↷)
@@ -96,6 +122,9 @@
     } catch (e) { /* ignore */ }
     const okColor = (c) => COLORS.some((x) => x.key === c);
     const okSize = (n) => n === 1 || n === 2 || n === 3;
+    // "Déplacer" is not kept for next time: the board always opens ready to write
+    if (!['pen', 'hl'].includes(tools.lastDraw)) tools.lastDraw = 'pen';
+    if (tools.tool === 'move') tools.tool = tools.lastDraw;
     if (!['pen', 'hl', 'eraser'].includes(tools.tool)) tools.tool = 'pen';
     ['pen', 'hl'].forEach((t) => {
       if (!okColor(tools[t].color)) tools[t].color = t === 'hl' ? 'yellow' : 'ink';
@@ -103,13 +132,26 @@
     });
     if (!okSize(tools.eraser.size)) tools.eraser.size = 2;
 
-    // Change tool: it brings back its own color and size
+    // Photos (part 10)
+    let noteKey = null;                  // the note the photos belong to ("test:ID"...)
+    let selId = null;                    // id of the selected photo (null = none)
+    let imgDrag = null;                  // a photo being moved / resized / turned
+    let imgFrame = 0;                    // one screen update per frame while dragging
+    let lastTap = null;                  // { id, t }: to see a double tap on a photo
+    const added = new Set();             // files added during this visit (see sweepAdded)
+    const limboPages = new Set();        // deleted pages whose "Annuler" is still possible
+    const limboImgs = new Set();         // deleted photos whose "Annuler" is still possible
+
+    // Change tool: it brings back its own color and size.
+    // "move" (Déplacer, for photos) has no color / size: it keeps the last ones.
     function useTool(t) {
       tools.tool = t;
+      if (t !== 'move') deselectImage();          // the photo frame only lives in "Déplacer"
       const mem = tools[t];
+      if (!mem) return;
       if (mem.color) tools.color = mem.color;
       tools.size = mem.size;
-      if (t !== 'eraser') tools.lastDraw = t;   // a color picked while erasing goes back to this tool
+      if (t === 'pen' || t === 'hl') tools.lastDraw = t;   // a color picked while erasing goes back to this tool
     }
     useTool(tools.tool);
 
@@ -144,6 +186,8 @@
           ${toolBtn('pen', 'Stylo', 'pen')}
           ${toolBtn('hl', 'Surligneur', 'marker')}
           ${toolBtn('eraser', 'Gomme', 'eraser')}
+          ${toolBtn('move', 'Déplacer', 'hand')}
+          <button class="tool" type="button" data-img-add title="Ajouter une image" aria-label="Ajouter une image">${icon('image')}<span class="tool__label">Image</span></button>
         </div>
         <div class="board__group board__colors" role="radiogroup" aria-label="Couleur">
           ${COLORS.map((c) => `<button class="ink-dot ink-dot--${c.key}" type="button" role="radio" data-color="${c.key}" aria-checked="false" aria-label="${c.name}" title="${c.name}"></button>`).join('')}
@@ -176,8 +220,26 @@
       </button>
 
       <div class="board__paper" data-paper>
+        <!-- Photos: UNDER the two canvases, so the ink is drawn above them -->
+        <div class="board__imgs" data-imgs aria-hidden="true"></div>
         <canvas class="board__canvas" data-main aria-hidden="true"></canvas>
         <canvas class="board__canvas board__canvas--live" data-live role="img" aria-label="Tableau pour écrire à la main"></canvas>
+        <!-- Frame around the selected photo (tool "Déplacer"): corners, turn handle, small bar -->
+        <div class="board__sel" data-sel hidden>
+          <div class="board__sel-box" data-sel-box>
+            <span class="board__handle board__handle--nw" data-h="nw" aria-hidden="true"></span>
+            <span class="board__handle board__handle--ne" data-h="ne" aria-hidden="true"></span>
+            <span class="board__handle board__handle--se" data-h="se" aria-hidden="true"></span>
+            <span class="board__handle board__handle--sw" data-h="sw" aria-hidden="true"></span>
+            <span class="board__handle board__handle--rot" data-h="rot" aria-hidden="true" title="Tourner">${ICON_ROTATE}</span>
+          </div>
+          <div class="board__sel-menu" data-sel-menu role="toolbar" aria-label="Image sélectionnée">
+            <button class="board__sel-btn" type="button" data-img-act="front" aria-label="Au premier plan" title="Au premier plan">${ICON_FRONT}</button>
+            <button class="board__sel-btn" type="button" data-img-act="back" aria-label="À l’arrière-plan" title="À l’arrière-plan">${ICON_BACK}</button>
+            <button class="board__sel-btn" type="button" data-img-act="dup" aria-label="Dupliquer l’image" title="Dupliquer">${ICON_DUP}</button>
+            <button class="board__sel-btn board__sel-btn--danger" type="button" data-img-act="del" aria-label="Supprimer l’image" title="Supprimer (Suppr)">${icon('trash')}</button>
+          </div>
+        </div>
         <!-- Shows when zoomed: "150 %", a tap goes back to 100 % -->
         <button class="board__zoom" type="button" data-zoom-reset hidden aria-label="Revenir à 100 %">
           <span data-zoom-text>100 %</span>${icon('shrink')}
@@ -198,6 +260,10 @@
     const live = $('[data-live]');
     const mainCtx = main.getContext('2d');
     const liveCtx = live.getContext('2d');
+    const imgLayer = $('[data-imgs]');
+    const selEl = $('[data-sel]');
+    const selBox = $('[data-sel-box]');
+    const selMenu = $('[data-sel-menu]');
 
     const page = () => data.pages[pageIndex];
 
@@ -235,6 +301,7 @@
         c.width = Math.round(rect.width * dpr);
         c.height = Math.round(rect.height * dpr);
       });
+      menuSize = null;                     // the photo bar may have a new size (part 10)
       applyView();
       redraw();
     }
@@ -262,6 +329,8 @@
       const zoomed = view.z > 1.01;
       $('[data-zoom-reset]').hidden = !zoomed;
       $('[data-zoom-text]').textContent = `${Math.round(view.z * 100)} %`;
+      placeLayer();                        // the photos follow the zoom (part 10)
+      placeSel();
     }
 
     // Zoom to "z", keeping the point under (cx, cy) in the same place
@@ -369,7 +438,8 @@
     // The "live" layer = every line being drawn right now (one per finger)
     function drawLiveNow() {
       clear(liveCtx);
-      drawing.forEach((d) => drawStroke(liveCtx, d.stroke));
+      // A finger in "Déplacer" never draws (it moves the board instead)
+      drawing.forEach((d) => { if (d.stroke.tool !== 'move') drawStroke(liveCtx, d.stroke); });
       drawCursor();
     }
 
@@ -403,6 +473,7 @@
       clearTimeout(d.hold);
       d.holdAt = pt;
       if (d.straight || d.path < 30) return;          // too short: a dot or a small letter
+      if (d.stroke.tool === 'move') return;           // "Déplacer" draws nothing
       d.hold = setTimeout(() => {
         if (drawing.get(id) !== d) return;
         d.straight = true;
@@ -426,27 +497,40 @@
 
 
     /* ---------- 6. UNDO / REDO ----------
-       Before each change we keep a copy of the list of strokes. */
+       Before each change we keep a copy of the page: its list of strokes
+       AND its photos ({ strokes, images }). The photos are COPIED one by
+       one, because moving a photo changes its x / y in place. */
+    const copyImages = (list) => (list || []).map((im) => Object.assign({}, im));
+    const snapshot = () => ({ strokes: page().strokes.slice(), images: copyImages(page().images) });
+
     function remember() {
-      undoStack.push(page().strokes.slice());
+      undoStack.push(snapshot());
       if (undoStack.length > 60) undoStack.shift();
       redoStack = [];
     }
 
-    function undo() {
-      if (!undoStack.length) return;
-      redoStack.push(page().strokes);
-      page().strokes = undoStack.pop();
+    // Put a snapshot back on the page (undo / redo)
+    function restore(snap) {
+      page().strokes = snap.strokes;
+      page().images = snap.images || [];
       redraw();
+      renderImages();
+      // The selected photo may not exist in this snapshot: no stale selection
+      // (it would swallow Backspace / Escape)
+      if (selId && !selectedImage()) deselectImage();
       changed();
     }
 
+    function undo() {
+      if (!undoStack.length || imgDrag) return;      // not while a photo is being dragged
+      redoStack.push({ strokes: page().strokes, images: page().images });
+      restore(undoStack.pop());
+    }
+
     function redo() {
-      if (!redoStack.length) return;
-      undoStack.push(page().strokes);
-      page().strokes = redoStack.pop();
-      redraw();
-      changed();
+      if (!redoStack.length || imgDrag) return;
+      undoStack.push({ strokes: page().strokes, images: page().images });
+      restore(redoStack.pop());
     }
 
     function changed() {
@@ -542,11 +626,24 @@
         pending = null;
         gesture = null;
         drawing.forEach((d, pid) => { if (d.touch) dropPointer(pid); });
+        // A finger was moving a photo: that was the hand, put the photo back
+        // (otherwise "a photo is being dragged" would block the stylus)
+        if (imgDrag && imgDrag.touch) cancelImageDrag();
       }
       if (touch && penSeen) { blocked.add(id); return; }  // palm rejection (stylus)
       if (!tools.multi && isPalm(e)) { blocked.add(id); return; }
       if (pending || gesture) { blocked.add(id); return; } // a 3rd touch: ignored
+      if (imgDrag) { blocked.add(id); return; }           // a photo is being dragged: only that finger
       rect = paper.getBoundingClientRect();
+
+      // "Déplacer": touching a photo selects it and starts moving it (part 10).
+      // Touching the paper elsewhere: no more selection, and the code below
+      // goes on as usual (2 fingers = zoom), but nothing is ever drawn.
+      if (tools.tool === 'move' && !penEraser(e) && drawing.size === 0 && eraserId === null) {
+        const hit = imageAt(pointFrom(e));
+        if (hit) { startMove(e, hit); return; }
+        deselectImage();
+      }
 
       // Something is already touching the board
       const busy = drawing.size > 0 || eraserId !== null;
@@ -593,11 +690,21 @@
     });
 
     // Mouse / stylus hovering with the eraser: show the circle. Leaving: hide it.
-    live.addEventListener('pointerleave', () => { if (cursorPt) setCursor(null); });
+    live.addEventListener('pointerleave', () => {
+      if (cursorPt) setCursor(null);
+      paper.classList.remove('is-over-img');
+    });
 
     live.addEventListener('pointermove', (e) => {
       const id = e.pointerId;
       if (blocked.has(id)) return;
+
+      // A photo is being moved by this finger (part 10)
+      if (imgDrag && id === imgDrag.id) {
+        e.preventDefault();
+        dragImage(e);
+        return;
+      }
 
       // 2 touches, not sure yet: zoom, or palm + finger?
       if (pending && (id === pending.a.id || id === pending.b.id)) {
@@ -648,9 +755,19 @@
           rect = rect || paper.getBoundingClientRect();
           setCursor(pointFrom(e));
         }
+        // Hovering a photo with "Déplacer": the mouse shows it can be moved
+        if (tools.tool === 'move' && e.pointerType !== 'touch') {
+          rect = paper.getBoundingClientRect();         // fresh: the page may have scrolled
+          paper.classList.toggle('is-over-img', !!imageAt(pointFrom(e)));
+        }
         return;
       }
       e.preventDefault();
+      // "Déplacer" on an empty spot: one finger moves the board (when there is more to see)
+      if (d && d.stroke.tool === 'move') {
+        panWith(d, e);
+        return;
+      }
       // getCoalescedEvents = all the small moves between two frames (smoother lines)
       const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       (events.length ? events : [e]).forEach((ev) => {
@@ -688,6 +805,11 @@
     function endStroke(e) {
       const id = e.pointerId;
       const now = performance.now();
+      // The finger that moved a photo lifts (part 10)
+      if (imgDrag && id === imgDrag.id) {
+        endImageDrag();
+        return;
+      }
       // The 2nd finger of a 2-finger tap lifts quickly too → undo
       if (tapWait && id === tapWait.id) {
         blocked.delete(id);
@@ -733,6 +855,7 @@
       if (!d) return;
       clearTimeout(d.hold);
       drawing.delete(id);
+      if (d.stroke.tool === 'move') { drawLiveNow(); return; }   // "Déplacer": nothing to keep
       remember();
       page().strokes.push(d.stroke);
       growPage(d.stroke);
@@ -785,6 +908,14 @@
 
     live.addEventListener('pointerup', endStroke);
     live.addEventListener('pointercancel', endStroke);
+
+    /* "Is the board being touched?" for js/cloud.js: a soft reload (new data
+       from another device) must NOT happen while she writes or moves a photo.
+       These listeners are added AFTER the ones above, so they run after them. */
+    function updateBusy() {
+      window.__bmBoardBusy = !!(drawing.size || imgDrag || eraserId !== null || pending || gesture);
+    }
+    ['pointerdown', 'pointerup', 'pointercancel'].forEach((type) => live.addEventListener(type, updateBusy));
     // No right-click menu / magnifier on the board
     live.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -819,9 +950,12 @@
       pageIndex = Math.max(0, Math.min(index, data.pages.length - 1));
       undoStack = [];
       redoStack = [];
+      sweepAdded();                                       // photos only kept by ↶ / ↷ are gone now
+      deselectImage();
       disarmDelete();
       setPaperShape();
       view.y = 0;                                         // a new page starts at its top
+      renderImages();
       if (rect && rect.width) applyView();
       redraw();
       updateBar();
@@ -870,12 +1004,24 @@
       if (b.dataset.tool) {
         useTool(b.dataset.tool);
         if (tools.tool !== 'eraser' && cursorPt) setCursor(null);
+      } else if (b.dataset.imgAct) {
+        // A palm / touch rejected on pointerdown (see part 10) must not act
+        if (barBlocked) { barBlocked = false; return; }
+        imageAction(b.dataset.imgAct);                    // small bar of the selected photo
+        return;
+      } else if (b.hasAttribute('data-img-add')) {
+        // The file window must open during the click itself (browser rule)
+        if (!BM.noteImages) return;
+        if (!noteKey) { if (BM.toast) BM.toast('Ouvre une note pour ajouter une image.'); return; }
+        BM.noteImages.pick(true).then(addImages);
+        return;
       } else if (b.dataset.color) {
-        // Picking a color while erasing = back to the last pen / highlighter
-        if (tools.tool === 'eraser') useTool(tools.lastDraw || 'pen');
+        // Picking a color while erasing / moving = back to the last pen / highlighter
+        if (tools.tool === 'eraser' || tools.tool === 'move') useTool(tools.lastDraw || 'pen');
         tools.color = b.dataset.color;
         tools[tools.tool].color = tools.color;            // this tool remembers it
       } else if (b.dataset.size) {
+        if (tools.tool === 'move') useTool(tools.lastDraw || 'pen');
         tools.size = Number(b.dataset.size);
         tools[tools.tool].size = tools.size;
       } else if (b.hasAttribute('data-zoom-reset')) {
@@ -922,7 +1068,7 @@
       } else if (b.hasAttribute('data-page-next')) {
         goToPage(pageIndex + 1);
       } else if (b.hasAttribute('data-page-add')) {
-        data.pages.splice(pageIndex + 1, 0, { strokes: [] });
+        data.pages.splice(pageIndex + 1, 0, { strokes: [], images: [] });
         goToPage(pageIndex + 1);
         changed();
       } else if (b.hasAttribute('data-page-delete')) {
@@ -935,17 +1081,28 @@
         disarmDelete();
         const removedAt = pageIndex;
         const removedPage = data.pages.splice(pageIndex, 1)[0];
+        const removedData = data;
+        limboPages.add(removedPage);                      // its photos wait for the message to close
         goToPage(pageIndex);
         changed();
         if (BM.toast) {
           BM.toast('Page supprimée.', {
             action: 'Annuler',
             onAction: () => {
+              if (data !== removedData) return;           // another note was opened since
               data.pages.splice(removedAt, 0, removedPage);   // back at the same place
               goToPage(removedAt);
               changed();
+            },
+            // Message closed: not brought back → its photo files are deleted for good
+            onClose: (undone) => {
+              limboPages.delete(removedPage);
+              // (page hidden / closing: the note may not be saved yet, an orphan file is harmless)
+              if (!undone && document.visibilityState !== 'hidden') dropFiles(removedPage.images);
             }
           });
+        } else {
+          limboPages.delete(removedPage);
         }
       }
       saveTools();
@@ -966,12 +1123,20 @@
       if (tag === 'select' || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = (e.key || '').toLowerCase();
+      const keyTools = { p: 'pen', s: 'hl', g: 'eraser', m: 'move' };
       if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
-      // P = stylo, S = surligneur, G = gomme (keyboard of a tablet or a computer)
-      else if (!mod && !e.altKey && ({ p: 'pen', s: 'hl', g: 'eraser' })[k]) {
+      // A photo is selected: Suppr / ⌫ = delete it, Échap = no more selection
+      else if (selId && !mod && (k === 'delete' || k === 'backspace')) { e.preventDefault(); imageAction('del'); }
+      else if (selId && k === 'escape') {
         e.preventDefault();
-        useTool(({ p: 'pen', s: 'hl', g: 'eraser' })[k]);
+        e.stopImmediatePropagation();       // Échap only removes the frame (does not close the board)
+        deselectImage();
+      }
+      // P = stylo, S = surligneur, G = gomme, M = déplacer (keyboard of a tablet or a computer)
+      else if (!mod && !e.altKey && keyTools[k]) {
+        e.preventDefault();
+        useTool(keyTools[k]);
         if (tools.tool !== 'eraser' && cursorPt) setCursor(null);
         saveTools();
         updateBar();
@@ -987,13 +1152,643 @@
       .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 
+    /* ---------- 10. PHOTOS ON THE PAGE ----------
+       Each page has a list of photos: page.images = [{ id, f, x, y, w, h, r }]
+         id = this photo on the page, f = its FILE (kept by BM.noteImages),
+         x / y = top-left corner, w / h = size (board units, like the ink),
+         r = how much it is turned (degrees). Last of the list = in front.
+       The photos are real <img> in a layer UNDER the canvases: the ink is
+       always drawn above them. That layer gets the same zoom / shift as the
+       canvases (one CSS transform), so ink and photos never slide apart.
+       The selected photo gets a frame ABOVE the canvases (corners, turn
+       handle, small bar). Only transform is changed while dragging (60 fps). */
+    const imgEls = new Map();            // photo id → its <img> (or "loading" box)
+    const askedFor = new Set();          // files we already tried to load again
+    let menuSize = null;                 // size of the small bar (measured once when shown)
+
+    const imgs = () => page().images || (page().images = []);
+    const isNum = (v) => typeof v === 'number' && isFinite(v);
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const round1 = (v) => Math.round(v * 10) / 10;
+    const normAngle = (a) => round1(((a % 360) + 360) % 360);
+    const newImgId = () => 'im' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const selectedImage = () => (selId ? imgs().find((im) => im.id === selId) || null : null);
+    // The canvases are drawn inside the 1 px border of the paper: same tiny correction
+    const fit = () => (rect && rect.width ? paper.clientWidth / rect.width : 1);
+    const boardVisible = () => !!root.offsetParent || root.classList.contains('is-focus');
+
+    // Saved data can be old or broken (it also comes from her account): keep only good photos
+    function cleanImages(list) {
+      if (!Array.isArray(list)) return [];
+      const out = [];
+      const seen = new Set();
+      list.slice(0, IMG_MAX_PER_PAGE).forEach((im) => {
+        if (!im || typeof im !== 'object') return;
+        if (typeof im.f !== 'string' || !im.f || im.f.length > 200) return;
+        if (![im.x, im.y, im.w, im.h].every(isNum)) return;
+        if (im.w < 1 || im.h < 1 || im.w > W * 4 || im.h > H * 16) return;
+        let id = typeof im.id === 'string' && im.id && im.id.length <= 60 ? im.id : newImgId();
+        if (seen.has(id)) id = newImgId();            // two photos must never share an id
+        seen.add(id);
+        out.push({
+          id, f: im.f,
+          x: round1(clamp(im.x, -W, W * 2)), y: round1(clamp(im.y, -H * 4, H * 8)),
+          w: round1(im.w), h: round1(im.h),
+          r: isNum(im.r) ? normAngle(im.r) : 0
+        });
+      });
+      return out;
+    }
+
+    /* -- Showing the photos -- */
+
+    // The layer gets the zoom / shift of the canvases (called by applyView)
+    function placeLayer() {
+      if (!rect || !rect.width) return;
+      const f = fit();
+      const k = s * view.z * f;
+      const h = `${pageH()}px`;
+      if (imgLayer.style.height !== h) imgLayer.style.height = h;
+      imgLayer.style.transform = `translate(${(view.x * f).toFixed(2)}px, ${(view.y * f).toFixed(2)}px) scale(${k.toFixed(5)})`;
+    }
+
+    // One photo: size + place + angle (translate then rotate around its middle)
+    function placeImgEl(el, im) {
+      el.style.width = `${im.w}px`;
+      el.style.height = `${im.h}px`;
+      el.style.transform = `translate(${im.x}px, ${im.y}px) rotate(${im.r || 0}deg)`;
+    }
+
+    // Build the photos of the current page again (page change, add, delete, undo...)
+    function renderImages() {
+      imgLayer.textContent = '';
+      imgEls.clear();
+      let missing = false;
+      imgs().forEach((im) => {
+        const url = BM.noteImages ? BM.noteImages.url(im.f) : null;
+        let el;
+        if (url) {
+          el = document.createElement('img');
+          el.className = 'board__img';
+          el.alt = '';
+          el.draggable = false;
+          el.decoding = 'async';
+          el.src = url;
+        } else {
+          // File not here yet (still downloading from her account): a soft box
+          el = document.createElement('div');
+          el.className = 'board__img board__img--wait';
+          el.textContent = 'Image en cours de chargement…';
+          missing = true;
+        }
+        placeImgEl(el, im);
+        imgLayer.appendChild(el);
+        imgEls.set(im.id, el);
+      });
+      if (missing) loadMissing();
+      placeLayer();
+      placeSel();
+    }
+
+    // Some files were not ready: ask BM.noteImages once more, then show them
+    function loadMissing() {
+      if (!noteKey || !BM.noteImages) return;
+      const todo = imgs().filter((im) => !BM.noteImages.url(im.f) && !askedFor.has(im.f));
+      if (!todo.length) return;
+      todo.forEach((im) => askedFor.add(im.f));
+      const key = noteKey;
+      BM.noteImages.load(key).then(() => {
+        if (key === noteKey && todo.some((im) => BM.noteImages.url(im.f))) renderImages();
+      });
+    }
+
+    /* -- Selection frame -- */
+
+    function selectImage(id) {
+      selId = id;
+      placeSel();
+    }
+
+    function deselectImage() {
+      if (!selId) return;            // (also called before the HTML exists: stop here)
+      selId = null;
+      lastTap = null;
+      selEl.hidden = true;
+    }
+
+    // Put the frame on the selected photo (screen px, inside the paper)
+    function placeSel() {
+      const im = selectedImage();
+      if (!im || tools.tool !== 'move' || !rect || !rect.width) {
+        if (!selEl.hidden) selEl.hidden = true;
+        return;
+      }
+      if (selEl.hidden) {
+        selEl.hidden = false;
+        menuSize = null;             // measure the small bar again now that it shows
+      }
+      const f = fit();
+      const k = s * view.z * f;      // screen px per board unit
+      const w = im.w * k;
+      const h = im.h * k;
+      const cx = view.x * f + (im.x + im.w / 2) * k;
+      const cy = view.y * f + (im.y + im.h / 2) * k;
+      selBox.style.width = `${w.toFixed(1)}px`;
+      selBox.style.height = `${h.toFixed(1)}px`;
+      selBox.style.transform = `translate(${(cx - w / 2).toFixed(1)}px, ${(cy - h / 2).toFixed(1)}px) rotate(${im.r || 0}deg)`;
+      placeMenu(im, cx, cy, w, h);
+    }
+
+    // The small bar goes under the photo (or above it), always inside the paper
+    function placeMenu(im, cx, cy, w, h) {
+      if (!menuSize) menuSize = { w: selMenu.offsetWidth, h: selMenu.offsetHeight };
+      const pw = paper.clientWidth;
+      const ph = paper.clientHeight;
+      const rad = (im.r || 0) * Math.PI / 180;
+      // half height of the turned photo (its box on screen)
+      const ey = Math.abs(w / 2 * Math.sin(rad)) + Math.abs(h / 2 * Math.cos(rad));
+      const GAP = 14;
+      let top = cy + ey + GAP;
+      if (top + menuSize.h > ph - 8) top = cy - ey - GAP - 44 - menuSize.h;   // above (room for the turn handle)
+      top = clamp(top, 8, Math.max(8, ph - menuSize.h - 8));
+      const left = clamp(cx - menuSize.w / 2, 8, Math.max(8, pw - menuSize.w - 8));
+      selMenu.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    }
+
+    /* -- Which photo is under the finger? --
+       The point is turned back by the photo's angle (around its middle),
+       then it is a simple "inside the rectangle?" test. Front photos first. */
+    function hitImage(im, pt) {
+      const rad = (im.r || 0) * Math.PI / 180;
+      const dx = pt[0] - (im.x + im.w / 2);
+      const dy = pt[1] - (im.y + im.h / 2);
+      const lx = dx * Math.cos(rad) + dy * Math.sin(rad);
+      const ly = -dx * Math.sin(rad) + dy * Math.cos(rad);
+      return Math.abs(lx) <= im.w / 2 && Math.abs(ly) <= im.h / 2;
+    }
+
+    function imageAt(pt) {
+      const list = imgs();
+      for (let i = list.length - 1; i >= 0; i--) if (hitImage(list[i], pt)) return list[i];
+      return null;
+    }
+
+    /* -- Dragging: move (finger on the photo), resize (corner), turn (top handle) -- */
+
+    function beginDrag(e, im, mode) {
+      imgDrag = {
+        id: e.pointerId, mode, im,
+        touch: e.pointerType === 'touch',
+        pt0: pointFrom(e),
+        screen0: [e.clientX, e.clientY],
+        start: { x: im.x, y: im.y, w: im.w, h: im.h, r: im.r || 0 },
+        moved: false
+      };
+    }
+
+    // Finger down on a photo with "Déplacer"
+    function startMove(e, im) {
+      const now = performance.now();
+      try { live.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const double = lastTap && lastTap.id === im.id && now - lastTap.t < DOUBLE_TAP_MS;
+      selectImage(im.id);
+      if (double) {                  // double tap: as wide as the page
+        lastTap = null;
+        fitPageWidth(im);
+        return;
+      }
+      lastTap = { id: im.id, t: now };
+      beginDrag(e, im, 'move');
+    }
+
+    function dragImage(e) {
+      const d = imgDrag;
+      if (!d.moved) {
+        // A tiny shake is not a move (a tap only selects)
+        if (dist(d.screen0, [e.clientX, e.clientY]) < 3) return;
+        d.moved = true;
+        remember();                  // ↶ will bring back the photo as it was
+        selEl.classList.add('is-dragging');
+      }
+      const pt = pointFrom(e);
+      if (d.mode === 'move') moveImage(d, pt);
+      else if (d.mode === 'resize') resizeImage(d, pt);
+      else rotateImage(d, pt);
+      scheduleImg();
+    }
+
+    // Move: the photo follows the finger; its middle stays on the page
+    function moveImage(d, pt) {
+      const im = d.im;
+      const cx = clamp(d.start.x + im.w / 2 + pt[0] - d.pt0[0], 0, W);
+      const cy = clamp(d.start.y + im.h / 2 + pt[1] - d.pt0[1], 0, pageH());
+      im.x = round1(cx - im.w / 2);
+      im.y = round1(cy - im.h / 2);
+    }
+
+    /* Resize from a corner, keeping the shape (no stretching).
+       The OPPOSITE corner (A) does not move. Everything is computed in the
+       photo's own turned frame, so it works when the photo is turned too:
+         1. A = opposite corner, turned like the photo, on the board
+         2. finger − A, turned back → how far along the diagonal it is (t)
+         3. new size = old size × t, new middle = A + half the new diagonal */
+    function resizeImage(d, pt) {
+      const st = d.start;
+      const im = d.im;
+      const rad = st.r * Math.PI / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const turn = (lx, ly) => [lx * cos - ly * sin, lx * sin + ly * cos];   // photo frame → board
+      const c = [st.x + st.w / 2, st.y + st.h / 2];
+      const oa = turn(-d.sx * st.w / 2, -d.sy * st.h / 2);
+      const A = [c[0] + oa[0], c[1] + oa[1]];
+      const dx = pt[0] - A[0];
+      const dy = pt[1] - A[1];
+      const ux = dx * cos + dy * sin;                                        // board → photo frame
+      const uy = -dx * sin + dy * cos;
+      const t = (ux * d.sx * st.w + uy * d.sy * st.h) / (st.w * st.w + st.h * st.h);
+      const w = clamp(st.w * t, IMG_MIN, W);
+      const h = w * st.h / st.w;
+      const half = turn(d.sx * w / 2, d.sy * h / 2);
+      im.w = round1(w);
+      im.h = round1(h);
+      im.x = round1(A[0] + half[0] - w / 2);
+      im.y = round1(A[1] + half[1] - h / 2);
+    }
+
+    // Turn: the angle between the middle of the photo and the finger.
+    // Close to 0 / 90 / 180 / 270° = exactly that (small vibration).
+    function rotateImage(d, pt) {
+      const im = d.im;
+      const c = [im.x + im.w / 2, im.y + im.h / 2];
+      const ang = Math.atan2(pt[1] - c[1], pt[0] - c[0]) * 180 / Math.PI;
+      let r = normAngle(d.start.r + ang - d.ang0);
+      let snapped = false;
+      [0, 90, 180, 270, 360].forEach((m) => {
+        if (!snapped && Math.abs(r - m) <= ROT_SNAP) { r = m % 360; snapped = true; }
+      });
+      if (snapped && !d.snapped && navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* ignore */ } }
+      d.snapped = snapped;
+      im.r = r;
+    }
+
+    // While dragging: update the screen at most once per frame (60 fps)
+    function scheduleImg() {
+      if (imgFrame) return;
+      imgFrame = requestAnimationFrame(() => {
+        imgFrame = 0;
+        if (!imgDrag) return;
+        const el = imgEls.get(imgDrag.im.id);
+        if (el) placeImgEl(el, imgDrag.im);
+        placeSel();
+      });
+    }
+
+    function endImageDrag() {
+      const d = imgDrag;
+      imgDrag = null;
+      if (imgFrame) { cancelAnimationFrame(imgFrame); imgFrame = 0; }
+      selEl.classList.remove('is-dragging');
+      const el = imgEls.get(d.im.id);
+      if (el) placeImgEl(el, d.im);
+      placeSel();
+      if (d.moved) changed();        // saved once, at the end
+    }
+
+    // A stylus came while a finger was moving a photo: the finger was her hand.
+    // The photo goes back where it was and the ↶ copy made when it started is forgotten.
+    function cancelImageDrag() {
+      const d = imgDrag;
+      if (!d) return;
+      if (d.moved) {
+        Object.assign(d.im, { x: d.start.x, y: d.start.y, w: d.start.w, h: d.start.h, r: d.start.r });
+        undoStack.pop();
+        d.moved = false;             // nothing changed: nothing to save
+      }
+      if (d.mode === 'move') blocked.add(d.id);   // that finger is ignored until it lifts
+      endImageDrag();
+    }
+
+    // Double tap: the photo takes the whole width of the page (straight again)
+    function fitPageWidth(im) {
+      remember();
+      const cy = im.y + im.h / 2;
+      im.h = round1(im.h * W / im.w);
+      im.w = W;
+      im.x = 0;
+      im.r = 0;
+      im.y = round1(Math.max(0, cy - im.h / 2));
+      renderImages();
+      changed();
+    }
+
+    // Palm rejection for the frame (same rules as the canvas, see part 7):
+    // a touch is ignored when a stylus was seen, when it is a big touch (palm)
+    // in one-touch mode, or when 2 fingers are already deciding / zooming.
+    let barBlocked = false;                  // the last press on the small bar was a rejected touch
+    const touchRejected = (e) => e.pointerType === 'touch'
+      && (penSeen || (!tools.multi && isPalm(e)) || !!pending || !!gesture);
+
+    // Corner / turn handles of the frame
+    selEl.addEventListener('pointerdown', (e) => {
+      // The small bar: remember if this press must be ignored (its click is checked in part 8)
+      if (e.target.closest('[data-sel-menu]')) {
+        barBlocked = touchRejected(e);
+        if (barBlocked) e.preventDefault();
+        return;
+      }
+      const handle = e.target.closest('[data-h]');
+      const im = selectedImage();
+      if (!handle || !im || imgDrag) return;
+      e.preventDefault();
+      if (touchRejected(e)) { e.stopPropagation(); return; }
+      e.stopPropagation();
+      rect = paper.getBoundingClientRect();
+      try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const corner = { nw: [-1, -1], ne: [1, -1], se: [1, 1], sw: [-1, 1] }[handle.dataset.h];
+      beginDrag(e, im, corner ? 'resize' : 'rotate');
+      if (corner) {
+        imgDrag.sx = corner[0];
+        imgDrag.sy = corner[1];
+      } else {
+        const p = imgDrag.pt0;
+        imgDrag.ang0 = Math.atan2(p[1] - (im.y + im.h / 2), p[0] - (im.x + im.w / 2)) * 180 / Math.PI;
+      }
+    });
+    selEl.addEventListener('pointermove', (e) => {
+      if (!imgDrag || e.pointerId !== imgDrag.id) return;
+      e.preventDefault();
+      dragImage(e);
+    });
+    ['pointerup', 'pointercancel'].forEach((type) => selEl.addEventListener(type, (e) => {
+      if (imgDrag && e.pointerId === imgDrag.id) endImageDrag();
+    }));
+    // (for js/cloud.js: the board is "busy" while a handle is being dragged)
+    ['pointerdown', 'pointerup', 'pointercancel'].forEach((type) => selEl.addEventListener(type, updateBusy));
+
+    /* -- Small bar: premier plan, arrière-plan, dupliquer, supprimer -- */
+    function imageAction(act) {
+      const im = selectedImage();
+      if (!im || imgDrag) return;
+      const list = imgs();
+      const i = list.indexOf(im);
+      if (act === 'del') { deleteImage(im); return; }
+      if (act === 'front' || act === 'back') {
+        if ((act === 'front' && i === list.length - 1) || (act === 'back' && i === 0)) return;   // already there
+        remember();
+        list.splice(i, 1);
+        if (act === 'front') list.push(im); else list.unshift(im);
+      } else if (act === 'dup') {
+        if (list.length >= IMG_MAX_PER_PAGE) {
+          if (BM.toast) BM.toast('Trop d’images sur cette page.');
+          return;
+        }
+        remember();
+        const copy = Object.assign({}, im, { id: newImgId() });
+        copy.x = round1(clamp(im.x + 30, -im.w / 2, W - im.w / 2));
+        copy.y = round1(clamp(im.y + 30, -im.h / 2, pageH() - im.h / 2));
+        list.push(copy);
+        selId = copy.id;
+      } else {
+        return;
+      }
+      renderImages();
+      changed();
+    }
+
+    /* Delete a photo. Its FILE stays until the message closes without
+       "Annuler" (then also gone from ↶ / ↷, and deleted if no other copy
+       of the photo uses it). */
+    function deleteImage(im) {
+      const p = page();
+      const list = imgs();
+      const idx = list.indexOf(im);
+      if (idx < 0) return;
+      const owner = data;
+      remember();
+      list.splice(idx, 1);
+      deselectImage();
+      renderImages();
+      changed();
+      limboImgs.add(im);
+      if (!BM.toast) { limboImgs.delete(im); forgetImage(im); return; }
+      BM.toast('Image supprimée.', {
+        action: 'Annuler',
+        onAction: () => {
+          if (data !== owner || !data.pages.includes(p)) return;      // another note / page gone
+          const l = p.images || (p.images = []);
+          if (l.some((x) => x.id === im.id)) return;                 // already back (with ↶)
+          l.splice(Math.min(idx, l.length), 0, im);                   // back at the same place
+          if (page() === p) {
+            renderImages();
+            if (tools.tool === 'move') selectImage(im.id);
+          }
+          changed();
+        },
+        onClose: (undone) => {
+          limboImgs.delete(im);
+          // (page closing / hidden: the note may not be saved yet, an orphan file is harmless)
+          if (!undone && document.visibilityState !== 'hidden') forgetImage(im);
+        }
+      });
+    }
+
+    // Gone for good: out of ↶ / ↷, then its file if nothing else uses it
+    function forgetImage(im) {
+      // A copy of this photo (same id or same file) is still on a page, or on a
+      // page waiting for "Annuler": it is NOT gone, keep ↶ / ↷ and the file.
+      const holds = (list) => (list || []).some((x) => x.id === im.id || x.f === im.f);
+      if (data.pages.some((p) => holds(p.images)) || [...limboPages].some((p) => holds(p.images))) return;
+      [undoStack, redoStack].forEach((stack) => stack.forEach((snap) => {
+        if (snap.images) snap.images = snap.images.filter((x) => x.id !== im.id);
+      }));
+      dropFiles([im]);
+    }
+
+    // Is this file still used (a page, ↶ / ↷, or something "Annuler" can bring back)?
+    function fileInUse(f) {
+      const uses = (list) => (list || []).some((x) => x.f === f);
+      return data.pages.some((p) => uses(p.images))
+        || undoStack.some((snap) => uses(snap.images))
+        || redoStack.some((snap) => uses(snap.images))
+        || [...limboPages].some((p) => uses(p.images))
+        || [...limboImgs].some((x) => x.f === f);
+    }
+
+    // Delete the files of these photos, when nothing uses them any more
+    function dropFiles(list) {
+      if (!BM.noteImages) return;
+      const files = new Set((list || []).map((im) => im.f));
+      files.forEach((f) => {
+        if (fileInUse(f)) return;
+        added.delete(f);
+        BM.noteImages.remove(f);
+      });
+    }
+
+    /* Photos added during this visit, then removed with ↶ (and ↶ / ↷ were
+       forgotten: page change, other note): nothing uses their file, delete it.
+       Only files the board added itself are checked (never the photos of "Écrire"). */
+    function sweepAdded() {
+      if (!BM.noteImages) return;
+      [...added].forEach((f) => {
+        if (fileInUse(f)) return;
+        added.delete(f);
+        BM.noteImages.remove(f);
+      });
+    }
+
+    /* -- Adding photos -- */
+
+    // The part of the page she sees right now (board units)
+    function visibleArea() {
+      if (!rect || !rect.width) return { x0: 0, y0: 0, x1: W, y1: Math.min(pageH(), H) };
+      const k = s * view.z;
+      const x0 = clamp(-view.x / k, 0, W);
+      const y0 = clamp(-view.y / k, 0, pageH());
+      const x1 = clamp((rect.width - view.x) / k, x0 + 1, W);
+      const y1 = clamp((rect.height - view.y) / k, y0 + 1, pageH());
+      return { x0, y0, x1, y1 };
+    }
+
+    // A new photo in the middle of what she sees (n = how many before it: small steps)
+    function placeNewImage(target, res, n) {
+      // The page may have filled up while the photos were being saved: skip and delete the file
+      if ((target.images || []).length >= IMG_MAX_PER_PAGE) {
+        BM.noteImages.remove(res.id);
+        if (BM.toast) BM.toast('Trop d’images sur cette page.');
+        return false;
+      }
+      const v = visibleArea();
+      const ratio = res.h > 0 && res.w > 0 ? res.h / res.w : 1;
+      let w = Math.min(IMG_START, res.w || IMG_START);   // 1 photo pixel = 1 board unit, at most 45 %
+      let h = w * ratio;
+      const maxH = (v.y1 - v.y0) * 0.8;                  // fits in what she sees
+      if (h > maxH) { h = maxH; w = h / ratio; }
+      if (w < IMG_MIN) { w = IMG_MIN; h = w * ratio; }
+      const cx = (v.x0 + v.x1) / 2 + n * 30;
+      const cy = (v.y0 + v.y1) / 2 + n * 30;
+      const im = { id: newImgId(), f: res.id, x: round1(cx - w / 2), y: round1(cy - h / 2), w: round1(w), h: round1(h), r: 0 };
+      const here = target === page();
+      if (here) remember();
+      if (!target.images) target.images = [];
+      target.images.push(im);
+      added.add(res.id);
+      if (here) {
+        if (tools.tool !== 'move') { useTool('move'); saveTools(); }
+        renderImages();
+        selectImage(im.id);
+      }
+      changed();
+      return true;
+    }
+
+    // File[] → photos on the current page (saved one after the other)
+    function addImages(files) {
+      const list = Array.from(files || []);
+      if (!list.length || !BM.noteImages) return Promise.resolve();
+      if (!noteKey) {
+        if (BM.toast) BM.toast('Ouvre une note pour ajouter une image.');
+        return Promise.resolve();
+      }
+      const key = noteKey;
+      let target = page();
+      const room = IMG_MAX_PER_PAGE - imgs().length;
+      if (list.length > room && BM.toast) BM.toast('Trop d’images sur cette page.');
+      let n = 0;
+      return list.slice(0, Math.max(0, room)).reduce((chain, file) => chain.then(() =>
+        BM.noteImages.add(key, file).then((res) => {
+          // She left this note meanwhile: the file is not used, delete it
+          if (key !== noteKey) { BM.noteImages.remove(res.id); return; }
+          if (!data.pages.includes(target)) target = page();   // the page was deleted / reloaded
+          if (placeNewImage(target, res, n)) n++;
+        }).catch(() => { /* BM.noteImages already showed a message */ })
+      ), Promise.resolve());
+    }
+
+    // Paste a picture (Ctrl+V / long press → Coller) while the board is on screen
+    document.addEventListener('paste', (e) => {
+      if (!boardVisible() || !noteKey || !BM.noteImages) return;
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+      if (document.querySelector('dialog[open]')) return;
+      const files = BM.noteImages.fromTransfer(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      addImages(files);
+    });
+
+    // Drag a picture from the computer onto the board
+    const hasFiles = (dt) => !!dt && Array.from(dt.types || []).includes('Files');
+    root.addEventListener('dragover', (e) => {
+      if (!hasFiles(e.dataTransfer)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      root.classList.add('is-dropping');
+    });
+    root.addEventListener('dragleave', (e) => {
+      if (!root.contains(e.relatedTarget)) root.classList.remove('is-dropping');
+    });
+    root.addEventListener('drop', (e) => {
+      root.classList.remove('is-dropping');
+      if (!hasFiles(e.dataTransfer)) return;
+      e.preventDefault();                // never let the browser open the file instead
+      const files = BM.noteImages ? BM.noteImages.fromTransfer(e.dataTransfer) : [];
+      if (files.length) addImages(files);
+      else if (BM.toast) BM.toast('Seules les images (photo, capture) peuvent aller sur le tableau.');
+    });
+
+    /* -- For js/revision.js -- */
+
+    // The note the photos belong to ("test:ID", "fiche:ID", "note:ID")
+    function setNoteKey(key) {
+      noteKey = key || null;
+      askedFor.clear();
+      if (!noteKey || !BM.noteImages) { renderImages(); return Promise.resolve(); }
+      const k = noteKey;
+      return BM.noteImages.load(k).then(() => { if (k === noteKey) renderImages(); });
+    }
+
+    // Leaving the note: no selection, no <img> left, ↶ / ↷ forgotten
+    // (photos only kept by ↶ / ↷ have their file deleted).
+    // The URLs themselves are freed by BM.noteImages.release() (js/revision.js).
+    function release() {
+      if (imgDrag) endImageDrag();
+      deselectImage();
+      undoStack = [];
+      redoStack = [];
+      sweepAdded();
+      imgLayer.textContent = '';
+      imgEls.clear();
+      askedFor.clear();
+      noteKey = null;
+      updateBar();
+    }
+
+    // One finger on an empty spot with "Déplacer": move the board (zoomed / tall page)
+    function panWith(d, e) {
+      if (!d.pan) d.pan = { cx: e.clientX, cy: e.clientY, x: view.x, y: view.y };
+      view.x = d.pan.x + (e.clientX - d.pan.cx);
+      view.y = d.pan.y + (e.clientY - d.pan.cy);
+      showView();
+    }
+
+
     /* ---------- 9. LOAD / READ ---------- */
     function load(saved) {
       const pages = saved && Array.isArray(saved.pages) && saved.pages.length ? saved.pages : [{ strokes: [] }];
+      // Another note (or a newer copy from her account): forget the old one first.
+      // (sweepAdded runs BEFORE data changes: files still in the old note are kept)
+      undoStack = [];
+      redoStack = [];
+      sweepAdded();
+      added.clear();
+      selId = null;
       data = {
         bg: saved && saved.bg ? saved.bg : 'grid',
         pages: pages.map((p) => {
-          const page = { strokes: Array.isArray(p.strokes) ? p.strokes : [] };
+          p = p && typeof p === 'object' ? p : {};
+          const page = { strokes: Array.isArray(p.strokes) ? p.strokes : [], images: cleanImages(p.images) };
           // A taller page (written in full screen, tablet upright) keeps its height
           if (Number(p.h) > H && Number(p.h) <= H * 4) page.h = Number(p.h);
           return page;
@@ -1010,7 +1805,7 @@
     }
 
     function isEmpty() {
-      return data.pages.every((p) => !p.strokes.length);
+      return data.pages.every((p) => !p.strokes.length && !(p.images && p.images.length));
     }
 
     updateBar();
@@ -1020,6 +1815,9 @@
       getData,
       isEmpty,
       resize,
+      setNoteKey,
+      addImages,
+      release,
       isFocus: () => root.classList.contains('is-focus'),
       exitFocus: () => setFocus(false)
     };

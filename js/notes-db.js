@@ -9,6 +9,8 @@
    Two "stores" (like two tables):
      notes → { key, text, board: { bg, pages: [ { strokes: [...] } ] }, updatedAt }
      files → { id, key, name, type, size, blob, addedAt }
+             (key = "test:ID" for documents, "img:test:ID" for pictures
+              placed inside her notes, see js/note-images.js)
 
    Every function returns a Promise (an answer that comes a bit later):
      BM.notesDB.getNotes(key).then((notes) => ...)
@@ -101,17 +103,22 @@
   }
 
   /* ---------- CLEAN UP ----------
-     When a test is deleted, its notes and files go too. */
+     When a test is deleted, its notes and files go too.
+     That also means the pictures placed IN her notes (js/note-images.js):
+     they are files with the key "img:" + key (e.g. "img:test:ID"). */
   function deleteKey(key) {
     return open().then((db) => new Promise((resolve, reject) => {
       const tx = db.transaction(['notes', 'files'], 'readwrite');
       tx.objectStore('notes').delete(key);
       const index = tx.objectStore('files').index('key');
-      const cursor = index.openKeyCursor(IDBKeyRange.only(key));
-      cursor.onsuccess = () => {
-        const c = cursor.result;
-        if (c) { tx.objectStore('files').delete(c.primaryKey); c.continue(); }
-      };
+      // Same cleanup for both keys: the documents ("test:ID") and the pictures in the notes ("img:test:ID")
+      [key, 'img:' + key].forEach((fileKey) => {
+        const cursor = index.openKeyCursor(IDBKeyRange.only(fileKey));
+        cursor.onsuccess = () => {
+          const c = cursor.result;
+          if (c) { tx.objectStore('files').delete(c.primaryKey); c.continue(); }
+        };
+      });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     })).catch(() => {});

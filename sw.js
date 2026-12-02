@@ -19,8 +19,9 @@ const VERSION = 'brig-v2';
 const CORE = [
   './', './index.html', './notes.html', './revision.html', './minuteurs.html', './agenda.html', './reglages.html',
   './css/style.css', './css/home.css', './css/grades.css', './css/revision.css', './css/minuteurs.css', './css/agenda.css', './css/settings.css',
+  './css/note-page-images.css', './css/board-images.css',
   './js/common.js', './js/cloud-config.js', './js/cloud.js', './js/data.js', './js/revisions.js', './js/notifs.js',
-  './js/home.js', './js/grades.js', './js/notes-db.js', './js/board.js', './js/revision.js', './js/minuteurs.js', './js/agenda.js', './js/settings.js',
+  './js/home.js', './js/grades.js', './js/notes-db.js', './js/note-images.js', './js/board.js', './js/note-page-images.js', './js/revision.js', './js/minuteurs.js', './js/agenda.js', './js/settings.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'
 ];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];

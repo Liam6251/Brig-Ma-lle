@@ -266,7 +266,9 @@
     const tryReload = () => {
       const busy = document.querySelector('dialog[open]') ||
         /^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || '') ||
-        document.body.classList.contains('board-open');
+        (document.activeElement && document.activeElement.isContentEditable) ||   // the "Écrire" notebook is a contenteditable
+        document.body.classList.contains('board-open') ||
+        window.__bmBoardBusy;   // a finger / stylus is on the handwriting board (set by js/board.js)
       if (busy) { setTimeout(tryReload, 2000); return; }
       location.reload();
     };
@@ -375,14 +377,15 @@
       .catch(() => {}));
     pullingNotes = Promise.all(replay).then(() => Promise.all([notesCol().get(), NDB.allNotes()])).then(([snap, local]) => {
       const gone = getNotesGone();           // still not sent (offline): do not bring them back
-      const mine = {};
+      const mine = Object.create(null);      // (no prototype: a key like "__proto__" is harmless)
       local.forEach((n) => { mine[n.key] = n; });
       const jobs = [];
       let came = false;
-      const seen = {};
+      const seen = Object.create(null);
       snap.forEach((doc) => {
         const r = doc.data();
-        if (!r || !r.key) return;
+        // What comes from the account is NOT trusted: only normal note keys ("test:ID", "fiche:ID", "note:ID")
+        if (!r || typeof r.key !== 'string' || !/^(test|fiche|note):[\w-]{1,60}$/.test(r.key)) return;
         seen[r.key] = true;
         if (gone[r.key]) return;
         const l = mine[r.key];
@@ -392,7 +395,15 @@
           // local copy changes nothing: otherwise the Révision page would reload forever)
           if (r.deleted) { if (l) { came = true; jobs.push(deleteLocalNotes(r.key)); } }
           else {
-            try { jobs.push(NDB.putNotes([Object.assign(JSON.parse(r.json), { key: r.key, updatedAt: r.t })])); came = true; } catch (e) { /* broken note: skip */ }
+            if (typeof r.json !== 'string') return;
+            try {
+              const parsed = JSON.parse(r.json);
+              // Only a plain object is a note (not a list, a number, null...)
+              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+              delete parsed.__proto__;
+              jobs.push(NDB.putNotes([Object.assign(parsed, { key: r.key, updatedAt: r.t })]));
+              came = true;
+            } catch (e) { /* broken note: skip */ }
           }
         } else if (lt > r.t && !r.deleted) {
           jobs.push(pushNote(r.key));
@@ -444,7 +455,10 @@
   const onRevision = () => /revision/.test(location.pathname) || !!document.querySelector('[data-docs]');
   let rawDeleteFile = null;
   let filesHooked = false;
-  const uploading = {};
+  const uploading = {};                  // fileId → true (sending) | 'cancel' (deleted while sending)
+  const UPLOAD_CANCELLED = new Error('upload-cancelled');
+  const MAX_PARTS = Math.ceil(MAX_FILE / PART) + 1;   // the most pieces a file can have
+  const ID_OK = /^[\w-]{1,60}$/;                      // a file id from the account must look like this
 
   function getGone() { try { return JSON.parse(lsGet(GONE_KEY)) || {}; } catch (e) { return {}; } }
   function setGone(g) { lsSet(GONE_KEY, JSON.stringify(g)); }
@@ -469,10 +483,12 @@
     NDB.deleteFile = function (id) {
       return rawDeleteFile.call(NDB, id).then((r) => { removeRemote(id); return r; });
     };
-    // A whole test deleted (its notes AND its files)
+    // A whole test deleted (its notes AND its files, AND the pictures inside its notes = "img:" + key)
     NDB.deleteKey = function (key) {
-      return NDB.listFiles(key).catch(() => []).then((files) => delKey.call(NDB, key).then((r) => {
-        files.forEach((f) => removeRemote(f.id));
+      const docs = NDB.listFiles(key).catch(() => []);
+      const pics = NDB.listFiles('img:' + key).catch(() => []);
+      return Promise.all([docs, pics]).then(([a, b]) => delKey.call(NDB, key).then((r) => {
+        a.concat(b).forEach((f) => removeRemote(f.id));
         return r;
       }));
     };
@@ -500,19 +516,36 @@
     setState('syncing');
     const parts = Math.max(1, Math.ceil(record.blob.size / PART));
     const ref = filesCol().doc(record.id);
+    // The file may be DELETED while it is being sent (removeRemote marks it 'cancel',
+    // and "bm-files-gone" remembers it): then we stop, and clean what was already sent.
+    const cancelled = () => uploading[record.id] === 'cancel' || !!getGone()[record.id];
+    let written = 0;                       // how many pieces are already in the account
     let chain = Promise.resolve();
     for (let i = 0; i < parts; i++) {
       chain = chain
-        .then(() => toBase64(record.blob.slice(i * PART, (i + 1) * PART)))
-        .then((d) => ref.collection('parts').doc(String(i)).set({ d }));
+        .then(() => { if (cancelled()) throw UPLOAD_CANCELLED; return toBase64(record.blob.slice(i * PART, (i + 1) * PART)); })
+        .then((d) => { if (cancelled()) throw UPLOAD_CANCELLED; return ref.collection('parts').doc(String(i)).set({ d }); })
+        .then(() => { written = i + 1; });
     }
     return chain
-      .then(() => ref.set({
-        id: record.id, key: record.key, name: record.name, type: record.type,
-        size: record.size, addedAt: record.addedAt || Date.now(), parts, deleted: false, t: Date.now()
-      }))
+      .then(() => {
+        // Last check, just before the card: a deleted file must not come back
+        if (cancelled()) throw UPLOAD_CANCELLED;
+        return ref.set({
+          id: record.id, key: record.key, name: record.name, type: record.type,
+          size: record.size, addedAt: record.addedAt || Date.now(), parts, deleted: false, t: Date.now()
+        });
+      })
       .then(() => { markSynced(); setState('ok'); })
-      .catch(() => setState(navigator.onLine === false ? 'offline' : 'error'))
+      .catch((err) => {
+        if (err === UPLOAD_CANCELLED) {
+          // Deleted meanwhile: remove the pieces already sent, write no card
+          const jobs = [];
+          for (let i = 0; i < written; i++) jobs.push(ref.collection('parts').doc(String(i)).delete());
+          return Promise.all(jobs).catch(() => {}).then(() => setState('ok'));
+        }
+        setState(navigator.onLine === false ? 'offline' : 'error');
+      })
       .then(() => { delete uploading[record.id]; });
   }
 
@@ -522,10 +555,11 @@
     const gone = getGone();
     gone[id] = Date.now();
     setGone(gone);
+    if (uploading[id]) uploading[id] = 'cancel';   // a sending in progress stops before its next piece / card
     if (!user || !db) return Promise.resolve();
     const ref = filesCol().doc(id);
     return ref.get().then((snap) => {
-      const parts = snap.exists ? Number(snap.data().parts) || 0 : 0;
+      const parts = snap.exists ? Math.min(Math.max(0, Math.floor(Number(snap.data().parts) || 0)), MAX_PARTS) : 0;
       const jobs = [];
       for (let i = 0; i < parts; i++) jobs.push(ref.collection('parts').doc(String(i)).delete());
       return Promise.all(jobs).then(() => ref.set({ id, deleted: true, parts: 0, t: Date.now() }));
@@ -536,16 +570,39 @@
     }).catch(() => {});
   }
 
+  // What comes from the account is NOT trusted: is this file card well formed?
+  function cardOk(m) {
+    return !!m && typeof m.id === 'string' && ID_OK.test(m.id)
+      && typeof m.key === 'string' && m.key.length <= 120
+      && typeof m.type === 'string'
+      && (m.type === 'application/pdf' || /^image\/(png|jpeg|webp|gif|avif|bmp|heic|heif)$/.test(m.type))
+      && Number.isInteger(m.parts) && m.parts >= 1 && m.parts <= MAX_PARTS
+      && typeof m.size === 'number' && isFinite(m.size) && m.size >= 0 && m.size <= MAX_FILE;
+  }
+
   function downloadFile(meta) {
+    if (!cardOk(meta)) return Promise.resolve(false);   // strange card: skip it
     const ref = filesCol().doc(meta.id);
-    const jobs = [];
-    for (let i = 0; i < meta.parts; i++) jobs.push(ref.collection('parts').doc(String(i)).get());
-    return Promise.all(jobs).then((snaps) => {
-      if (snaps.some((s) => !s.exists)) return false;   // not complete (yet): next time
-      const blob = new Blob(snaps.map((s) => fromBase64(s.data().d || '')), { type: meta.type || 'application/octet-stream' });
+    const snaps = [];
+    // The pieces come 4 at a time (not all at once: a big file would flood the network)
+    const fetchFrom = (start) => {
+      if (start >= meta.parts) return Promise.resolve(true);
+      const batch = [];
+      for (let i = start; i < Math.min(start + 4, meta.parts); i++) batch.push(ref.collection('parts').doc(String(i)).get());
+      return Promise.all(batch).then((got) => {
+        if (got.some((s) => !s.exists || typeof s.data().d !== 'string')) return false;   // not complete (yet): next time
+        got.forEach((s) => snaps.push(s));
+        return fetchFrom(start + 4);
+      });
+    };
+    return fetchFrom(0).then((complete) => {
+      if (!complete) return false;
+      const type = meta.type === 'application/pdf' ? 'application/pdf' : meta.type;
+      const blob = new Blob(snaps.map((s) => fromBase64(s.data().d)), { type });
+      if (blob.size > MAX_FILE) return false;
       return BM.notesDB.putFile({
-        id: meta.id, key: meta.key, name: meta.name || 'Document', type: meta.type || blob.type,
-        size: meta.size || blob.size, blob, addedAt: meta.addedAt || Date.now()
+        id: meta.id, key: meta.key, name: String(meta.name || 'Document').slice(0, 200), type,
+        size: meta.size || blob.size, blob, addedAt: Number(meta.addedAt) || Date.now()
       }).then(() => true);
     });
   }
@@ -560,15 +617,15 @@
     if (!force && Date.now() - lastPullFiles < 60000) return Promise.resolve();   // at most once a minute
     lastPullFiles = Date.now();
     pullingFiles = Promise.all([filesCol().get(), NDB.allFiles()]).then(([snap, local]) => {
-      const mine = {};
+      const mine = Object.create(null);
       local.forEach((f) => { mine[f.id] = f; });
       const gone = getGone();
-      const seen = {};
+      const seen = Object.create(null);
       const jobs = [];
       let came = false;
       snap.forEach((doc) => {
         const m = doc.data();
-        if (!m || !m.id) return;
+        if (!m || typeof m.id !== 'string' || !ID_OK.test(m.id)) return;   // (downloadFile checks the rest)
         seen[m.id] = true;
         if (m.deleted) {
           // Deleted on another device → delete here (without telling the account again)

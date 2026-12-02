@@ -271,14 +271,19 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   2. "Mes notes": 2 modes, "Écrire" (textarea) or "À la main" (board, finger or stylus).
      Saved automatically (0.7 s after she stops, and when she leaves). Tablet starts in "À la main".
      "ÉCRIRE" = THE NOTEBOOK (owner asked for QoL + "nicer page", 2026-11-30; js/revision.js part
-     6b, `.notebook` CSS): still PLAIN TEXT in `notes.text` (sync unchanged). Lined page with a pink
+     6b, `.notebook` CSS): a CONTENTEDITABLE box that is only a VIEW of a model (2026-12-02):
+     `notes.text` (plain text as before, U+FFFC = one picture anchor) + `notes.marks`
+     ([start, end, 'c'|'h'|'i', value]: text color / Stabilo / picture id), read back on every
+     input, redrawn after our own edits, OWN undo / redo (200 steps, pictures included). API for
+     other files = `BM.notebook` (documented at the top of part 6b). Lined page with a pink
      margin line, grows with the text (no inner scroll), sticky glass toolbar (44 px buttons,
-     labels hidden < 760 px): Liste / 1, 2, 3 / À cocher / Titre (CAPITALS toggle) / retrait ⇤ ⇥ /
-     → / date du jour / A− A+ (5 sizes, `bm-notes-type`, device only, tablet starts bigger) /
+     labels hidden < 760 px): Liste / 1, 2, 3 / À cocher / Titre (CAPITALS toggle) / Couleur /
+     Stabilo / retrait ⇤ ⇥ / → / date du jour / Image (see PHOTOS IN NOTES) /
+     A− A+ (5 sizes, `bm-notes-type`, device only, tablet starts bigger) /
      Agrandir (full screen, Escape closes, `body.board-open`). Smart typing: "- " or "* " → "• ",
      "[] " → "☐ ", "[x] " → "☑ ", "->" → "→", "=>" → "⇒"; Enter continues a list (numbers +1,
      new ☐), Enter on an empty item ends it; Tab / Shift+Tab indent list lines; tap ☐ = ☑.
-     Every edit goes through execCommand('insertText') so the native undo keeps working. Toolbar
+     Our own changes edit the model then redraw (never execCommand). Toolbar
      pointerdown is prevented (the tablet keyboard stays open). Word + ticked-box count below.
      Save state = a pill (green, pulsing dot while saving). Board bar / paper restyled to match.
   3. "Docs et photos": photos / PDF. Big photos are shrunk to 2000 px JPEG before saving.
@@ -357,7 +362,9 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - `agenda.html` + `css/agenda.css` + `js/agenda.js`: section 4 "Agenda".
 - `js/revisions.js`: the CONTENT of the revision sheets (written by Liam).
 - `js/notes-db.js`: IndexedDB storage for her notes, drawings and files.
-- `js/board.js`: the handwriting board.
+- `js/board.js`: the handwriting board (+ `css/board-images.css`: its photos).
+- `js/note-images.js`: `BM.noteImages`, stores the pictures placed in notes (files `img:<noteKey>`).
+- `js/note-page-images.js` + `css/note-page-images.css`: the pictures in "Écrire" (`BM.notePics`).
 - `css/style.css`: shared: tokens (colors, fonts), menu, page layout, buttons, fields, switch, toast,
   branch mark, pills, segmented buttons (`.seg`), big page button (`.btn-test`), form windows
   (`.test-dialog`, `.test-form`, branch pills `.bpick`), `--ok` green.
@@ -373,6 +380,29 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Build: `python3 tools/build_artifact.py . OUT notes.html revision.html agenda.html minuteurs.html reglages.html`. Republish to the SAME Artifact URL, with the other pages as `files`.
   No Python on the owner's PC: `node tools/build_artifact.js . OUT notes.html revision.html agenda.html minuteurs.html reglages.html`
   does exactly the same (OUT/brig-maelle.html = the main page).
+
+## PHOTOS IN NOTES (owner asked 2026-12-02: "toggle an option to take space and the text wraps around")
+- FILES: `BM.noteImages` (js/note-images.js) shrinks to 2000 px JPEG and saves with NDB.addFile, key
+  `img:<noteKey>` (test:ID / fiche:ID / note:ID) → synced like "Docs et photos" (cloud.js part 4b).
+  NOT in the note record. One shared URL cache: `BM.noteImages.release()` only when leaving a note.
+- ÉCRIRE (js/note-page-images.js): `notes.pics = [{ id, f, mode 'wrap'|'free', side
+  'left'|'right'|'center', w (part of the text width 0.15–1), a (h ÷ w), r (deg), x (part of page
+  width), y (px) }]`. Switch "Texte autour" (`role="switch"`, first in the picture's small bar):
+  ON = 'wrap': a U+FFFC anchor in the text, the picture floats left / right (`shape-outside`, the
+  text goes around) or centre (takes the whole line); OFF = 'free': in the layer `.nb-pics-free`
+  above the page, the text does not move, the page grows to the lowest picture. Toggling keeps it
+  where it is on screen. Add: toolbar "Image", paste, drop (drop place = anchor place + side). New
+  picture: portrait → right 40 %, landscape → centre 60 %, at the start of the caret's line,
+  selected. Tap = select (bar: Texte autour, Gauche / Centre / Droite, − / +, Pivoter, Devant /
+  Derrière (free), Dupliquer, Supprimer with Annuler); drag = move (wrap: the anchor moves, a line
+  shows where); corner handle(s) = size; free: knob = rotate (snaps to 90°); double tap = big
+  (lightbox, `BM.notebook.openPhoto`); ⌫ beside a picture selects it, again = delete; Escape = let
+  go; Ctrl+Z works while selected. Every change = one step of the notebook's undo (getExtra /
+  setExtra). Files are deleted only when she LEAVES the note (`BM.notePics.release()`, called by
+  `releaseAssets()` in js/revision.js): files the note used that no picture / board photo uses.
+- À LA MAIN (js/board.js part 10): each page `images: [{ id, f, x, y, w, h, r }]` (board units),
+  tool "Déplacer" (key M) + "Image" button, undo includes photos. `board.setNoteKey(key)` on load.
+- Library: a note with only pictures is not empty ("Image sans titre"); board pages with photos count.
 
 ## "MES NOTES" = THE NOTES LIBRARY (owner asked 2026-11-30: "draft notes, named or not, that I can
    file later in a branch or a test, a Notes button, save as many as I want with Fini")

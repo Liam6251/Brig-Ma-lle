@@ -979,9 +979,12 @@
   min-height: 0;
 }
 
-/* The text itself: lines + margin line drawn behind it (they scroll with the text) */
+/* The text itself (an editable box, js/revision.js part 6b): lines + margin
+   line drawn behind it (they scroll with the text). It grows with its text;
+   "flow-root" keeps future pictures (float) inside it. */
 .note-text {
-  display: block;
+  display: flow-root;
+  box-sizing: border-box;
   width: 100%;
   min-height: 60vh;
   margin: 0;
@@ -998,23 +1001,274 @@
   font: 500 var(--nb-size)/var(--nb-line) var(--font-body);
   letter-spacing: -0.005em;
   caret-color: var(--hot);
-  resize: none;
-  overflow: hidden;                       /* it grows with the text (js) */
+  white-space: pre-wrap;                  /* her spaces and line breaks, like a textarea */
+  overflow-wrap: break-word;
   tab-size: 4;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
 }
 
 .note-text:focus {
   outline: none;
 }
 
-.note-text::placeholder {
+/* Empty page: the help text (it takes no room, the cursor stays on line 1) */
+.note-text:empty::before {
+  content: attr(data-placeholder);
+  display: block;
+  height: 0;
   color: var(--faint);
+  pointer-events: none;
+}
+
+/* Loading: no cursor */
+.note-text.is-disabled {
+  caret-color: transparent;
+  cursor: default;
+}
+
+.note-text::selection,
+.note-text ::selection {
+  background: hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.35);
+}
+
+/* Stabilo mode: the selection already shows the Stabilo color */
+.notebook[data-stabilo] .note-text::selection,
+.notebook[data-stabilo] .note-text ::selection {
+  background: var(--nb-sel, hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.35));
+}
+
+.notebook[data-stabilo="yellow"] { --nb-sel: var(--nb-h-yellow); }
+.notebook[data-stabilo="green"] { --nb-sel: var(--nb-h-green); }
+.notebook[data-stabilo="pink"] { --nb-sel: var(--nb-h-pink); }
+.notebook[data-stabilo="blue"] { --nb-sel: var(--nb-h-blue); }
+.notebook[data-stabilo="orange"] { --nb-sel: var(--nb-h-orange); }
+.notebook[data-stabilo="purple"] { --nb-sel: var(--nb-h-purple); }
+
+/* COLORS IN THE TEXT. Like the board inks: fixed colors (her choice, so they
+   stay colored in "Noir et blanc" too), lighter on the dark page, darker on
+   white paper. Stabilo = see-through stripes behind the letters. */
+.notebook {
+  --nb-c-red: var(--ink-red);
+  --nb-c-orange: var(--ink-orange);
+  --nb-c-green: var(--ink-green);
+  --nb-c-blue: var(--ink-blue);
+  --nb-c-purple: var(--ink-purple);
+  --nb-c-pink: #ff7cc8;
+  --nb-h-yellow: hsl(50 92% 50% / 0.36);    /* dark page: softer, never blinding */
+  --nb-h-green: hsl(140 70% 45% / 0.4);
+  --nb-h-pink: hsl(330 90% 60% / 0.42);
+  --nb-h-blue: hsl(205 90% 55% / 0.42);
+  --nb-h-orange: hsl(28 95% 55% / 0.44);
+  --nb-h-purple: hsl(270 80% 62% / 0.45);
+}
+
+:root[data-theme="light"] .notebook {
+  --nb-c-pink: #c41a7f;
+  --nb-h-yellow: hsl(54 100% 55% / 0.6);
+  --nb-h-green: hsl(120 70% 58% / 0.5);
+  --nb-h-pink: hsl(325 95% 76% / 0.6);
+  --nb-h-blue: hsl(195 95% 66% / 0.55);
+  --nb-h-orange: hsl(32 100% 62% / 0.55);
+  --nb-h-purple: hsl(270 85% 78% / 0.6);
+}
+
+.mk-c-red { color: var(--nb-c-red); }
+.mk-c-orange { color: var(--nb-c-orange); }
+.mk-c-green { color: var(--nb-c-green); }
+.mk-c-blue { color: var(--nb-c-blue); }
+.mk-c-purple { color: var(--nb-c-purple); }
+.mk-c-pink { color: var(--nb-c-pink); }
+
+.mk-h-yellow { background-color: var(--nb-h-yellow); }
+.mk-h-green { background-color: var(--nb-h-green); }
+.mk-h-pink { background-color: var(--nb-h-pink); }
+.mk-h-blue { background-color: var(--nb-h-blue); }
+.mk-h-orange { background-color: var(--nb-h-orange); }
+.mk-h-purple { background-color: var(--nb-h-purple); }
+
+.note-text [class^="mk-h-"] {
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;    /* round ends on every line of a long highlight */
+  box-decoration-break: clone;
+}
+
+/* Toolbar: the "A" with the current color under it, the Stabilo dot */
+.nb-colorA {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font: 750 17px/1 var(--font-display);
+}
+
+.nb-colorA__bar {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: -3px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--text);
+}
+
+.nb-hl {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.nb-hl__dot {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--panel-solid);
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.nb-btn[aria-pressed="true"] .nb-hl__dot {
   opacity: 1;
 }
 
-.note-text::selection {
-  background: hsl(var(--h1) calc(90% * var(--sat, 1)) 60% / 0.35);
-  color: inherit;
+.nb-hl__dot.is-erase {
+  background: var(--panel-solid);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+
+/* The small window of colors, under its button (js places it: --pop-x / --pop-y) */
+.nb-pop {
+  position: absolute;
+  top: var(--pop-y, calc(100% + 8px));
+  left: var(--pop-x, 6px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel-solid);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 22px 44px -18px var(--shadow),
+    inset 0 1px 0 hsl(0 0% 100% / 0.05);
+  transform-origin: top left;
+  animation: nb-pop-in 0.32s var(--ease-apple);
+}
+
+.nb-pop[hidden] {
+  display: none;
+}
+
+@keyframes nb-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-pop { animation: none; }
+}
+
+.nb-pop__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* One color: a round button (44 px to touch, 30 px of color) */
+.nb-sw {
+  --sw: var(--text);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.nb-sw::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sw);
+  box-shadow: inset 0 0 0 1px hsl(0 0% 50% / 0.25);
+  transition: transform 0.2s var(--ease-apple);
+}
+
+.nb-sw:hover::before {
+  transform: scale(1.12);
+}
+
+.nb-sw[data-v="red"] { --sw: var(--nb-c-red); }
+.nb-sw[data-v="orange"] { --sw: var(--nb-c-orange); }
+.nb-sw[data-v="green"] { --sw: var(--nb-c-green); }
+.nb-sw[data-v="blue"] { --sw: var(--nb-c-blue); }
+.nb-sw[data-v="purple"] { --sw: var(--nb-c-purple); }
+.nb-sw[data-v="pink"] { --sw: var(--nb-c-pink); }
+.nb-sw--hl[data-v="yellow"] { --sw: var(--nb-h-yellow); }
+.nb-sw--hl[data-v="green"] { --sw: var(--nb-h-green); }
+.nb-sw--hl[data-v="pink"] { --sw: var(--nb-h-pink); }
+.nb-sw--hl[data-v="blue"] { --sw: var(--nb-h-blue); }
+.nb-sw--hl[data-v="orange"] { --sw: var(--nb-h-orange); }
+.nb-sw--hl[data-v="purple"] { --sw: var(--nb-h-purple); }
+
+/* Stabilo swatch = a little stripe, like the pen tip */
+.nb-sw--hl::before {
+  height: 18px;
+  border-radius: 6px;
+  transform: rotate(-8deg);
+}
+
+.nb-sw--hl:hover::before {
+  transform: rotate(-8deg) scale(1.12);
+}
+
+/* "Effacer les couleurs" / "Gomme": a wide line under the colors */
+.nb-pop__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: 600 14px/1.2 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nb-pop__item .ic {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.nb-pop__item:hover:not(:disabled),
+.nb-sw:focus-visible,
+.nb-pop__item:focus-visible {
+  background: var(--line);
+}
+
+.nb-pop__item:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* Under the page: "120 mots · 2 / 5 cochés" */

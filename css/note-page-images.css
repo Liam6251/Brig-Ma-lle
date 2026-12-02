@@ -1,0 +1,416 @@
+/* =============================================================
+   BRIG MAËLLE · pictures in "Écrire" (styles for js/note-page-images.js)
+   -------------------------------------------------------------
+   .nb-pic            one picture (in the text = "Texte autour" ON,
+                      or in the layer .nb-pics-free = switch OFF)
+   .nb-pics-free      the layer above the page (free pictures + small bar)
+   .nb-pic-bar        the small toolbar of the selected picture
+   Only transform + opacity are animated.
+   ============================================================= */
+
+/* The page: room for the free pictures (js sets --nb-pics-bottom) */
+.note-text {
+  position: relative;
+}
+
+.note-text.has-free-pics {
+  min-height: max(60vh, calc(var(--nb-pics-bottom, 0px) + 24px));
+}
+
+/* "Agrandir": the text scrolls inside its box → an invisible point at the
+   lowest picture makes the scroll long enough */
+.note-text.has-free-pics::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--nb-pics-bottom, 0px) + 24px);
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.notebook.is-focus .notebook__page {
+  overflow: clip;
+}
+
+/* ---------- A picture IN the text: the text goes around it ---------- */
+.nb-pic {
+  --bw: 0.5;
+  --ar: 1.333;
+  --iw: 100%;
+  --r: 0deg;
+  --pad: 0px;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: calc(var(--bw) * 100%);
+  max-width: 100%;
+  aspect-ratio: var(--ar);
+  line-height: 0;
+  border-radius: 12px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  touch-action: pan-y;              /* not selected: the page still scrolls under the finger */
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.nb-pic--left {
+  float: left;
+  margin: 4px 16px 8px 0;
+  shape-outside: margin-box;
+}
+
+.nb-pic--right {
+  float: right;
+  margin: 4px 0 8px 16px;
+  shape-outside: margin-box;
+}
+
+/* "Centre": the picture takes the whole line, text above and below */
+.nb-pic--center {
+  float: none;
+  margin: 6px auto calc(6px + var(--pad));
+}
+
+/* An anchor whose picture is unknown: takes no room */
+.nb-pic--ghost {
+  display: inline;
+  float: none;
+  width: 0;
+  margin: 0;
+  aspect-ratio: auto;
+}
+
+.nb-pic--ghost > * {
+  display: none;
+}
+
+/* The photo itself (turned by quarter turns inside its box) */
+.nb-pic__img,
+.nb-pic__ph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--iw);
+  transform: translate(-50%, -50%) rotate(var(--r));
+  border-radius: 12px;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.nb-pic__img {
+  height: auto;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 14px 30px -18px var(--shadow);
+}
+
+/* File not here yet (still coming from her account): a soft box */
+.nb-pic__ph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  border: 1px dashed var(--line-strong);
+  background: var(--line);
+  color: var(--faint);
+  animation: nb-pic-wait 1.6s ease-in-out infinite alternate;
+}
+
+.nb-pic__ph .ic {
+  width: 28px;
+  height: 28px;
+}
+
+@keyframes nb-pic-wait {
+  to { opacity: 0.55; }
+}
+
+/* ---------- The layer above the page (switch OFF) ---------- */
+.nb-pics-free {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nb-pics-free > * {
+  pointer-events: auto;
+}
+
+.nb-pic--free {
+  position: absolute;
+  top: 0;
+  left: 0;
+  float: none;
+  margin: 0;
+  max-width: none;
+  aspect-ratio: auto;
+  transform-origin: center;
+}
+
+.nb-pic--free .nb-pic__img {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Selected ---------- */
+.nb-pic.is-selected {
+  touch-action: none;               /* the finger moves the picture */
+  cursor: grab;
+  outline: 2.5px solid var(--hot);
+  outline-offset: 3px;
+  z-index: 2;
+}
+
+.nb-pic.is-moving {
+  opacity: 0.5;
+}
+
+/* Handles: 44 px to touch, a 18 px dot to see */
+.nb-pic__h {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.nb-pic__h::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.nb-pic__h--tl { top: 0; left: 0; cursor: nwse-resize; }
+.nb-pic__h--tr { top: 0; left: 100%; cursor: nesw-resize; }
+.nb-pic__h--bl { top: 100%; left: 0; cursor: nesw-resize; }
+.nb-pic__h--br { top: 100%; left: 100%; cursor: nwse-resize; }
+
+/* Rotation knob: above the middle, on a little stem */
+.nb-pic__h--rot {
+  top: -34px;
+  left: 50%;
+  cursor: grab;
+}
+
+.nb-pic__h--rot::after {
+  content: "";
+  position: absolute;
+  top: 31px;
+  left: 50%;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  background: var(--hot);
+}
+
+/* While moving a picture of the text: where it will go */
+.nb-pic-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--hot);
+  box-shadow: 0 0 0 3px var(--glow);
+  pointer-events: none !important;
+}
+
+.nb-pic-drop[hidden] {
+  display: none;
+}
+
+/* ---------- The small bar of the selected picture (glass, like the notebook bar) ---------- */
+.nb-pic-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(560px, calc(100% - 16px));
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel-solid);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 18px 40px -18px var(--shadow),
+    inset 0 1px 0 hsl(0 0% 100% / 0.05);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nb-pic-bar[hidden] {
+  display: none;
+}
+
+.nb-pic-bar.is-in {
+  animation: nb-pic-bar-in 0.28s var(--ease-apple);
+}
+
+@keyframes nb-pic-bar-in {
+  from { opacity: 0; }
+}
+
+.nb-pic-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.nb-pic-bar__group[hidden] {
+  display: none;
+}
+
+.nb-pic-bar__btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.nb-pic-bar__btn .ic {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+}
+
+.nb-pic-bar__btn:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.nb-pic-bar__btn:hover .ic {
+  color: var(--text);
+}
+
+.nb-pic-bar__btn[aria-pressed="true"] {
+  background: var(--brand-grad);
+}
+
+.nb-pic-bar__btn[aria-pressed="true"] .ic {
+  color: #fff;
+}
+
+.nb-pic-bar__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.nb-pic-bar__btn[data-pic-act="delete"] .ic {
+  color: var(--bad);
+}
+
+/* The switch "Texte autour": first and well visible */
+.nb-pic-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: 650 14px/1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nb-pic-switch:hover {
+  background: var(--line);
+}
+
+.nb-pic-switch__track {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  transition: background-color 0.2s ease;
+}
+
+.nb-pic-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.28s var(--ease-spring);
+}
+
+.nb-pic-switch[aria-checked="true"] .nb-pic-switch__track {
+  background: var(--hot);
+}
+
+.nb-pic-switch[aria-checked="true"] .nb-pic-switch__knob {
+  transform: translateX(16px);
+}
+
+/* Small screens: the bar gets narrower (label kept: it says what the switch does) */
+@container (max-width: 480px) {
+  .nb-pic-switch {
+    padding-right: 8px;
+    font-size: 13px;
+  }
+}
+
+/* Calm animations when she asked for less */
+@media (prefers-reduced-motion: reduce) {
+  .nb-pic-bar.is-in,
+  .nb-pic__ph { animation: none; }
+  .nb-pic-switch__knob { transition: none; }
+}
+
+:root[data-motion="reduced"] .nb-pic-bar.is-in,
+:root[data-motion="reduced"] .nb-pic__ph {
+  animation: none;
+}
+
+/* While js asks "which letter is under this point": the pictures and the bar
+   let the pointer through (js/note-page-images.js, underLayer / moveAnchor) */
+.nb-pics-free.is-probing,
+.nb-pics-free.is-probing *,
+.nb-pic.is-probing,
+.nb-pic.is-probing * {
+  pointer-events: none !important;
+}
