@@ -111,6 +111,82 @@
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+  /* ---------- THE SIDE SCROLL TAB (like on the iPad) ----------
+     A thin bar on the right edge that shows where she is on a long page.
+     It grows while she scrolls, then fades. She can grab it and slide it
+     (fast trip through a long page), or tap above / below it (one screen).
+       BM.scrollTab(parent, { get, set })
+         get() → { top, max, view }  px scrolled, px that can be scrolled, px visible
+         set(top)                    scroll to "top" px
+       returns { update(active), el }   update after every scroll */
+  BM.scrollTab = function (parent, opts) {
+    const el = document.createElement('div');
+    el.className = 'scrolltab';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="scrolltab__thumb"></span>';
+    parent.appendChild(el);
+    const thumb = el.firstChild;
+    let fade = 0;
+    let drag = null;
+    let geo = { th: 44, track: 1 };
+
+    function update(active) {
+      const m = opts.get();
+      const on = m.max > 1 && m.view > 0;
+      el.classList.toggle('is-off', !on);
+      if (!on) return;
+      const track = el.clientHeight || 1;
+      const th = Math.min(track, Math.max(44, track * (m.view / (m.view + m.max))));
+      const y = (track - th) * Math.min(1, Math.max(0, m.top / m.max));
+      geo = { th, track };
+      thumb.style.height = `${th.toFixed(1)}px`;
+      thumb.style.transform = `translateY(${y.toFixed(1)}px)`;
+      if (active !== false && (active || drag)) {
+        el.classList.add('is-active');
+        clearTimeout(fade);
+        fade = setTimeout(() => { if (!drag) el.classList.remove('is-active'); }, 1400);
+      }
+    }
+
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const m = opts.get();
+      if (!(m.max > 1)) return;
+      const r = el.getBoundingClientRect();
+      const ty = parseFloat((thumb.style.transform.match(/translateY\(([-\d.]+)px\)/) || [0, 0])[1]) || 0;
+      const y = e.clientY - r.top;
+      if (y < ty || y > ty + geo.th) {
+        // tap above / below the thumb: one screen up / down
+        opts.set(Math.min(m.max, Math.max(0, m.top + (y < ty ? -1 : 1) * m.view * 0.9)));
+        update(true);
+        return;
+      }
+      drag = { id: e.pointerId, y0: e.clientY, top0: m.top, per: m.max / Math.max(1, geo.track - geo.th) };
+      el.classList.add('is-dragging', 'is-active');
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
+      const m = opts.get();
+      opts.set(Math.min(m.max, Math.max(0, drag.top0 + (e.clientY - drag.y0) * drag.per)));
+      update(true);
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null;
+      el.classList.remove('is-dragging');
+      update(true);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    // No iPad selection / magnifier on it
+    el.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    if (window.ResizeObserver) new ResizeObserver(() => update(false)).observe(el);
+    return { update, el };
+  };
+
   /* options:
        onChange(data)  called after every change (save it)
        overlay: true   INK LAYER on top of something else ("Dessiner" in Écrire):
@@ -200,6 +276,8 @@
     let gesture = null;                  // 2 fingers zooming / moving the board
     let viewFrame = 0;
     let rect = null;                     // position of the board on screen
+    let tab = null;                      // the side scroll tab (BM.scrollTab, endless pages)
+    let tabY = 0;                        // where the page was the last time the tab was drawn
     let palette = {};                    // color key → real color (depends on the theme)
     let erasedAny = false;
     let lastErase = null;
@@ -312,6 +390,17 @@
     const $ = (sel) => root.querySelector(sel) || barEl.querySelector(sel);
     const $$ = (sel) => Array.from(root.querySelectorAll(sel)).concat(barEl.parentNode === root ? [] : Array.from(barEl.querySelectorAll(sel)));
     const paper = $('[data-paper]');
+    // The side scroll tab of the endless page (not on the ink layer of "Écrire": the notes scroll)
+    if (!OVERLAY) {
+      tab = BM.scrollTab(paper, {
+        get: () => {
+          if (!rect || !rect.width) return { top: 0, max: 0, view: 0 };
+          const k = s * view.z;
+          return { top: -view.y, max: Math.max(0, scrollH() * k - rect.height), view: rect.height };
+        },
+        set: (top) => { view.y = -top; showView(); }
+      });
+    }
     const main = $('[data-main]');
     const live = $('[data-live]');
     const mainCtx = main.getContext('2d');
@@ -341,14 +430,27 @@
        a tablet held upright, the paper is taller than the page: she can write
        below, and the page grows (page.h) so nothing is ever cut off later. */
     let s = 1;
+    /* ENDLESS PAGES (owner asked 2026-12-02: "infinite pages, scroll with 2 fingers,
+       a scroll tab on the side, like Notes on the iPad"):
+       the paper is a WINDOW on the page; the page scrolls inside it.
+         page().h  = how far down she has written (grows by itself, saved)
+         scrollH() = how far she can scroll = that + one more empty screen.
+       Writing in that empty screen makes the page grow again: it never ends.
+       (Pages still exist too: the arrows at the bottom.) */
+    const MAX_H = H * 60;                  // a page up to 60 screens long (54 000 units)
     // Overlay: the page is exactly as tall as the paper it covers (the notes)
     const pageH = () => (OVERLAY ? (rect && rect.width ? rect.height / s : H) : page().h || H);
+    function scrollH() {
+      if (OVERLAY) return pageH();
+      const screen = rect && rect.width ? rect.height / s : H;    // one screen, in board units (at 100 %)
+      return Math.min(MAX_H + screen, Math.max(pageH(), H) + screen);
+    }
     const CELL = 45;                       // size of a square / line gap (board units)
 
-    // Outside full screen, the paper has the shape of the page
+    // Outside full screen, the paper is a 4:3 window (the page scrolls inside it)
     function setPaperShape() {
       if (OVERLAY) return;                 // its size comes from what it covers
-      paper.style.setProperty('--ratio', `${W} / ${pageH()}`);
+      paper.style.setProperty('--ratio', `${W} / ${H}`);
     }
 
     /* WHERE IS THE BOARD? (the ink must land exactly under the finger / stylus)
@@ -411,7 +513,7 @@
       view.z = Math.min(ZOOM_MAX, Math.max(1, view.z));
       const k = s * view.z;                // screen px per board unit, with the zoom
       view.x = Math.min(0, Math.max(Math.min(0, w - W * k), view.x));
-      view.y = Math.min(0, Math.max(Math.min(0, h - pageH() * k), view.y));
+      view.y = Math.min(0, Math.max(Math.min(0, h - scrollH() * k), view.y));
       [main, live].forEach((c) => {
         const dpr = c.width / w;           // canvas pixels per CSS px
         c.getContext('2d').setTransform(dpr * k, 0, 0, dpr * k, view.x * dpr, view.y * dpr);
@@ -425,6 +527,8 @@
       $('[data-zoom-text]').textContent = `${Math.round(view.z * 100)} %`;
       placeLayer();                        // the photos follow the zoom (part 10)
       placeSel();
+      // The side scroll tab follows (and lights up while the page moves)
+      if (tab) { tab.update(Math.abs(view.y - tabY) > 0.5); tabY = view.y; }
     }
 
     // Zoom to "z", keeping the point under (cx, cy) in the same place
@@ -521,12 +625,38 @@
 
     // Draw the whole page again (after undo, eraser, new page, theme...)
     // The highlighter goes first (UNDER the ink), so written text stays sharp.
+    // Only the strokes that can be SEEN are drawn (a long page scrolls smoothly).
+    // Each stroke's box is measured once and remembered.
+    const boxes = new WeakMap();
+    function boxOf(st) {
+      let b = boxes.get(st);
+      if (b && b.n === st.pts.length) return b;
+      b = { n: st.pts.length, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      st.pts.forEach((q) => {
+        if (q[0] < b.x0) b.x0 = q[0];
+        if (q[0] > b.x1) b.x1 = q[0];
+        if (q[1] < b.y0) b.y0 = q[1];
+        if (q[1] > b.y1) b.y1 = q[1];
+      });
+      boxes.set(st, b);
+      return b;
+    }
     function redraw() {
       clear(mainCtx);
       clear(liveCtx);
       const strokes = page().strokes;
-      strokes.forEach((s) => { if (s.tool === 'hl') drawStroke(mainCtx, s); });
-      strokes.forEach((s) => { if (s.tool !== 'hl') drawStroke(mainCtx, s); });
+      let seen = () => true;
+      if (rect && rect.width) {
+        const k = s * view.z;
+        const pad = 40;                                   // thick lines reach a bit outside their points
+        const x0 = -view.x / k - pad;
+        const x1 = (rect.width - view.x) / k + pad;
+        const y0 = -view.y / k - pad;
+        const y1 = (rect.height - view.y) / k + pad;
+        seen = (st) => { const b = boxOf(st); return b.x1 >= x0 && b.x0 <= x1 && b.y1 >= y0 && b.y0 <= y1; };
+      }
+      strokes.forEach((st) => { if (st.tool === 'hl' && seen(st)) drawStroke(mainCtx, st); });
+      strokes.forEach((st) => { if (st.tool !== 'hl' && seen(st)) drawStroke(mainCtx, st); });
       drawCursor();
     }
 
@@ -644,6 +774,7 @@
     }
 
     function changed() {
+      growForImages();                     // a photo placed low: the page grows under it
       updateBar();
       onChange(getData());
     }
@@ -736,7 +867,7 @@
         endStroke({ pointerId: pid, pointerType: kind, stale: true });
       });
       [...blocked].forEach((pid) => { if (kinds.get(pid) === kind) { blocked.delete(pid); kinds.delete(pid); } });
-      if (kind === 'touch') { pending = null; gesture = null; tapWait = null; scrollTouches.clear(); }
+      if (kind === 'touch') { pending = null; gesture = null; tapWait = null; scrollTouches.clear(); landed.clear(); }
       if (imgDrag && (imgDrag.touch === (kind === 'touch'))) endImageDrag();   // a photo drag that lost its "lift"
       if (eraserId !== null && kinds.get(eraserId) === kind) {
         const gone = eraserId;
@@ -792,13 +923,35 @@
 
     // Overlay + stylus: fingers never write, but 2 fingers scroll the page
     const scrollTouches = new Map();       // touch id → [x, y]
+    const landed = new Map();              // touch id → when it landed (ms)
+    /* With a stylus, fingers never write. ONE finger = the hand (ignored).
+       TWO fingers = scroll the page (and pinch = zoom), like Notes on the iPad.
+       Not while the stylus is writing: the resting hand must never move the page. */
     function scrollWith(id, x, y) {
       const before = [...scrollTouches.values()];
       scrollTouches.set(id, [x, y]);
-      if (scrollTouches.size < 2 || !scrollPage) return;
+      if (scrollTouches.size < 2 || before.length < 2) return;
+      if (drawing.size || eraserId !== null || imgDrag) return;
+      // 2 fingers that land together (a hand resting long before + a finger = not a scroll)
+      const ids = [...scrollTouches.keys()];
+      if (Math.abs((landed.get(ids[0]) || 0) - (landed.get(ids[1]) || 0)) > 400) return;
       const after = [...scrollTouches.values()];
-      const midY = (list) => (list[0][1] + list[1][1]) / 2;
-      if (before.length >= 2) scrollPage(midY(before) - midY(after));
+      const mid = (l) => [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2];
+      const mb = mid(before);
+      const ma = mid(after);
+      if (OVERLAY) {
+        if (scrollPage) scrollPage(mb[1] - ma[1]);
+        return;
+      }
+      syncPos();
+      // The board point under the fingers stays under the fingers (move + zoom together)
+      const ax = (mb[0] - rect.left - view.x) / view.z;
+      const ay = (mb[1] - rect.top - view.y) / view.z;
+      const ratio = dist(after[0], after[1]) / Math.max(20, dist(before[0], before[1]));
+      view.z = Math.min(ZOOM_MAX, Math.max(1, view.z * ratio));
+      view.x = ma[0] - rect.left - ax * view.z;
+      view.y = ma[1] - rect.top - ay * view.z;
+      showView();
     }
 
     // The eraser end of a stylus (or its eraser button) erases, whatever the tool
@@ -831,7 +984,8 @@
         if (imgDrag && imgDrag.touch) cancelImageDrag();
       }
       if (touch && penSeen) {                              // palm rejection (stylus)
-        if (OVERLAY) scrollTouches.set(id, [e.clientX, e.clientY]);   // …but 2 fingers scroll the notes
+        // …but 2 fingers scroll the page (a palm never does: too big)
+        if (!isPalm(e)) { scrollTouches.set(id, [e.clientX, e.clientY]); landed.set(id, now); }
         blocked.add(id);
         return;
       }
@@ -1033,7 +1187,8 @@
     function endStrokeInner(e) {
       const id = e.pointerId;
       const now = performance.now();
-      if (scrollTouches.delete(id)) { blocked.delete(id); return; }   // a finger that scrolled the notes
+      landed.delete(id);
+      if (scrollTouches.delete(id)) { blocked.delete(id); return; }   // a finger that scrolled the page
       // The finger that moved a photo lifts (part 10)
       if (imgDrag && id === imgDrag.id) {
         endImageDrag();
@@ -1105,18 +1260,23 @@
       showTipOnce();
     }
 
-    /* She wrote below the end of the page (full screen, tablet upright):
-       the page becomes as tall as the paper she sees (in whole squares),
-       so the next time, outside full screen, the whole page is shown. */
-    function growPage(stroke) {
-      if (OVERLAY) return;                                // its height follows the notes
-      const bottom = Math.max(...stroke.pts.map((p) => p[1]));
-      if (bottom <= pageH() - 4) return;
-      const seen = (rect.height - view.y) / (s * view.z);   // board units down to the screen bottom
-      const h = Math.min(H * 4, Math.ceil(Math.max(bottom + CELL, seen) / CELL) * CELL);
+    /* ENDLESS PAGE: she wrote near the end of the page → the page grows (whole
+       squares), so there is always one more empty screen to scroll to below. */
+    function growTo(bottom) {
+      if (OVERLAY || !(bottom > pageH() - CELL)) return;  // (overlay: its height follows the notes)
+      const h = Math.min(MAX_H, Math.ceil((bottom + CELL) / CELL) * CELL);
       if (h <= pageH()) return;
       page().h = h;
-      setPaperShape();
+      if (tab) tab.update();
+    }
+    function growPage(stroke) {
+      growTo(boxOf(stroke).y1);
+    }
+    // Photos too (moved or added low on the page)
+    function growForImages() {
+      let b = 0;
+      (page().images || []).forEach((im) => { b = Math.max(b, im.y + im.h); });
+      growTo(b);
     }
 
     /* Douglas–Peucker: keeps only the points that change the shape (more than
@@ -1152,29 +1312,35 @@
     // After her very first line (once per device): the 2 gestures she cannot guess
     function showTipOnce() {
       try {
-        if (localStorage.getItem('bm-board-tip')) return;
-        localStorage.setItem('bm-board-tip', '1');
+        if (localStorage.getItem('bm-board-tip2')) return;     // (tip2: the new tip about scrolling)
+        localStorage.setItem('bm-board-tip2', '1');
       } catch (err) { return; }
       if (BM.toast) {
-        BM.toast('Astuce : reste immobile à la fin d’un trait = ligne droite. Tape à 2 doigts = annuler.', { duration: 9000 });
+        BM.toast('Astuce : glisse 2 doigts pour descendre (la page ne finit jamais). Tape à 2 doigts = annuler. Reste immobile à la fin d’un trait = ligne droite.', { duration: 10000 });
       }
     }
 
-    // Computer: Ctrl + wheel (= pinch on a trackpad) zooms. When zoomed, the wheel moves the board.
+    // Computer: the wheel (or 2 fingers on a trackpad) scrolls the endless page,
+    // Ctrl + wheel (= pinch on a trackpad) zooms. At the very top (or the end) the
+    // web page itself scrolls on, so she is never stuck.
     live.addEventListener('wheel', (e) => {
       if (OVERLAY) return;                               // the notes scroll as usual (no zoom there)
       ensureFresh();
-      // More page than paper (zoomed, or a wide screen in full screen): the wheel moves the board
-      const more = view.z > 1.01 || pageH() * s > rect.height + 1;
-      if (!e.ctrlKey && !more) return;                   // else the page scrolls as usual
-      e.preventDefault();
       if (e.ctrlKey) {
+        e.preventDefault();
         zoomAt(e.clientX, e.clientY, view.z * Math.exp(-e.deltaY * 0.01));
-      } else {
-        view.x -= e.deltaX;
-        view.y -= e.deltaY;
-        showView();
+        return;
       }
+      const k = s * view.z;
+      const minY = Math.min(0, rect.height - scrollH() * k);
+      const minX = Math.min(0, rect.width - W * k);
+      const canY = (e.deltaY < 0 && view.y < -0.5) || (e.deltaY > 0 && view.y > minY + 0.5);
+      const canX = (e.deltaX < 0 && view.x < -0.5) || (e.deltaX > 0 && view.x > minX + 0.5);
+      if (!canY && !canX && !root.classList.contains('is-focus')) return;   // the web page scrolls
+      e.preventDefault();
+      view.x -= e.deltaX;
+      view.y -= e.deltaY;
+      showView();
     }, { passive: false });
 
     live.addEventListener('pointerup', endStroke);
@@ -1225,7 +1391,7 @@
       $$('[data-bg-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bgV === data.bg)));
       $$('[data-paper-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.paperV === data.paper)));
       const chip = $('[data-paper-chip]');
-      if (chip) { chip.dataset.paper = data.paper; chip.dataset.bg = data.bg; }
+      if (chip) chip.dataset.look = data.bg;            // (not data-paper / data-bg: those name the real paper)
       if (OVERLAY) return;
       const p = PAPERS.find((x) => x.key === data.paper);
       root.dataset.paper = data.paper;
@@ -1518,7 +1684,7 @@
         seen.add(id);
         out.push({
           id, f: im.f,
-          x: round1(clamp(im.x, -W, W * 2)), y: round1(clamp(im.y, -H * 4, H * 8)),
+          x: round1(clamp(im.x, -W, W * 2)), y: round1(clamp(im.y, -H * 4, MAX_H)),
           w: round1(im.w), h: round1(im.h),
           r: isNum(im.r) ? normAngle(im.r) : 0
         });
@@ -1533,7 +1699,7 @@
       if (!rect || !rect.width) return;
       const f = fit();
       const k = s * view.z * f;
-      const h = `${pageH()}px`;
+      const h = `${scrollH()}px`;
       if (imgLayer.style.height !== h) imgLayer.style.height = h;
       imgLayer.style.transform = `translate(${(view.x * f).toFixed(2)}px, ${(view.y * f).toFixed(2)}px) scale(${k.toFixed(5)})`;
     }
@@ -1707,7 +1873,7 @@
     function moveImage(d, pt) {
       const im = d.im;
       const cx = clamp(d.start.x + im.w / 2 + pt[0] - d.pt0[0], 0, W);
-      const cy = clamp(d.start.y + im.h / 2 + pt[1] - d.pt0[1], 0, pageH());
+      const cy = clamp(d.start.y + im.h / 2 + pt[1] - d.pt0[1], 0, scrollH());
       im.x = round1(cx - im.w / 2);
       im.y = round1(cy - im.h / 2);
     }
@@ -1872,7 +2038,7 @@
         remember();
         const copy = Object.assign({}, im, { id: newImgId() });
         copy.x = round1(clamp(im.x + 30, -im.w / 2, W - im.w / 2));
-        copy.y = round1(clamp(im.y + 30, -im.h / 2, pageH() - im.h / 2));
+        copy.y = round1(clamp(im.y + 30, -im.h / 2, scrollH() - im.h / 2));
         list.push(copy);
         selId = copy.id;
       } else {
@@ -1971,9 +2137,9 @@
       if (!rect || !rect.width) return { x0: 0, y0: 0, x1: W, y1: Math.min(pageH(), H) };
       const k = s * view.z;
       const x0 = clamp(-view.x / k, 0, W);
-      const y0 = clamp(-view.y / k, 0, pageH());
+      const y0 = clamp(-view.y / k, 0, scrollH());
       const x1 = clamp((rect.width - view.x) / k, x0 + 1, W);
-      const y1 = clamp((rect.height - view.y) / k, y0 + 1, pageH());
+      const y1 = clamp((rect.height - view.y) / k, y0 + 1, scrollH());
       return { x0, y0, x1, y1 };
     }
 
@@ -2118,7 +2284,7 @@
           p = p && typeof p === 'object' ? p : {};
           const page = { strokes: Array.isArray(p.strokes) ? p.strokes : [], images: cleanImages(p.images) };
           // A taller page (written in full screen, tablet upright) keeps its height
-          if (Number(p.h) > H && Number(p.h) <= H * 4) page.h = Number(p.h);
+          if (Number(p.h) > H && Number(p.h) <= MAX_H) page.h = Number(p.h);
           return page;
         })
       };

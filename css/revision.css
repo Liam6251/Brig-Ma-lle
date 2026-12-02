@@ -2898,19 +2898,19 @@ body.board-open .topbar {
 }
 
 /* the pattern of the paper, drawn small inside the chip */
-.paper-chip[data-bg="grid"] {
+.paper-chip[data-look="grid"] {
   background-image:
     linear-gradient(to bottom, var(--board-line) 1px, transparent 1px),
     linear-gradient(to right, var(--board-line) 1px, transparent 1px);
   background-size: 6px 6px;
 }
 
-.paper-chip[data-bg="lines"] {
+.paper-chip[data-look="lines"] {
   background-image: linear-gradient(to bottom, var(--board-line) 1px, transparent 1px);
   background-size: 100% 6px;
 }
 
-.paper-chip[data-bg="dots"] {
+.paper-chip[data-look="dots"] {
   background-image: radial-gradient(circle, var(--board-line) 1px, transparent 1.3px);
   background-size: 6px 6px;
 }
@@ -3165,4 +3165,100 @@ body.board-open .topbar {
 
 .notebook__inkbar {
   z-index: 6;
+}
+
+
+/* =============================================================
+   ENDLESS PAGES + SIDE SCROLL TAB (owner asked 2026-12-02: "infinite pages,
+   2 fingers scroll, a scroll tab on the side, like Notes on the iPad")
+   ============================================================= */
+
+/* The side scroll tab (BM.scrollTab in js/board.js): a wide invisible strip
+   (easy to grab with a finger) with a thin pill that shows where she is.
+   While she scrolls or drags it, the pill gets wider and brighter. */
+.scrolltab {
+  position: absolute;
+  top: 10px;
+  right: 2px;
+  bottom: 10px;
+  z-index: 3;
+  width: 26px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.scrolltab.is-off {
+  display: none;
+}
+
+.scrolltab__thumb {
+  position: absolute;
+  top: 0;
+  right: 5px;
+  width: 6px;
+  min-height: 44px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.35;
+  transition: width 0.25s var(--ease-apple), opacity 0.3s ease, right 0.25s var(--ease-apple), background-color 0.3s ease;
+  will-change: transform;
+}
+
+.scrolltab:hover .scrolltab__thumb,
+.scrolltab.is-active .scrolltab__thumb {
+  right: 4px;
+  width: 9px;
+  opacity: 0.75;
+}
+
+.scrolltab.is-dragging .scrolltab__thumb {
+  width: 12px;
+  right: 3px;
+  background: var(--hot);
+  opacity: 1;
+  cursor: grabbing;
+}
+
+/* On a light paper the pill is dark, on a dark paper it is light */
+.board[data-tone="light"] .scrolltab__thumb { background: #4a3a44; }
+.board[data-tone="dark"] .scrolltab__thumb { background: #e8dde3; }
+.board[data-tone] .scrolltab.is-dragging .scrolltab__thumb { background: var(--hot); }
+
+/* Full-screen board: the tab stays between the floating bar and the page pill */
+.board.is-focus .scrolltab {
+  top: calc(var(--bar-h, 60px) + max(22px, env(safe-area-inset-top, 0px)));
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  right: max(2px, env(safe-area-inset-right, 0px));
+}
+
+.board.is-focus.tools-hidden .scrolltab {
+  top: max(56px, env(safe-area-inset-top, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+/* Écrire: the tab only in "Agrandir" (elsewhere the whole page scrolls as usual) */
+.notebook:not(.is-focus) .scrolltab--notes {
+  display: none;
+}
+
+.scrolltab--notes {
+  z-index: 8;                      /* above the drawing layer */
+  right: 0;
+}
+
+/* ÉCRIRE + DESSINER: always one more empty screen below (endless page, like Notes).
+   The page grows again as soon as she draws lower (--nb-ink-bottom). */
+.notebook.is-drawing .note-text {
+  padding-bottom: 85vh;
+}
+
+.notebook.is-drawing:not(.is-focus) .note-text.has-ink {
+  min-height: max(60vh, calc(var(--nb-ink-bottom, 0px) + 85vh));
+}
+
+.notebook.is-drawing .note-text.has-ink::after {
+  top: calc(max(var(--nb-pics-bottom, 0px), var(--nb-ink-bottom, 0px)) + 85vh);
 }

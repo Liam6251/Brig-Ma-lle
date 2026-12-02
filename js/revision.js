@@ -1962,6 +1962,17 @@
       inkHost.style.transform = y ? `translateY(${-y}px)` : '';
     }, { passive: true });
     api.onChange(() => placeInkSoon());                     // the text grew / shrank
+    // "Agrandir": a side scroll tab (like the iPad) — slide it to travel through long notes
+    if (BM.scrollTab) {
+      const nbTab = BM.scrollTab(pageEl, {
+        get: () => ({ top: textEl.scrollTop, max: Math.max(0, textEl.scrollHeight - textEl.clientHeight), view: textEl.clientHeight }),
+        set: (top) => { textEl.scrollTop = top; }
+      });
+      nbTab.el.classList.add('scrolltab--notes');
+      textEl.addEventListener('scroll', () => { if (nbIsFocus()) nbTab.update(true); }, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(() => nbTab.update(false)).observe(textEl);
+      api.onChange(() => requestAnimationFrame(() => nbTab.update(false)));
+    }
     // The ink toolbar sticks just under the notebook bar
     const barH = () => notebook.style.setProperty('--nb-bar-h', `${nbBar.offsetHeight}px`);
     if (window.ResizeObserver) new ResizeObserver(barH).observe(nbBar);

@@ -295,6 +295,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
      Fond: 2 fingers scroll the notes. Off = drawings stay visible, touches go to the text. Saved
      as `notes.ink = { pages: [{ strokes }] }` (1200-wide units, follows the page width); the page
      grows to the lowest drawing (`--nb-ink-bottom`, `.has-ink`). Text buttons rest while drawing.
+     While drawing there is always one more empty screen below (padding-bottom 85vh: endless).
+     "Agrandir" in Écrire has the same side scroll tab (`.scrolltab--notes`, scrolls the text box).
   3. "Docs et photos": photos / PDF. Big photos are shrunk to 2000 px JPEG before saving.
 - Her notes, drawings and files are in IndexedDB (`js/notes-db.js`, database `bm-notes`),
   key `test:ID` or `fiche:ID`. Too big for localStorage. Only on her device.
@@ -329,6 +331,16 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   (`window.__bmBoardBusy`). Strokes are simplified at the lift (Douglas–Peucker 0,35 unit: same
   look, 2–3× fewer points) and drawn in batches of same width (fast redraws). Canvases are capped
   at 12 M pixels (iPad blanks bigger ones).
+  ENDLESS PAGES (owner asked 2026-12-02: "infinite pages, 2 fingers scroll, a scroll tab on the
+  side, like Notes on the iPad"): the paper is a fixed WINDOW (4:3, or the whole screen in
+  "Agrandir") and the page scrolls inside it (view.y). `page.h` = how far down she wrote (grows by
+  whole squares at each stroke / photo, up to 60 screens, saved); `scrollH()` = page.h + one more
+  empty screen, so writing lower always makes more room. Pages (arrows) still exist. Scrolling:
+  2 fingers (no stylus: the pending → gesture code; with a stylus: `scrollTouches`, only 2 fingers
+  that land < 400 ms apart, never a palm, never while the pen writes; pinch = zoom), the wheel
+  (Ctrl = zoom; at the top / end the web page scrolls on), or the SIDE SCROLL TAB
+  (`BM.scrollTab`, js/board.js: thin pill on the right, grows while scrolling, drag it, tap above /
+  below = one screen). Only visible strokes are drawn (`boxOf` cache). Old tall pages now scroll.
   "FOND" button (replaces the old select; owner asked 2026-12-02): pattern Carreaux / Lignes /
   Points / Uni + paper color Comme le thème / Noir / Bleu nuit / Tableau vert / Blanc / Crème /
   Bleu ciel / Rose pâle. Saved per note (`board.bg`, `board.paper`); new notes start with the last
