@@ -331,7 +331,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   is blocked while she writes (+ 0,8 s), no dblclick / gesturestart. Saves (revision.js
   `saveWhenIdle`) and cloud pushes (cloud.js queueNote) WAIT while the pen is down
   (`window.__bmBoardBusy`). Strokes are simplified at the lift (Douglas–Peucker 0,35 unit: same
-  look, 2–3× fewer points) and drawn in batches of same width (fast redraws). Canvases are capped
+  look, 2–3× fewer points) and drawn as one cached filled shape each (see LINE LOOK). Canvases are capped
   at 12 M pixels (iPad blanks bigger ones).
   ENDLESS PAGES (owner asked 2026-12-02: "infinite pages, 2 fingers scroll, a scroll tab on the
   side, like Notes on the iPad"): the paper is a fixed WINDOW (4:3, or the whole screen in
@@ -355,9 +355,35 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   - Every coalesced move is used; `inkPoint()` softens the stylus pressure (EMA), gives finger /
     mouse a SPEED pressure (slow 0.56 → fast 0.42) and a soft smoothing for a finger when slow.
     A move < 1.2 units is not saved but drawn as `d.tail` (the line always reaches the tip).
-  - PREDICTION (`predictTail`): getPredictedEvents or the speed of the last 40 ms, 14 ms ahead,
-    max 12 units, only on the live layer, gone 45 ms after the pen stops (`d.predStop`).
+  - PREDICTION (`predictTail`): getPredictedEvents or the speed of the last 40 ms, 14 ms ahead
+    (+ up to 8 ms when the frame is painted later than the move: it is computed in drawLiveNow),
+    max 12 units, only on the live layer, gone 45 ms after the pen stops (`d.predStop`, `d.predOn`).
   - Live canvas asks `desynchronized: true` (low latency on Chrome; ignored elsewhere).
+  - LINE LOOK (2026-12-03, "no delay, smooth, like Apple Notes"; js/board.js part 5): a pen line
+    is ONE FILLED SHAPE, not one stroke() per piece (their round ends made tiny bumps on the edges
+    and cost one draw call each). `sampleLine` cuts the midpoint quadratic curves (same centre
+    line as before: old notes keep their shape) into bits within FLAT 0.1 unit of the curve, the
+    half thickness is interpolated smoothly; `addRibbons` makes "ribbons" (left edge, round end,
+    right edge back, round start) and starts a new ribbon (= round corner) where the inside edge
+    would fold (turn > 41° or r·sin(turn/2) of 2 corners > the bit). All ribbons wind the same
+    way (nonzero fill = union, no gaps). Highlighter = one stroke() along the same curves (it
+    was straight lineTo; `densify` follows); perfect shapes (`k: 'poly'`) unchanged.
+    Shapes are CACHED per stroke (`geoOf`, WeakMap, rebuilt when pts change or `geoVersion`
+    changes = "Bouts fins" toggled; memory guard GEO_MAX bits). Redraw = one fill per line.
+  - LIVE LAYER, INCREMENTAL (part 5b): no full clear + full redraw per frame any more.
+    Pieces 1 … n−2 of a pen line are DRY (`growDry`: painted once, kept in chunks of 48 pieces
+    with their box); only the WET end (last piece + d.tail + guess, `wetOf`) is rebuilt. Each
+    frame wipes and repaints only the rectangle that changed (`liveWet` = what may change next
+    frame, clip in canvas pixels). "Bouts fins" keeps the last TAPER units wet. Highlighter /
+    straight line / shape = painted whole (`wholeOf`). A line that leaves the live layer: its
+    box (`d.ext`) is cleaned. `redraw()` repaints both layers (liveAll).
+  - NO JUMP AT THE LIFT: the lift point is added if ≥ LIFT_MIN 0.3 units (was 1.2; a lost
+    pointer keeps d.tail), the shape is built from ALL points, then pts are simplified for
+    saving and `keepGeo` keeps the exact shape for this visit. Chrome (lowLatency): the line
+    stays 60 ms on the live layer (`settling`) so it never blinks away before the main layer shows it.
+  - `window.__bmBoardBusy` stays true 350 ms after the lift (saves / cloud pushes wait for a
+    real pause, not the gap between 2 letters). revision.js `showState` skips identical messages
+    (no DOM change after every line). Test without a visible pane: rAF does not run (override it).
   - HOLD = TRAIT DROIT + PERFECT SHAPES (`recognize`): an almost-straight open line → straight;
     a closed drawing → circle / ellipse / rectangle (`squareUp`, level if ≤ 10°) / triangle /
     4-sided shape; anything else (words, curves) stays as drawn. Shapes are saved with

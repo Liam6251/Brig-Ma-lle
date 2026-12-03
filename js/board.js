@@ -22,7 +22,8 @@
            a closed drawing becomes a perfect circle / ellipse / rectangle /
            triangle (like Notes on the iPad). Keep moving = bigger / smaller.
          · SMOOTH INK: every move of the pen is used (up to 240 Hz), soft
-           pressure, a guessed piece ahead of the pen (the ink sticks to it)
+           pressure, a guessed piece ahead of the pen (the ink sticks to it),
+           clean round edges, only the new bit painted at each frame
          · GOMME PRÉCISE (default): erases only where it passes, or
            "Trait entier" (the whole line), button next to the sizes
          · tap with 2 FINGERS = undo (one touch mode)
@@ -86,7 +87,16 @@
      - a finger trembles a little: a soft smoothing at slow speed (never with a stylus)
      - PREDICTION: the line is drawn a few milliseconds AHEAD of the last point
        (where the pen is going), so the ink sticks to the pen tip. That piece is
-       only shown, never saved, and it disappears as soon as the pen stops. */
+       only shown, never saved, and it disappears as soon as the pen stops.
+     SMOOTHER STILL (2026-12-03, "no delay, smooth, like Apple Notes"):
+     - a pen line is ONE filled shape with smooth edges and a thickness that
+       changes smoothly (part 5: sampleLine + addRibbons), not many short pieces
+     - while she writes, only the NEW bit near the pen is painted, in a small
+       rectangle (part 5b): the work per frame stays tiny, even for a long line
+       on a big high-resolution iPad canvas
+     - every line's shape is built once and remembered (geoOf): long pages
+       scroll and zoom without redrawing everything from scratch
+     - no jump when she lifts the pen: the line keeps exactly the shape she saw */
   const PREDICT_MS = 14;                 // how far ahead the line is guessed (ms)
   const PREDICT_MAX = 12;                // never more than this ahead (board units): a wrong guess stays tiny
   const FINGER_P_SLOW = 0.56;            // "pressure" of a slow finger / mouse (0.5 = before)
@@ -95,6 +105,7 @@
   const ERASE_STEP = 2;                  // precise eraser: the line is checked every 2 board units
   const HIRES = 1.5;                     // "Haute résolution": the canvases get 1.5× more pixels per side
   const TAPER = 18;                      // "Bouts fins": the line gets thin over its first / last 18 units
+  const LIFT_MIN = 0.3;                  // the lift point is added to the line if it is this far from the last point
 
   /* "RÉGLAGES DU TABLEAU" (owner asked 2026-12-03: "a small settings area where she can
      toggle a lot of the features on and off"): the gear in the toolbar opens a small
@@ -636,8 +647,7 @@
       viewFrame = requestAnimationFrame(() => {
         viewFrame = 0;
         applyView();
-        redraw();
-        drawLiveNow();
+        redraw();                          // (both layers: the main one and the live one)
       });
     }
 
@@ -647,89 +657,277 @@
     }
 
 
-    /* ---------- 5. DRAWING THE STROKES ---------- */
-    function drawStroke(ctx, s) {
-      const pts = s.pts;
-      if (!pts || !pts.length) return;
-      const color = palette[s.color] || palette.ink;
+    /* ---------- 5. DRAWING THE STROKES ----------
+       HOW A PEN LINE IS DRAWN (smooth, like Notes on the iPad; 2026-12-03):
+       1. Its MIDDLE is a soft curve: it bends through the middles of her points
+          (quadratic curves), so there are never corners, even with few points.
+       2. Its THICKNESS changes smoothly along the line (stylus pressure,
+          "Bouts fins"): no little steps from one piece to the next.
+       3. The whole line is ONE filled shape (its outline, a "ribbon"), not many
+          short pieces laid side by side. Before, the round ends of those pieces
+          overlapped and made tiny bumps on the edges; now the edges are clean,
+          and the browser paints a line in one single step (fast on long pages).
+       The shape of each line is built ONCE and remembered (geoOf): scrolling,
+       zooming, undo and the eraser only paint it again. */
+
+    // Half the thickness of a pen line (board units) for pressure p
+    const penHalf = (st, p) => (PEN[st.size] || PEN[1]) * (0.4 + 1.2 * (p >= 0 && p <= 1 ? p : 0.5)) / 2;
+
+    // Small boxes (board units) to know what is where: x0 y0 = top left, x1 y1 = bottom right
+    const newBox = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+    const isBox = (b) => !!b && b.x1 >= b.x0 && b.y1 >= b.y0;
+    function addToBox(b, x, y, r) {
+      if (x - r < b.x0) b.x0 = x - r;
+      if (x + r > b.x1) b.x1 = x + r;
+      if (y - r < b.y0) b.y0 = y - r;
+      if (y + r > b.y1) b.y1 = y + r;
+    }
+    function joinBox(a, b) {
+      if (!isBox(b)) return a;
+      if (!isBox(a)) return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 };
+      return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+    }
+    const boxesMeet = (a, b) => isBox(a) && isBox(b) && a.x1 >= b.x0 && a.x0 <= b.x1 && a.y1 >= b.y0 && a.y0 <= b.y1;
+
+    // "Bouts fins" (Réglages du tableau): how thick the line is at point i (0.45 … 1),
+    // thinner over its first / last TAPER units. null = off (or a line too short).
+    function taperOf(pts, cum) {
+      if (!opt('taper') || pts.length <= 2) return null;
+      if (!cum) {
+        cum = [0];
+        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i], pts[i - 1]));
+      }
+      const total = cum[pts.length - 1];
+      const T = Math.min(TAPER, total / 3);
+      if (!(T > 1)) return null;
+      return (i) => 0.45 + 0.55 * Math.min(1, Math.min(cum[i], total - cum[i]) / T);
+    }
+
+    /* THE MIDDLE OF THE LINE, cut in tiny straight bits.
+       Piece i (1 … last) goes from the middle of points i−1 and i to the middle
+       of points i and i+1, bending towards point i (the first piece starts ON
+       the first point, the last piece ends ON the last point).
+       Each piece is cut in just enough straight bits to stay within FLAT of the
+       true curve (a straight piece = 1 bit, a tight bend = more).
+       Adds x, y, half thickness (3 numbers per bit, one flat list: faster) to
+       "out" for the pieces a … b. */
+    const FLAT = 0.1;                    // board units: far below one screen pixel
+    function sampleLine(st, pts, a, b, tf, out) {
+      const last = pts.length - 1;
+      const half = (i) => penHalf(st, pts[i][2]) * (tf ? tf(i) : 1);
+      for (let i = a; i <= b; i++) {
+        const p0 = pts[i - 1];
+        const p1 = pts[i];
+        const x0 = i === 1 ? p0[0] : (p0[0] + p1[0]) / 2;
+        const y0 = i === 1 ? p0[1] : (p0[1] + p1[1]) / 2;
+        const r0 = i === 1 ? half(0) : (half(i - 1) + half(i)) / 2;
+        const rc = half(i);
+        let x1 = p1[0];
+        let y1 = p1[1];
+        let r1 = rc;
+        if (i < last) {
+          const p2 = pts[i + 1];
+          x1 = (p1[0] + p2[0]) / 2;
+          y1 = (p1[1] + p2[1]) / 2;
+          r1 = (rc + half(i + 1)) / 2;
+        }
+        if (!out.length) out.push(x0, y0, r0);
+        // How much the piece bends (0 = straight) → how many bits it needs
+        // (a curve stays within bend / (4 · m²) of its m straight bits)
+        const bend = i < last ? Math.hypot(x0 - 2 * p1[0] + x1, y0 - 2 * p1[1] + y1) : 0;
+        const m = Math.min(10, Math.max(1, Math.ceil(Math.sqrt(bend / (4 * FLAT)))));
+        for (let j = 1; j <= m; j++) {
+          const t = j / m;
+          const u = 1 - t;
+          out.push(
+            u * u * x0 + 2 * u * t * p1[0] + t * t * x1,
+            u * u * y0 + 2 * u * t * p1[1] + t * t * y1,
+            u * u * r0 + 2 * u * t * rc + t * t * r1
+          );
+        }
+      }
+      return out;
+    }
+
+    // Work lists reused by addRibbons (no new memory for every line: smoother)
+    let scratch = null;
+    function scratchFor(n) {
+      if (!scratch || scratch.n < n) {
+        const m = Math.max(n, 256) * 2;
+        scratch = { n: m, q: new Float64Array(m * 3), dx: new Float64Array(m), dy: new Float64Array(m), len: new Float64Array(m), nx: new Float64Array(m), ny: new Float64Array(m), reach: new Float64Array(m), cut: new Uint8Array(m) };
+      }
+      return scratch;
+    }
+
+    /* THE RIBBON: the tiny bits → filled shapes added to the path P.
+       A ribbon = its left edge going forward, a round end, its right edge coming
+       back, a round start. Where the line turns very sharply compared with its
+       thickness (the top of an "n", the point of a "v"), the inside edge would
+       fold over itself: there the ribbon stops with a round end and a new one
+       starts (= a perfectly round corner). All ribbons go round the same way,
+       so where they overlap the browser fills both: never a gap, never a seam.
+       box (optional) grows to hold everything that was added. */
+    function addRibbons(P, S, box) {
+      const w = scratchFor(S.length / 3 + 1);
+      const q = w.q;                                              // the bits: x, y, r, x, y, r…
+      // Bits too small to have a direction are merged with the one before
+      let n = 0;
+      for (let i = 0; i < S.length; i += 3) {
+        const r = S[i + 2] > 0.05 ? S[i + 2] : 0.05;              // (never a zero / broken thickness)
+        if (n && Math.abs(S[i] - q[n * 3 - 3]) + Math.abs(S[i + 1] - q[n * 3 - 2]) <= 0.02) {
+          if (r > q[n * 3 - 1]) q[n * 3 - 1] = r;
+          continue;
+        }
+        q[n * 3] = S[i];
+        q[n * 3 + 1] = S[i + 1];
+        q[n * 3 + 2] = r;
+        if (box) addToBox(box, S[i], S[i + 1], r);
+        n++;
+      }
+      if (!n) return;
+      if (n === 1) {                                              // a dot
+        P.moveTo(q[0] + q[2], q[1]);
+        P.arc(q[0], q[1], q[2], 0, -2 * Math.PI, true);
+        P.closePath();
+        return;
+      }
+      // Direction and length of every bit
+      const { dx, dy, len, reach, cut } = w;
+      for (let k = 0; k < n - 1; k++) {
+        const x = q[k * 3 + 3] - q[k * 3];
+        const y = q[k * 3 + 4] - q[k * 3 + 1];
+        const l = Math.hypot(x, y);
+        dx[k] = x / l;
+        dy[k] = y / l;
+        len[k] = l;
+      }
+      // At each corner, how far the inside edge reaches back: r · sin(turn / 2).
+      // Two corners that reach further than the bit between them = it would fold.
+      cut.fill(0, 0, n);
+      reach[0] = 0;
+      reach[n - 1] = 0;
+      for (let i = 1; i < n - 1; i++) {
+        const c = dx[i - 1] * dx[i] + dy[i - 1] * dy[i];         // cos of the turn
+        reach[i] = q[i * 3 + 2] * Math.sqrt(Math.max(0, (1 - c) / 2));
+        if (c < 0.75) cut[i] = 1;                                 // a sharp turn (> 41°): round corner
+      }
+      for (let k = 0; k < n - 1; k++) {
+        const ra = cut[k] || k === 0 ? 0 : reach[k];
+        const rb = cut[k + 1] || k + 1 === n - 1 ? 0 : reach[k + 1];
+        if (ra + rb > 0.9 * len[k]) cut[ra >= rb ? k : k + 1] = 1;
+      }
+      let from = 0;
+      for (let i = 1; i < n; i++) {
+        if (cut[i] || i === n - 1) {
+          ribbon(P, w, from, i);
+          from = i;
+        }
+      }
+    }
+
+    // One ribbon over the points s … e (see addRibbons)
+    function ribbon(P, w, s, e) {
+      const { q, dx, dy, nx, ny } = w;
+      // The direction "to the left" at each point: at the 2 ends the bit's own,
+      // inside the average of the 2 bits around it
+      for (let i = s; i <= e; i++) {
+        if (i === s) { nx[i] = -dy[i]; ny[i] = dx[i]; } else if (i === e) { nx[i] = -dy[i - 1]; ny[i] = dx[i - 1]; } else {
+          const x = -(dy[i - 1] + dy[i]);
+          const y = dx[i - 1] + dx[i];
+          const l = Math.hypot(x, y) || 1;
+          nx[i] = x / l;
+          ny[i] = y / l;
+        }
+      }
+      // Left edge forward…
+      P.moveTo(q[s * 3] + nx[s] * q[s * 3 + 2], q[s * 3 + 1] + ny[s] * q[s * 3 + 2]);
+      for (let i = s + 1; i <= e; i++) P.lineTo(q[i * 3] + nx[i] * q[i * 3 + 2], q[i * 3 + 1] + ny[i] * q[i * 3 + 2]);
+      // …round end (around the front)…
+      const aEnd = Math.atan2(ny[e], nx[e]);
+      P.arc(q[e * 3], q[e * 3 + 1], q[e * 3 + 2], aEnd, aEnd - Math.PI, true);
+      // …right edge back…
+      for (let i = e - 1; i >= s; i--) P.lineTo(q[i * 3] - nx[i] * q[i * 3 + 2], q[i * 3 + 1] - ny[i] * q[i * 3 + 2]);
+      // …round start (around the back)
+      const aStart = Math.atan2(ny[s], nx[s]);
+      P.arc(q[s * 3], q[s * 3 + 1], q[s * 3 + 2], aStart + Math.PI, aStart, true);
+      P.closePath();
+    }
+
+    /* The shape of a whole line, ready to paint:
+         { path, fill: true }        a pen line (filled ribbon)
+         { path, fill: false, width } a highlighter line or a perfect shape (one
+                                     even line drawn along the path)
+       size = how many small bits it holds (to keep the memory in check). */
+    function buildGeo(st, pts) {
+      const P = new Path2D();
+      const n = pts.length;
+      if (!n) return { path: P, fill: true, size: 0 };
+      /* A PERFECT SHAPE (k: 'poly', made by holding the pen still: rectangle,
+         triangle, circle…): straight pieces from point to point, the corners
+         kept, one thickness all along. */
+      if (st.k === 'poly' && n > 1) {
+        P.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < n; i++) P.lineTo(pts[i][0], pts[i][1]);
+        const width = st.tool === 'hl' ? HIGHLIGHT[st.size] || HIGHLIGHT[2] : penHalf(st, pts[0][2]) * 2;
+        return { path: P, fill: false, width, size: n };
+      }
+      // Highlighter: one wide see-through line along the same soft curve as the pen
+      if (st.tool === 'hl') {
+        P.moveTo(pts[0][0], pts[0][1]);
+        if (n === 1) P.lineTo(pts[0][0] + 0.1, pts[0][1]);
+        for (let i = 1; i < n; i++) {
+          const end = i < n - 1 ? [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2] : pts[i];
+          P.quadraticCurveTo(pts[i][0], pts[i][1], end[0], end[1]);
+        }
+        return { path: P, fill: false, width: HIGHLIGHT[st.size] || HIGHLIGHT[2], size: n };
+      }
+      // Pen: the filled ribbon (a single point = a dot)
+      const S = n === 1 ? [pts[0][0], pts[0][1], penHalf(st, pts[0][2])] : sampleLine(st, pts, 1, n - 1, taperOf(pts), []);
+      addRibbons(P, S, null);
+      return { path: P, fill: true, size: S.length / 3 };
+    }
+
+    /* Every line's shape is remembered (WeakMap: forgotten by itself when the
+       line is gone). It is built again only when the line's points change, or
+       when "Bouts fins" is switched (geoVersion). If too many are remembered
+       (a very long note), the memory starts again from zero: the lines that
+       are painted next are simply built again. */
+    let geoCache = new WeakMap();
+    let geoCount = 0;
+    let geoVersion = 0;
+    const GEO_MAX = 600000;              // small bits remembered at most (a few MB)
+    function keepGeo(st, g) {
+      if (geoCount > GEO_MAX) { geoCache = new WeakMap(); geoCount = 0; }
+      g.pts = st.pts;
+      g.n = st.pts.length;
+      g.v = geoVersion;
+      geoCount += g.size;
+      geoCache.set(st, g);
+      return g;
+    }
+    function geoOf(st) {
+      const g = geoCache.get(st);
+      if (g && g.pts === st.pts && g.n === st.pts.length && g.v === geoVersion) return g;
+      return keepGeo(st, buildGeo(st, st.pts));
+    }
+
+    // Paint one line (g = its shape, if it is already known)
+    function drawStroke(ctx, st, g) {
+      if (!st.pts || !st.pts.length) return;
+      g = g || geoOf(st);
+      const color = palette[st.color] || palette.ink;
+      if (g.fill) {
+        ctx.fillStyle = color;
+        ctx.fill(g.path);
+        return;
+      }
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-
-      /* A PERFECT SHAPE (k: 'poly', made by holding the pen still: rectangle,
-         triangle, circle…): straight pieces from point to point, sharp corners
-         kept, one thickness all along. */
-      if (s.k === 'poly' && pts.length > 1) {
-        if (s.tool === 'hl') {
-          ctx.globalAlpha = 0.32;
-          ctx.lineWidth = HIGHLIGHT[s.size] || HIGHLIGHT[2];
-        } else {
-          ctx.lineWidth = (PEN[s.size] || PEN[1]) * (0.4 + 1.2 * pts[0][2]);
-        }
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke();
-        ctx.restore();
-        return;
-      }
-
-      // Highlighter: one wide see-through line
-      if (s.tool === 'hl') {
-        ctx.globalAlpha = 0.32;
-        ctx.lineWidth = HIGHLIGHT[s.size] || HIGHLIGHT[2];
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.1, pts[0][1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke();
-        ctx.restore();
-        return;
-      }
-
-      // Pen: small curved pieces; pressing harder with a stylus = thicker
-      const base = PEN[s.size] || PEN[1];
-      const width = (p) => base * (0.4 + 1.2 * p);
-      if (pts.length === 1) {
-        ctx.beginPath();
-        ctx.arc(pts[0][0], pts[0][1], width(pts[0][2]) / 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        return;
-      }
-      /* Pieces next to each other with the SAME thickness are drawn in one go
-         (one path): a long page redraws many times faster, so the board never
-         freezes after an undo, the eraser or a highlight. (The thickness is
-         rounded to 0.2 units: the eye cannot see the difference.) */
-      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      // "Bouts fins" (Réglages du tableau): thinner over the first / last TAPER units
-      let taper = null;
-      if (opt('taper') && pts.length > 2) {
-        const cum = [0];
-        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-        const total = cum[cum.length - 1];
-        const T = Math.min(TAPER, total / 3);
-        if (T > 1) taper = (i) => 0.45 + 0.55 * Math.min(1, Math.min(cum[i], total - cum[i]) / T);
-      }
-      let start = pts[0];
-      let curW = -1;
-      for (let i = 1; i < pts.length; i++) {
-        const end = i < pts.length - 1 ? mid(pts[i], pts[i + 1]) : pts[i];
-        const f = taper ? (taper(i - 1) + taper(i)) / 2 : 1;
-        const w = Math.round(width((pts[i - 1][2] + pts[i][2]) / 2) * f * 10) / 10;
-        if (w !== curW) {
-          if (curW >= 0) ctx.stroke();
-          curW = w;
-          ctx.lineWidth = w;
-          ctx.beginPath();
-          ctx.moveTo(start[0], start[1]);
-        }
-        ctx.quadraticCurveTo(pts[i][0], pts[i][1], end[0], end[1]);
-        start = end;
-      }
-      if (curW >= 0) ctx.stroke();
+      ctx.lineWidth = g.width;
+      if (st.tool === 'hl') ctx.globalAlpha = 0.32;
+      ctx.stroke(g.path);
       ctx.restore();
     }
 
@@ -760,7 +958,6 @@
     }
     function redraw() {
       clear(mainCtx);
-      clear(liveCtx);
       const strokes = page().strokes;
       let seen = () => true;
       if (rect && rect.width) {
@@ -774,7 +971,9 @@
       }
       strokes.forEach((st) => { if (st.tool === 'hl' && seen(st)) drawStroke(mainCtx, st); });
       strokes.forEach((st) => { if (st.tool !== 'hl' && seen(st)) drawStroke(mainCtx, st); });
-      drawCursor();
+      // (the zoom / scroll may have changed: the live layer is painted again too)
+      liveAll = true;
+      drawLiveNow();
     }
 
     // While drawing: only the "live" layer is redrawn, once per frame (60 fps)
@@ -793,23 +992,185 @@
       mainFrame = requestAnimationFrame(() => {
         mainFrame = 0;
         redraw();
-        drawLiveNow();
       });
     }
 
-    // The "live" layer = every line being drawn right now (one per finger),
-    // with its small guessed piece ahead of the pen (d.predict, never saved)
+    /* ---------- 5b. THE LIVE LAYER: only what changed, at every frame ----------
+       The "live" canvas shows the lines being drawn right now (one per finger).
+       Before, at EVERY frame the whole canvas was wiped and every line in
+       progress was painted again from its first point: a long line, or a big
+       high-resolution canvas (iPad), took longer and longer → late ink, skipped
+       frames. Now (2026-12-03), like a drawing app:
+         - DRY part: the pieces of the line that can no longer change are painted
+           ONCE and stay (kept in "chunks" of 48 pieces, see growDry).
+         - WET part: only the last piece + the exact pen tip + the small guess
+           ahead of the pen (they change at every move) are painted again.
+         - Only a small rectangle around what changed is wiped and painted
+           (liveWet = what may change at the next frame).
+       Highlighter, straight lines and perfect shapes are small: painted whole.
+       The whole live layer is painted again only after a zoom / scroll / redraw. */
+    let liveAll = true;                  // true = wipe and paint everything at the next frame
+    let liveWet = null;                  // box (board units) of what may change at the next frame
+    let liveShown = [];                  // the lines on the live layer at the last frame
+    const settling = new Set();          // lines that just ended, kept a moment (see endStrokeInner)
+
+    // The plain pen lines grow piece by piece; the others are painted whole
+    const growing = (d) => !d.done && d.stroke.tool === 'pen' && !d.straight && !d.stroke.k;
+
+    /* The new DRY pieces of a pen line (pieces that can no longer change) are
+       added to its chunks. A piece needs the next point to know where it ends,
+       so pieces 1 … n−2 are dry. "Bouts fins": the last TAPER units still get
+       thinner as the line goes on, so they stay wet. Returns the box of what was added. */
+    function growDry(d) {
+      const st = d.stroke;
+      const pts = st.pts;
+      const n = pts.length;
+      const g = d.ink;
+      for (let i = g.cum.length; i < n; i++) g.cum.push(g.cum[i - 1] + dist(pts[i], pts[i - 1]));
+      let upTo = n - 2;
+      let tf = null;
+      if (opt('taper')) {
+        const total = g.cum[n - 1];
+        if (total < 3 * TAPER) upTo = 0;                 // (short line: its thin ends still move)
+        else while (upTo >= 1 && total - g.cum[upTo + 1] < TAPER) upTo--;
+        // far enough from the end: only the thin START counts (it never changes again)
+        tf = (i) => 0.45 + 0.55 * Math.min(1, g.cum[i] / TAPER);
+      }
+      if (upTo <= g.done) return null;
+      let c = g.chunks[g.chunks.length - 1];
+      if (!c || c.pieces >= 48) {
+        c = { path: new Path2D(), box: newBox(), pieces: 0 };
+        g.chunks.push(c);
+      }
+      const box = newBox();
+      addRibbons(c.path, sampleLine(st, pts, g.done + 1, upTo, tf, []), box);
+      c.box = joinBox(c.box, box);
+      c.pieces += upTo - g.done;
+      g.done = upTo;
+      return box;
+    }
+
+    // The WET end of a pen line: its last piece(s) + the exact pen tip + the guess ahead
+    function wetOf(d, extra) {
+      const st = d.stroke;
+      const pts = extra.length ? d.stroke.pts.concat(extra) : d.stroke.pts;
+      let tf = null;
+      if (opt('taper')) {
+        const cum = d.ink.cum.slice(0, d.stroke.pts.length);
+        for (let i = cum.length; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i], pts[i - 1]));
+        tf = taperOf(pts, cum);
+      }
+      const S = pts.length === 1 ? [pts[0][0], pts[0][1], penHalf(st, pts[0][2])] : sampleLine(st, pts, d.ink.done + 1, pts.length - 1, tf, []);
+      const box = newBox();
+      const path = new Path2D();
+      addRibbons(path, S, box);
+      return { path, fill: true, box };
+    }
+
+    // A line painted whole (highlighter, straight line, perfect shape, a line that just ended)
+    function wholeOf(d, extra) {
+      if (d.done) return { g: d.doneGeo, box: d.doneBox };
+      const pts = extra.length ? d.stroke.pts.concat(extra) : d.stroke.pts;
+      const g = buildGeo(d.stroke, pts);
+      const box = newBox();
+      const r = g.fill ? 0 : g.width / 2;
+      pts.forEach((q) => addToBox(box, q[0], q[1], g.fill ? penHalf(d.stroke, q[2]) + 1 : r));
+      return { g, box };
+    }
+
+    // The eraser circle (board units)
+    function cursorBox() {
+      if (!cursorPt || tools.tool !== 'eraser' || !rect || !rect.width || !opt('cursor')) return null;
+      const r = ERASER[tools.size] || ERASER[2];
+      const b = newBox();
+      addToBox(b, cursorPt[0], cursorPt[1], r + 3 / (s * view.z));
+      return b;
+    }
+
+    // Paint the live layer now (see 5b above)
     function drawLiveNow() {
-      clear(liveCtx);
-      drawing.forEach((d) => {
-        // A finger in "Déplacer" never draws (it moves the board instead)
-        if (d.stroke.tool === 'move') return;
-        // + the exact pen tip (d.tail, a move too small to be a point) + the guess
-        const extra = d.straight ? [] : (d.tail ? [d.tail] : []).concat(d.predict || []);
-        if (extra.length) drawStroke(liveCtx, Object.assign({}, d.stroke, { pts: d.stroke.pts.concat(extra) }));
-        else drawStroke(liveCtx, d.stroke);
+      if (!rect || !rect.width || !live.width) { clear(liveCtx); liveAll = true; return; }
+      const items = [];
+      drawing.forEach((d) => { if (d.stroke.tool !== 'move') items.push(d); });   // "Déplacer" never draws
+      settling.forEach((d) => items.push(d));
+      let dirty = liveAll ? null : joinBox(newBox(), liveWet);   // null = the whole layer
+      const touch = (b) => { if (dirty) dirty = joinBox(dirty, b); };
+      // A line that went away (lifted, or it was the palm): its place is cleaned
+      liveShown.forEach((d) => { if (!items.includes(d)) touch(d.ext); });
+      const now = performance.now();
+      let wetBox = null;
+      const jobs = items.map((d) => {
+        const mode = d.done ? 'done' : growing(d) ? 'grow' : 'whole';
+        // It changed kind (became a straight line, ended…) or its points were replaced: start again
+        if (d.mode !== mode || (mode === 'grow' && (!d.ink || d.ink.pts !== d.stroke.pts))) {
+          touch(d.ext);
+          d.ext = null;
+          d.mode = mode;
+          d.ink = mode === 'grow' ? { pts: d.stroke.pts, done: 0, chunks: [], cum: [0] } : null;
+        }
+        // The guess ahead of the pen, made NOW (when it is painted), see predictTail
+        if (mode !== 'done') d.predict = d.predOn && !d.straight ? predictTail(d, now) : null;
+        const extra = mode === 'done' || d.straight ? [] : (d.tail ? [d.tail] : []).concat(d.predict || []);
+        const job = { d, mode };
+        if (mode === 'grow') {
+          const added = growDry(d);
+          job.wet = wetOf(d, extra);
+          touch(added);
+          touch(job.wet.box);
+          wetBox = joinBox(wetBox, job.wet.box);
+          d.ext = joinBox(joinBox(d.ext, added), job.wet.box);
+        } else {
+          job.whole = wholeOf(d, extra);
+          if (mode !== 'done') {
+            touch(job.whole.box);
+            wetBox = joinBox(wetBox, job.whole.box);      // painted whole again next time
+          }
+          d.ext = joinBox(d.ext, job.whole.box);
+        }
+        return job;
       });
-      drawCursor();
+      const cur = cursorBox();
+      touch(cur);
+
+      liveCtx.save();
+      if (!dirty) {
+        clear(liveCtx);
+      } else {
+        // Only the small rectangle that changed (in canvas pixels, a little wider for the soft edges)
+        const k = s * view.z;
+        const dpr = live.width / rect.width;
+        const x0 = Math.max(0, Math.floor((dirty.x0 * k + view.x) * dpr) - 2);
+        const y0 = Math.max(0, Math.floor((dirty.y0 * k + view.y) * dpr) - 2);
+        const x1 = Math.min(live.width, Math.ceil((dirty.x1 * k + view.x) * dpr) + 2);
+        const y1 = Math.min(live.height, Math.ceil((dirty.y1 * k + view.y) * dpr) + 2);
+        if (isBox(dirty) && x1 > x0 && y1 > y0) {
+          liveCtx.setTransform(1, 0, 0, 1, 0, 0);
+          liveCtx.clearRect(x0, y0, x1 - x0, y1 - y0);
+          liveCtx.beginPath();
+          liveCtx.rect(x0, y0, x1 - x0, y1 - y0);
+          liveCtx.clip();                                  // nothing is painted outside it
+          liveCtx.setTransform(dpr * k, 0, 0, dpr * k, view.x * dpr, view.y * dpr);
+        } else {
+          dirty = 'none';                                  // nothing to paint (all off screen)
+        }
+      }
+      if (dirty !== 'none') {
+        jobs.forEach((job) => {
+          const st = job.d.stroke;
+          if (job.mode === 'grow') {
+            liveCtx.fillStyle = palette[st.color] || palette.ink;
+            job.d.ink.chunks.forEach((c) => { if (!dirty || boxesMeet(c.box, dirty)) liveCtx.fill(c.path); });
+            liveCtx.fill(job.wet.path);
+          } else if (!dirty || boxesMeet(job.whole.box, dirty)) {
+            drawStroke(liveCtx, st, job.whole.g);
+          }
+        });
+        drawCursor();
+      }
+      liveCtx.restore();
+      liveWet = joinBox(wetBox, cur);
+      liveShown = items;
+      liveAll = false;
     }
 
     // Eraser: a thin circle shows what will be erased (mouse / stylus hover, or while erasing)
@@ -1053,6 +1414,7 @@
     function restore(snap) {
       page().strokes = snap.strokes;
       page().images = snap.images || [];
+      settling.clear();                    // a line that just ended may be the one taken back
       redraw();
       renderImages();
       // The selected photo may not exist in this snapshot: no stale selection
@@ -1160,12 +1522,12 @@
     }
 
     /* Points every "step" units along the line, exactly where it is DRAWN
-       (the pen draws small curves between the middles of its points). */
+       (the pen and the highlighter draw small curves between the middles of their points). */
     function densify(st, step) {
       const pts = st.pts;
       if (pts.length < 2) return pts.slice();
       const out = [pts[0]];
-      if (st.k === 'poly' || st.tool === 'hl') {          // drawn with straight pieces
+      if (st.k === 'poly') {                               // a perfect shape: straight pieces
         for (let i = 1; i < pts.length; i++) {
           const a = pts[i - 1];
           const b = pts[i];
@@ -1605,13 +1967,22 @@
       if (d && lastPt) {
         // Moved since the timer started: start it again (she is not still)
         if (!d.straight && (!d.holdAt || dist(lastPt, d.holdAt) > HOLD_MOVE)) armHold(id, d, lastPt);
-        // The small guessed piece ahead of the pen (only drawn, never saved)
-        d.predict = opt('predict') ? predictTail(d, e) : null;
+        // The small guessed piece ahead of the pen (only drawn, never saved): it is made
+        // when the frame is painted (drawLiveNow → predictTail). The browser may already
+        // know where the pen goes (getPredictedEvents, Chrome): kept for then.
+        d.predOn = opt('predict');
+        d.guess = null;
+        if (d.predOn) {
+          try {
+            const pe = e.getPredictedEvents ? e.getPredictedEvents() : null;
+            if (pe && pe.length) d.guess = pointFrom(pe[Math.min(pe.length - 1, 1)]);
+          } catch (err) { /* ignore */ }
+        }
         clearTimeout(d.predStop);
-        if (d.predict) {
+        if (d.predOn) {
           // She stops moving = no more moves arrive: the guess must not stay on screen
           d.predStop = setTimeout(() => {
-            if (drawing.get(id) === d && d.predict) { d.predict = null; scheduleLive(); }
+            if (drawing.get(id) === d && d.predOn) { d.predOn = false; scheduleLive(); }
           }, 45);
         }
       }
@@ -1658,23 +2029,26 @@
     }
 
     /* PREDICTION: where will the pen be in a few ms? The browser may know
-       (getPredictedEvents, Chrome); if not, we follow the speed of the last
-       40 ms. Short and capped: a wrong guess is a tiny piece that vanishes. */
-    function predictTail(d, e) {
+       (getPredictedEvents, Chrome); if not (iPad Safari), we follow the speed of
+       the last 40 ms. It is guessed when the frame is PAINTED: if the last move
+       came a few ms earlier, the guess goes that much further (the pen did not
+       wait), at most 8 ms more. Short and capped: a wrong guess is a tiny piece
+       that vanishes. */
+    function predictTail(d, now) {
       if (d.straight || d.stroke.tool === 'move') return null;
       const pts = d.stroke.pts;
       const last = d.tail || pts[pts.length - 1];       // the guess starts at the pen tip
-      let tip = null;
-      try {
-        const pe = e.getPredictedEvents ? e.getPredictedEvents() : null;
-        if (pe && pe.length) tip = pointFrom(pe[Math.min(pe.length - 1, 1)]);
-      } catch (err) { /* ignore */ }
+      let tip = d.guess || null;
       const h = d.hist || [];
       if (!tip && h.length >= 2) {
         const a = h[0];
         const b = h[h.length - 1];
         const dt = b[2] - a[2];
-        if (dt >= 4) tip = [b[0] + (b[0] - a[0]) / dt * PREDICT_MS, b[1] + (b[1] - a[1]) / dt * PREDICT_MS];
+        // (event times and "now" are on the same clock in today's browsers; if not, no extra)
+        let late = now - b[2];
+        if (!(late >= 0 && late < 50)) late = 0;
+        const ahead = PREDICT_MS + Math.min(8, late);
+        if (dt >= 4) tip = [b[0] + (b[0] - a[0]) / dt * ahead, b[1] + (b[1] - a[1]) / dt * ahead];
       }
       if (!tip) return null;
       let dx = tip[0] - last[0];
@@ -1763,25 +2137,54 @@
       if (!d) return;
       clearTimeout(d.hold);
       clearTimeout(d.predStop);
+      d.predOn = false;
       d.predict = null;
       drawing.delete(id);
       if (d.stroke.tool === 'move') { drawLiveNow(); return; }   // "Déplacer": nothing to keep
       // The place where she LIFTED is part of the line (a fast flick may have no move at all,
-      // or the last move may be a few pixels before the end). A cancelled / lost pointer has none.
-      if (e.type === 'pointerup' && !d.straight && rect && isFinite(e.clientX) && isFinite(e.clientY)) {
+      // or the last move may be a few pixels before the end). A cancelled / lost pointer has
+      // none: then the last tiny move (d.tail) is kept, so the line never gets shorter.
+      let endPt = null;
+      if (e.type === 'pointerup' && rect && isFinite(e.clientX) && isFinite(e.clientY)) {
         syncPos();
-        const pt = pointFrom(e);
-        const last = d.stroke.pts[d.stroke.pts.length - 1];
-        if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 1.2) d.stroke.pts.push([pt[0], pt[1], last[2]]);
+        endPt = pointFrom(e);
+      } else if (d.tail) {
+        endPt = d.tail;
       }
-      // Fewer points, same look: the note stays small (fast to save and to sync)
+      if (endPt && !d.straight) {
+        const last = d.stroke.pts[d.stroke.pts.length - 1];
+        if (Math.hypot(endPt[0] - last[0], endPt[1] - last[1]) >= LIFT_MIN) d.stroke.pts.push([endPt[0], endPt[1], last[2]]);
+      }
+      /* NO JUMP AT THE LIFT: the shape is built from ALL her points = exactly the
+         line she saw while writing. Then the points are thinned out for saving
+         (fewer points, same look: the note stays small, fast to save and sync),
+         but this page keeps painting the exact shape (keepGeo) until it is opened again. */
+      const g = buildGeo(d.stroke, d.stroke.pts);
       if (!d.straight && d.stroke.pts.length > 3) d.stroke.pts = simplify(d.stroke.pts, 0.35 / Math.max(1, view.z));
+      keepGeo(d.stroke, g);
       remember();
       page().strokes.push(d.stroke);
       growPage(d.stroke);
       // A highlight goes UNDER the ink: draw the page again. Ink: just add it on top.
-      if (d.stroke.tool === 'hl') redraw(); else drawStroke(mainCtx, d.stroke);
-      drawLiveNow();
+      if (d.stroke.tool === 'hl') {
+        redraw();
+      } else {
+        drawStroke(mainCtx, d.stroke, g);
+        /* Chrome's low-latency live layer shows its changes AT ONCE, the main layer
+           at the next screen image: wiping the line from the live layer right now
+           made it blink away for a frame. It stays there 60 ms more (same place,
+           same shape: invisible), then goes. */
+        if (lowLatency) {
+          d.done = true;
+          d.doneGeo = g;
+          d.doneBox = newBox();
+          d.stroke.pts.forEach((q) => addToBox(d.doneBox, q[0], q[1], penHalf(d.stroke, q[2]) + 2));
+          if (d.ext) d.doneBox = joinBox(d.doneBox, d.ext);
+          settling.add(d);
+          setTimeout(() => { settling.delete(d); scheduleLive(); }, 60);
+        }
+        drawLiveNow();
+      }
       changed();
       showTipOnce();
     }
@@ -1875,8 +2278,15 @@
        from another device) must NOT happen while she writes or moves a photo.
        These listeners are added AFTER the ones above, so they run after them. */
     let inkingOff = 0;
+    let quietOff = 0;
     function updateBusy() {
-      window.__bmBoardBusy = !!(drawing.size || imgDrag || eraserId !== null || pending || gesture);
+      /* Still "busy" for a short moment after she lifts the pen: between two letters
+         the pen is up for only ~0.1–0.3 s. A save of a big note (or a send to her
+         account) in that moment made the start of the next letter late. */
+      const busy = !!(drawing.size || imgDrag || eraserId !== null || pending || gesture);
+      clearTimeout(quietOff);
+      if (busy) window.__bmBoardBusy = true;
+      else quietOff = setTimeout(() => { window.__bmBoardBusy = false; }, 350);
       // "Cacher les outils en écrivant" (full screen): the bar fades while she writes,
       // and comes back a moment after she lifts the pen
       const inking = drawing.size > 0 || eraserId !== null;
@@ -1991,7 +2401,7 @@
     function optsChanged(k) {
       saveTools();
       if (!k || k === 'hires') resize();                    // more / fewer pixels
-      if (!k || k === 'taper') redraw();                    // the lines look different
+      if (!k || k === 'taper') { geoVersion++; redraw(); }  // the lines look different: build their shapes again
       if (!k || k === 'wake') keepAwake(root.classList.contains('is-focus'));
       if (!k || k === 'cursor') drawLiveNow();
       updateBar();
@@ -2006,6 +2416,7 @@
         if (typeof saved.multi === 'boolean') tools.multi = saved.multi;
         if (saved.eraser && saved.eraser.mode) tools.eraser.mode = saved.eraser.mode === 'stroke' ? 'stroke' : 'part';
       } catch (err) { return; }
+      geoVersion++;                                        // ("Bouts fins" may have changed)
       if (rect && rect.width) resize();
       updateBar();
     });
@@ -2042,6 +2453,7 @@
       pageIndex = Math.max(0, Math.min(index, data.pages.length - 1));
       undoStack = [];
       redoStack = [];
+      settling.clear();                                   // (a line of the old page must not stay on the live layer)
       sweepAdded();                                       // photos only kept by ↶ / ↷ are gone now
       deselectImage();
       disarmDelete();

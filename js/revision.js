@@ -497,7 +497,13 @@
     }
   }) : null;
 
+  // (Same message as now: nothing to change. It is called after every line she
+  //  draws; rewriting it each time made the page measure itself again at the next pen touch.)
+  let shownState = null;
   function showState(text, state) {
+    const key = `${state || ''}|${text || ''}`;
+    if (key === shownState) return;
+    shownState = key;
     stateEl.innerHTML = text ? `${state === 'ok' ? icon('check') : ''}${text}` : '';
     stateEl.dataset.state = state || '';
   }
