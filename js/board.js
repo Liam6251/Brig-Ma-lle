@@ -17,8 +17,14 @@
          · the pen and the highlighter each REMEMBER their own color and
            size (highlighter = yellow and thick by default)
          · highlighter strokes are drawn UNDER the ink (text stays sharp)
-         · TRAIT DROIT: keep the finger / stylus still for a moment at the
-           end of a line → it becomes straight (almost flat = perfectly flat)
+         · TRAIT DROIT + FORMES: keep the finger / stylus still for a moment at
+           the end of a line → it becomes straight (almost flat = perfectly flat);
+           a closed drawing becomes a perfect circle / ellipse / rectangle /
+           triangle (like Notes on the iPad). Keep moving = bigger / smaller.
+         · SMOOTH INK: every move of the pen is used (up to 240 Hz), soft
+           pressure, a guessed piece ahead of the pen (the ink sticks to it)
+         · GOMME PRÉCISE (default): erases only where it passes, or
+           "Trait entier" (the whole line), button next to the sizes
          · tap with 2 FINGERS = undo (one touch mode)
          · the eraser shows a circle; the eraser end of a stylus erases
          · computer keys: P = stylo, S = surligneur, G = gomme, M = déplacer
@@ -73,6 +79,20 @@
   const HOLD_MOVE = 5;                   // moving less than this (board units) = "still"
   const TAP_MS = 320;                    // 2 fingers down + up within this time = a tap (undo)
   const TAP_MOVE = 12;                   // px: a tap barely moves
+  /* SMOOTH INK (owner asked 2026-12-03: "smoother, high Hz, like Notes on the iPad")
+     - every small move between two frames is used (getCoalescedEvents, up to 240 Hz with a stylus)
+     - the stylus pressure is softened (no wobbly thickness), a finger / mouse gets a
+       "speed pressure" (slow = a bit thicker, fast = a bit thinner), like a real pen
+     - a finger trembles a little: a soft smoothing at slow speed (never with a stylus)
+     - PREDICTION: the line is drawn a few milliseconds AHEAD of the last point
+       (where the pen is going), so the ink sticks to the pen tip. That piece is
+       only shown, never saved, and it disappears as soon as the pen stops. */
+  const PREDICT_MS = 14;                 // how far ahead the line is guessed (ms)
+  const PREDICT_MAX = 12;                // never more than this ahead (board units): a wrong guess stays tiny
+  const FINGER_P_SLOW = 0.56;            // "pressure" of a slow finger / mouse (0.5 = before)
+  const FINGER_P_FAST = 0.42;            // … of a fast one
+  const FAST_SPEED = 1.8;                // board units per ms = "fast"
+  const ERASE_STEP = 2;                  // precise eraser: the line is checked every 2 board units
   // Pattern of the paper ("Fond" button). "Uni" = no squares, no lines.
   const BACKGROUNDS = [
     { key: 'grid', name: 'Carreaux' },
@@ -210,7 +230,7 @@
     // remembers (switching tool brings back its own color and size).
     let tools = {
       tool: 'pen', color: 'ink', size: 1, multi: false,
-      pen: { color: 'ink', size: 1 }, hl: { color: 'yellow', size: 2 }, eraser: { size: 2 }
+      pen: { color: 'ink', size: 1 }, hl: { color: 'yellow', size: 2 }, eraser: { size: 2, mode: 'part' }
     };
     try {
       const saved = JSON.parse(localStorage.getItem(TOOLS_KEY));
@@ -233,6 +253,9 @@
       if (!okSize(tools[t].size)) tools[t].size = t === 'hl' ? 2 : 1;
     });
     if (!okSize(tools.eraser.size)) tools.eraser.size = 2;
+    // Eraser: 'part' = PRECISE (erases only where it passes, like Notes on the iPad),
+    // 'stroke' = the whole line it touches (how it worked before)
+    if (tools.eraser.mode !== 'stroke') tools.eraser.mode = 'part';
     // The last "Fond" she chose: new notes start with it
     const okBg = (b) => BACKGROUNDS.some((x) => x.key === b);
     const okPaper = (p) => PAPERS.some((x) => x.key === p);
@@ -305,6 +328,10 @@
         </div>
         <div class="board__group" role="radiogroup" aria-label="Épaisseur">
           ${[1, 2, 3].map((n) => `<button class="size-dot" type="button" role="radio" data-size="${n}" aria-checked="false" aria-label="Épaisseur ${n}" title="Épaisseur ${n}"><span style="--d: ${4 + n * 4}px"></span></button>`).join('')}
+        </div>
+        <!-- Only with the eraser: precise (erases where it passes) or the whole line -->
+        <div class="board__group" data-erase-group hidden>
+          <button class="tool" type="button" data-erase-mode><span class="tool__state" data-erase-state>Précise</span></button>
         </div>
         <div class="board__group">
           <button class="tool tool--icon" type="button" data-undo title="Annuler (Ctrl+Z)" aria-label="Annuler">${icon('undo')}</button>
@@ -404,7 +431,13 @@
     const main = $('[data-main]');
     const live = $('[data-live]');
     const mainCtx = main.getContext('2d');
-    const liveCtx = live.getContext('2d');
+    /* The "live" layer (the line being drawn) asks for LOW LATENCY: on Chrome
+       (Android, Windows, Chromebook) it goes to the screen without waiting for
+       the rest of the page = the ink follows the pen more closely. Other
+       browsers ignore the wish (nothing changes there). */
+    let liveCtx = null;
+    try { liveCtx = live.getContext('2d', { desynchronized: true }); } catch (e) { /* older browser */ }
+    if (!liveCtx) liveCtx = live.getContext('2d');
     const imgLayer = $('[data-imgs]');
     const selEl = $('[data-sel]');
     const selBox = $('[data-sel-box]');
@@ -569,6 +602,24 @@
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
 
+      /* A PERFECT SHAPE (k: 'poly', made by holding the pen still: rectangle,
+         triangle, circle…): straight pieces from point to point, sharp corners
+         kept, one thickness all along. */
+      if (s.k === 'poly' && pts.length > 1) {
+        if (s.tool === 'hl') {
+          ctx.globalAlpha = 0.32;
+          ctx.lineWidth = HIGHLIGHT[s.size] || HIGHLIGHT[2];
+        } else {
+          ctx.lineWidth = (PEN[s.size] || PEN[1]) * (0.4 + 1.2 * pts[0][2]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
       // Highlighter: one wide see-through line
       if (s.tool === 'hl') {
         ctx.globalAlpha = 0.32;
@@ -669,11 +720,29 @@
       });
     }
 
-    // The "live" layer = every line being drawn right now (one per finger)
+    // The whole page again, but at most once per frame (the eraser changes it at every move)
+    let mainFrame = 0;
+    function redrawSoon() {
+      if (mainFrame) return;
+      mainFrame = requestAnimationFrame(() => {
+        mainFrame = 0;
+        redraw();
+        drawLiveNow();
+      });
+    }
+
+    // The "live" layer = every line being drawn right now (one per finger),
+    // with its small guessed piece ahead of the pen (d.predict, never saved)
     function drawLiveNow() {
       clear(liveCtx);
-      // A finger in "Déplacer" never draws (it moves the board instead)
-      drawing.forEach((d) => { if (d.stroke.tool !== 'move') drawStroke(liveCtx, d.stroke); });
+      drawing.forEach((d) => {
+        // A finger in "Déplacer" never draws (it moves the board instead)
+        if (d.stroke.tool === 'move') return;
+        // + the exact pen tip (d.tail, a move too small to be a point) + the guess
+        const extra = d.straight ? [] : (d.tail ? [d.tail] : []).concat(d.predict || []);
+        if (extra.length) drawStroke(liveCtx, Object.assign({}, d.stroke, { pts: d.stroke.pts.concat(extra) }));
+        else drawStroke(liveCtx, d.stroke);
+      });
       drawCursor();
     }
 
@@ -700,9 +769,14 @@
       scheduleLive();
     }
 
-    /* TRAIT DROIT: she keeps the finger / stylus still at the end of a line
-       → the line becomes straight. Moving afterwards moves its end (like a ruler).
-       Almost flat (or almost vertical) = perfectly flat (or vertical). */
+    /* TRAIT DROIT + PERFECT SHAPES (like Notes on the iPad): she keeps the finger /
+       stylus still at the end of a drawing →
+         - an (almost) straight line becomes perfectly straight; moving afterwards
+           moves its end (like a ruler), almost flat / vertical = exactly that
+         - a closed drawing becomes a perfect CIRCLE, ELLIPSE, RECTANGLE (or
+           square-cornered box), TRIANGLE or 4-sided shape; moving afterwards
+           makes it bigger / smaller (around its middle)
+         - anything else (a word, a curve…) stays exactly as she drew it. */
     function armHold(id, d, pt) {
       clearTimeout(d.hold);
       d.holdAt = pt;
@@ -716,15 +790,173 @@
         const late = performance.now() - due > 120;
         const waiting = navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending();
         if (late || waiting) { armHold(id, d, d.holdAt || pt); return; }
+        const shape = recognize(d.stroke.pts);
+        if (!shape) return;                           // not a line, not a shape: it stays as drawn
         d.straight = true;
-        const pts = d.stroke.pts;
-        // Same thickness all along: the average pressure of the line
-        const p = Math.round((pts.reduce((sum, q) => sum + q[2], 0) / pts.length) * 100) / 100;
-        d.stroke.pts = [[pts[0][0], pts[0][1], p], [pts[pts.length - 1][0], pts[pts.length - 1][1], p]];
-        snapStraight(d);
+        d.predict = null;
+        d.stroke.pts = shape.pts;
+        if (shape.c) {
+          d.stroke.k = 'poly';
+          d.shape = { c: shape.c, base: shape.pts.map((q) => q.slice()), ref: Math.max(12, dist(d.holdAt || pt, shape.c)) };
+        } else {
+          snapStraight(d);
+        }
         if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* ignore */ } }
         scheduleLive();
       }, HOLD_MS);
+    }
+
+    // After the snap, the pen keeps moving: the line's end follows it,
+    // a shape grows / shrinks (distance from its middle)
+    function reshape(d, pt) {
+      if (d.shape) {
+        const sh = d.shape;
+        const f = Math.min(6, Math.max(0.2, dist(pt, sh.c) / sh.ref));
+        d.stroke.pts = sh.base.map((q) => [round1(sh.c[0] + (q[0] - sh.c[0]) * f), round1(sh.c[1] + (q[1] - sh.c[1]) * f), q[2]]);
+        return;
+      }
+      const end = d.stroke.pts[1];
+      end[0] = pt[0];
+      end[1] = pt[1];
+      snapStraight(d);
+    }
+
+    /* WHAT DID SHE DRAW? pts = the points of the line (board units).
+       Returns { pts } for a straight line, { pts, c } for a closed shape
+       (c = its middle), or null (leave the drawing alone). */
+    function recognize(pts) {
+      if (!pts || pts.length < 3) return null;
+      const n = pts.length;
+      const p = Math.round((pts.reduce((sum, q) => sum + q[2], 0) / n) * 100) / 100;   // one thickness all along
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, len = 0;
+      pts.forEach((q, i) => {
+        x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]);
+        y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+        if (i) len += dist(q, pts[i - 1]);
+      });
+      const w = x1 - x0;
+      const h = y1 - y0;
+      const diag = Math.hypot(w, h);
+      const a = pts[0];
+      const b = pts[n - 1];
+      const gap = dist(a, b);
+      const pt = (x, y) => [round1(x), round1(y), p];
+
+      // OPEN drawing: a straight line? (every point close to the line start → end)
+      if (gap > 0.28 * diag || diag < 40) {
+        if (gap < 20) return null;
+        let dev = 0;
+        pts.forEach((q) => { dev = Math.max(dev, segDist(q, a, b)); });
+        if (dev > Math.max(9, 0.12 * gap) || len > gap * 1.3) return null;
+        return { pts: [pt(a[0], a[1]), pt(b[0], b[1])] };
+      }
+
+      // CLOSED drawing. 1) How well does an ellipse fit? (0 = perfectly)
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      const rx = Math.max(w / 2, 1);
+      const ry = Math.max(h / 2, 1);
+      let ell = 0;
+      pts.forEach((q) => { ell += Math.abs(Math.hypot((q[0] - cx) / rx, (q[1] - cy) / ry) - 1); });
+      const ellErr = (ell / n) * ((rx + ry) / 2) / diag;        // ≈ how far off, compared with its size
+
+      // 2) Its corners: keep only the points where the line really turns
+      let v = simplify(pts.map((q) => [q[0], q[1], 0]), Math.max(6, 0.06 * diag)).slice(0, -1);
+      for (let again = true; again && v.length > 3;) {
+        again = false;
+        for (let i = 0; i < v.length; i++) {
+          const prev = v[(i - 1 + v.length) % v.length];
+          const next = v[(i + 1) % v.length];
+          const ang = angleAt(prev, v[i], next);
+          if (ang > 150 || dist(v[i], next) < 0.12 * diag) { v.splice(i, 1); again = true; break; }
+        }
+      }
+      let polyErr = Infinity;
+      if (v.length === 3 || v.length === 4) {
+        let sum = 0;
+        pts.forEach((q) => {
+          let m = Infinity;
+          v.forEach((c, i) => { m = Math.min(m, segDist(q, c, v[(i + 1) % v.length])); });
+          sum += m;
+        });
+        polyErr = sum / n / diag;
+      }
+
+      if (polyErr < 0.035 && polyErr <= ellErr) {
+        let corners = v.map((q) => [q[0], q[1]]);
+        // 4 corners, all about square → a real rectangle (straightened if nearly level)
+        if (corners.length === 4 && corners.every((q, i) => Math.abs(angleAt(corners[(i + 3) % 4], q, corners[(i + 1) % 4]) - 90) < 22)) {
+          corners = squareUp(corners);
+        }
+        const mx = corners.reduce((s1, q) => s1 + q[0], 0) / corners.length;
+        const my = corners.reduce((s1, q) => s1 + q[1], 0) / corners.length;
+        const out = corners.map((q) => pt(q[0], q[1]));
+        out.push(out[0].slice());                     // closed
+        return { pts: out, c: [mx, my] };
+      }
+      if (ellErr < 0.04) {
+        // Nearly round = a perfect circle
+        let ex = rx;
+        let ey = ry;
+        if (Math.abs(rx - ry) / Math.max(rx, ry) < 0.18) ex = ey = (rx + ry) / 2;
+        // It starts where she started, and turns the same way she did
+        const start = Math.atan2((a[1] - cy) / ey, (a[0] - cx) / ex);
+        let turn = 0;
+        pts.forEach((q, i) => { if (i) turn += (pts[i - 1][0] - cx) * (q[1] - cy) - (pts[i - 1][1] - cy) * (q[0] - cx); });
+        const dir = turn >= 0 ? 1 : -1;
+        const out = [];
+        for (let i = 0; i <= 72; i++) {
+          const t = start + dir * (i / 72) * Math.PI * 2;
+          out.push(pt(cx + ex * Math.cos(t), cy + ey * Math.sin(t)));
+        }
+        return { pts: out, c: [cx, cy] };
+      }
+      return null;
+    }
+
+    // Angle (degrees, 0–180) at point b, between b→a and b→c
+    function angleAt(a, b, c) {
+      const u = Math.atan2(a[1] - b[1], a[0] - b[0]);
+      const w = Math.atan2(c[1] - b[1], c[0] - b[0]);
+      let d = Math.abs(u - w) * 180 / Math.PI;
+      if (d > 180) d = 360 - d;
+      return d;
+    }
+
+    // 4 corners → a true rectangle with the same middle, turn and size.
+    // Nearly level (≤ 10°) → perfectly level.
+    function squareUp(c) {
+      // The turn of the box: average direction of its 4 sides (folded into −45°…45°)
+      let sx = 0;
+      let sy = 0;
+      c.forEach((q, i) => {
+        const r = c[(i + 1) % 4];
+        const ang = Math.atan2(r[1] - q[1], r[0] - q[0]) * 4;   // ×4: sides 90° apart count the same
+        const l = dist(q, r);
+        sx += Math.cos(ang) * l;
+        sy += Math.sin(ang) * l;
+      });
+      let th = Math.atan2(sy, sx) / 4;
+      if (Math.abs(th) < 10 * Math.PI / 180) th = 0;
+      const mx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4;
+      const my = (c[0][1] + c[1][1] + c[2][1] + c[3][1]) / 4;
+      const cos = Math.cos(th);
+      const sin = Math.sin(th);
+      // Turn the corners back to level, take the box around them, turn it again
+      const flat = c.map((q) => [(q[0] - mx) * cos + (q[1] - my) * sin, -(q[0] - mx) * sin + (q[1] - my) * cos]);
+      const hw = (Math.max(...flat.map((q) => q[0])) - Math.min(...flat.map((q) => q[0]))) / 2;
+      const hh = (Math.max(...flat.map((q) => q[1])) - Math.min(...flat.map((q) => q[1]))) / 2;
+      // Same order as she drew (starting corner and direction): follow the first corner's quarter
+      const quarter = (q) => (q[0] >= 0 ? (q[1] >= 0 ? 1 : 0) : (q[1] >= 0 ? 2 : 3));
+      const box = [[hw, -hh], [hw, hh], [-hw, hh], [-hw, -hh]];   // quarters 0, 1, 2, 3
+      const first = quarter(flat[0]);
+      const dir = quarter(flat[1]) === (first + 1) % 4 ? 1 : -1;
+      const out = [];
+      for (let i = 0; i < 4; i++) {
+        const q = box[(first + dir * i + 8) % 4];
+        out.push([mx + q[0] * cos - q[1] * sin, my + q[0] * sin + q[1] * cos]);
+      }
+      return out;
     }
 
     // Almost horizontal / vertical (≤ 6°) → exactly horizontal / vertical
@@ -790,26 +1022,129 @@
       return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(p * 100) / 100];
     }
 
-    // Eraser: remove every stroke that passes near the eraser
+    /* ERASER, 2 kinds (button next to the sizes when the eraser is chosen):
+         - "Précise" (default, like Notes on the iPad): erases ONLY where it passes.
+           A line it crosses is cut in two; the pieces stay.
+         - "Trait entier": the whole line it touches goes away (as before).
+       The line itself is checked, not only its saved points: a long straight
+       line (2 points) is erased in its middle too. */
     function eraseAt(pt) {
       const r = ERASER[tools.size] || ERASER[2];
       // If the finger moved fast, also check the points in between
-      const steps = lastErase ? Math.max(1, Math.ceil(Math.hypot(pt[0] - lastErase[0], pt[1] - lastErase[1]) / (r / 2))) : 1;
+      const steps = lastErase ? Math.max(1, Math.ceil(Math.hypot(pt[0] - lastErase[0], pt[1] - lastErase[1]) / (r / 3))) : 1;
       const spots = [];
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
         spots.push(lastErase ? [lastErase[0] + (pt[0] - lastErase[0]) * t, lastErase[1] + (pt[1] - lastErase[1]) * t] : pt);
       }
       lastErase = pt;
-      const before = page().strokes.length;
-      page().strokes = page().strokes.filter((s) => {
-        const reach = r + (s.tool === 'hl' ? HIGHLIGHT[s.size] : PEN[s.size]) / 2;
-        return !s.pts.some((p) => spots.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < reach));
+      const precise = tools.eraser.mode !== 'stroke';
+      let hit = false;
+      const out = [];
+      page().strokes.forEach((st) => {
+        const reach = r + inkHalf(st, 1);
+        const b = boxOf(st);
+        // Far from the eraser: nothing to check (fast on long pages)
+        if (!spots.some((q) => q[0] >= b.x0 - reach && q[0] <= b.x1 + reach && q[1] >= b.y0 - reach && q[1] <= b.y1 + reach)) { out.push(st); return; }
+        if (!precise) {
+          if (touches(st, spots, r + inkHalf(st, 0.5))) { hit = true; return; }
+          out.push(st);
+          return;
+        }
+        const pieces = cutStroke(st, spots, r);
+        if (!pieces) { out.push(st); return; }
+        hit = true;
+        pieces.forEach((x) => out.push(x));
       });
-      if (page().strokes.length !== before) {
+      if (hit) {
+        page().strokes = out;
         erasedAny = true;
-        redraw();
+        redrawSoon();
       }
+    }
+
+    // Half the thickness of a line (board units), for pressure p
+    function inkHalf(st, p) {
+      if (st.tool === 'hl') return (HIGHLIGHT[st.size] || HIGHLIGHT[2]) / 2;
+      return (PEN[st.size] || PEN[1]) * (0.4 + 1.2 * p) / 2;
+    }
+
+    // Distance from point p to the piece of line a → b
+    function segDist(p, a, b) {
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const l2 = dx * dx + dy * dy;
+      let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+    }
+
+    // "Trait entier": does the eraser touch this line anywhere?
+    function touches(st, spots, reach) {
+      const pts = st.pts;
+      if (pts.length === 1) return spots.some((q) => dist(q, pts[0]) < reach);
+      for (let i = 1; i < pts.length; i++) {
+        for (let j = 0; j < spots.length; j++) {
+          if (segDist(spots[j], pts[i - 1], pts[i]) < reach) return true;
+        }
+      }
+      return false;
+    }
+
+    /* Points every "step" units along the line, exactly where it is DRAWN
+       (the pen draws small curves between the middles of its points). */
+    function densify(st, step) {
+      const pts = st.pts;
+      if (pts.length < 2) return pts.slice();
+      const out = [pts[0]];
+      if (st.k === 'poly' || st.tool === 'hl') {          // drawn with straight pieces
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1];
+          const b = pts[i];
+          const m = Math.max(1, Math.ceil(dist(a, b) / step));
+          for (let j = 1; j <= m; j++) {
+            const t = j / m;
+            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+          }
+        }
+        return out;
+      }
+      let start = pts[0];
+      for (let i = 1; i < pts.length; i++) {
+        const c = pts[i];
+        const end = i < pts.length - 1 ? [(c[0] + pts[i + 1][0]) / 2, (c[1] + pts[i + 1][1]) / 2] : c;
+        const p = (pts[i - 1][2] + c[2]) / 2;            // the thickness drawStroke uses for this piece
+        const m = Math.max(1, Math.ceil((dist(start, c) + dist(c, end)) / step));
+        for (let j = 1; j <= m; j++) {
+          const t = j / m;
+          const u = 1 - t;
+          out.push([u * u * start[0] + 2 * u * t * c[0] + t * t * end[0], u * u * start[1] + 2 * u * t * c[1] + t * t * end[1], p]);
+        }
+        start = end;
+      }
+      return out;
+    }
+
+    // "Précise": the parts of the line outside the eraser (null = not touched)
+    function cutStroke(st, spots, r) {
+      const dense = densify(st, ERASE_STEP);
+      const gone = dense.map((q) => spots.some((s0) => Math.hypot(q[0] - s0[0], q[1] - s0[1]) < r + inkHalf(st, q[2])));
+      if (!gone.some(Boolean)) return null;
+      const pieces = [];
+      let run = [];
+      const flush = () => {
+        // A piece of 1 point would only be a crumb: dropped
+        if (run.length >= 2) {
+          const pts = simplify(run.map((q) => [round1(q[0]), round1(q[1]), Math.round(q[2] * 100) / 100]), 0.35);
+          const piece = { tool: st.tool, color: st.color, size: st.size, pts };
+          if (st.k) piece.k = st.k;
+          pieces.push(piece);
+        }
+        run = [];
+      };
+      dense.forEach((q, i) => { if (gone[i]) flush(); else run.push(q); });
+      flush();
+      return pieces;
     }
 
     /* Two modes (button "Touches multiples" in the toolbar, saved):
@@ -1040,7 +1375,8 @@
         eraseAt(pt);
         if (tools.tool === 'eraser') setCursor(pt);
       } else {
-        const d = { stroke: newStroke([pt]), path: 0, touch, screen: [e.clientX, e.clientY], t0: now };
+        const d = { stroke: null, path: 0, touch, screen: [e.clientX, e.clientY], t0: now };
+        d.stroke = newStroke([inkPoint(d, e)]);           // (its pressure: see inkPoint)
         drawing.set(id, d);
         armHold(id, d, pt);
         scheduleLive();
@@ -1142,32 +1478,112 @@
         return;
       }
       syncPos();                                          // the board may have moved on screen (scroll, bar)
-      // getCoalescedEvents = all the small moves between two frames (smoother lines)
-      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      (events.length ? events : [e]).forEach((ev) => {
-        const pt = pointFrom(ev);
+      // getCoalescedEvents = ALL the small moves between two frames (a stylus gives
+      // up to 240 per second): every one of them is part of the line
+      let events = [e];
+      try { if (e.getCoalescedEvents) { const c = e.getCoalescedEvents(); if (c && c.length) events = c; } } catch (err) { /* ignore */ }
+      let lastPt = null;
+      events.forEach((ev) => {
         if (id === eraserId) {
+          const pt = pointFrom(ev);
           if (lastErase) eraserPath += Math.hypot(pt[0] - lastErase[0], pt[1] - lastErase[1]);
           eraseAt(pt);
           if (tools.tool === 'eraser') cursorPt = pt;
           return;
         }
-        // Straight line: the end follows the finger
-        if (d.straight) {
-          const end = d.stroke.pts[1];
-          end[0] = pt[0];
-          end[1] = pt[1];
-          snapStraight(d);
-          return;
-        }
+        const pt = inkPoint(d, ev);
+        lastPt = pt;
+        // Straight line / perfect shape: it follows the pen (end of the line, size of the shape)
+        if (d.straight) { reshape(d, pt); return; }
         const last = d.stroke.pts[d.stroke.pts.length - 1];
         const step = Math.hypot(pt[0] - last[0], pt[1] - last[1]);
-        if (step >= 1.2) { d.stroke.pts.push(pt); d.path += step; }
-        // Moved since the timer started: start it again (she is not still)
-        if (!d.holdAt || dist(pt, d.holdAt) > HOLD_MOVE) armHold(id, d, pt);
+        if (step >= 1.2) { d.stroke.pts.push(pt); d.path += step; d.tail = null; }
+        // A tiny move is not saved as a point, but the line on screen still reaches
+        // the pen tip exactly (no little "steps" when she writes slowly)
+        else d.tail = pt;
       });
+      if (d && lastPt) {
+        // Moved since the timer started: start it again (she is not still)
+        if (!d.straight && (!d.holdAt || dist(lastPt, d.holdAt) > HOLD_MOVE)) armHold(id, d, lastPt);
+        // The small guessed piece ahead of the pen (only drawn, never saved)
+        d.predict = predictTail(d, e);
+        clearTimeout(d.predStop);
+        if (d.predict) {
+          // She stops moving = no more moves arrive: the guess must not stay on screen
+          d.predStop = setTimeout(() => {
+            if (drawing.get(id) === d && d.predict) { d.predict = null; scheduleLive(); }
+          }, 45);
+        }
+      }
       scheduleLive();
     });
+
+    /* PRESSURE + SMOOTHING of one point of the line (see SMOOTH INK at the top).
+       d = the line being drawn: it keeps what we need between two points
+       (d.raw = last real position + time, d.v = speed, d.p = soft pressure,
+        d.sm = last smoothed position, d.hist = the last 40 ms, for the guess). */
+    function inkPoint(d, ev) {
+      const pt = pointFrom(ev);
+      const t = ev.timeStamp || performance.now();
+      const raw = [pt[0], pt[1], t];
+      const stylus = ev.pointerType === 'pen' && ev.pressure > 0;
+      const last = d.raw;
+      // Speed (board units per ms), softened (moves 2 ms apart or more only)
+      if (last && t - last[2] >= 2) {
+        const v = Math.hypot(raw[0] - last[0], raw[1] - last[1]) / (t - last[2]);
+        d.v = d.v == null ? v : d.v + (v - d.v) * 0.3;
+      }
+      if (!last || t - last[2] >= 2) d.raw = raw;
+      // The last 40 ms of real positions (to guess where the pen goes)
+      const hist = d.hist || (d.hist = []);
+      hist.push(raw);
+      while (hist.length > 2 && t - hist[0][2] > 40) hist.shift();
+      // Pressure: the stylus' own, softened (its raw value jumps a little);
+      // finger / mouse: from the speed (slow = a bit thicker, fast = thinner)
+      const target = stylus
+        ? ev.pressure
+        : FINGER_P_SLOW - (FINGER_P_SLOW - FINGER_P_FAST) * Math.min(1, (d.v || 0) / FAST_SPEED);
+      d.p = d.p == null ? target : d.p + (target - d.p) * (stylus ? 0.45 : 0.25);
+      pt[2] = Math.round(Math.min(1, Math.max(0.05, d.p)) * 100) / 100;
+      // A finger trembles a little: soft smoothing when slow, none when fast
+      if (ev.pointerType === 'touch') {
+        if (d.sm) {
+          const k = 0.5 + 0.5 * Math.min(1, (d.v || 0) / 0.6);
+          pt[0] = Math.round((d.sm[0] + (pt[0] - d.sm[0]) * k) * 10) / 10;
+          pt[1] = Math.round((d.sm[1] + (pt[1] - d.sm[1]) * k) * 10) / 10;
+        }
+        d.sm = [pt[0], pt[1]];
+      }
+      return pt;
+    }
+
+    /* PREDICTION: where will the pen be in a few ms? The browser may know
+       (getPredictedEvents, Chrome); if not, we follow the speed of the last
+       40 ms. Short and capped: a wrong guess is a tiny piece that vanishes. */
+    function predictTail(d, e) {
+      if (d.straight || d.stroke.tool === 'move') return null;
+      const pts = d.stroke.pts;
+      const last = d.tail || pts[pts.length - 1];       // the guess starts at the pen tip
+      let tip = null;
+      try {
+        const pe = e.getPredictedEvents ? e.getPredictedEvents() : null;
+        if (pe && pe.length) tip = pointFrom(pe[Math.min(pe.length - 1, 1)]);
+      } catch (err) { /* ignore */ }
+      const h = d.hist || [];
+      if (!tip && h.length >= 2) {
+        const a = h[0];
+        const b = h[h.length - 1];
+        const dt = b[2] - a[2];
+        if (dt >= 4) tip = [b[0] + (b[0] - a[0]) / dt * PREDICT_MS, b[1] + (b[1] - a[1]) / dt * PREDICT_MS];
+      }
+      if (!tip) return null;
+      let dx = tip[0] - last[0];
+      let dy = tip[1] - last[1];
+      const l = Math.hypot(dx, dy);
+      if (l < 1.2) return null;
+      if (l > PREDICT_MAX) { dx *= PREDICT_MAX / l; dy *= PREDICT_MAX / l; }
+      return [[last[0] + dx, last[1] + dy, last[2]]];
+    }
 
     // 2-finger tap = undo (like in note apps). A small message says it.
     function tapUndo() {
@@ -1238,6 +1654,8 @@
       const d = drawing.get(id);
       if (!d) return;
       clearTimeout(d.hold);
+      clearTimeout(d.predStop);
+      d.predict = null;
       drawing.delete(id);
       if (d.stroke.tool === 'move') { drawLiveNow(); return; }   // "Déplacer": nothing to keep
       // The place where she LIFTED is part of the line (a fast flick may have no move at all,
@@ -1312,11 +1730,11 @@
     // After her very first line (once per device): the 2 gestures she cannot guess
     function showTipOnce() {
       try {
-        if (localStorage.getItem('bm-board-tip2')) return;     // (tip2: the new tip about scrolling)
-        localStorage.setItem('bm-board-tip2', '1');
+        if (localStorage.getItem('bm-board-tip3')) return;     // (tip3: the new tip about perfect shapes)
+        localStorage.setItem('bm-board-tip3', '1');
       } catch (err) { return; }
       if (BM.toast) {
-        BM.toast('Astuce : glisse 2 doigts pour descendre (la page ne finit jamais). Tape à 2 doigts = annuler. Reste immobile à la fin d’un trait = ligne droite.', { duration: 10000 });
+        BM.toast('Astuce : reste immobile à la fin d’un trait = ligne droite, ou forme parfaite (cercle, rectangle, triangle). Glisse 2 doigts pour descendre. Tape à 2 doigts = annuler.', { duration: 10000 });
       }
     }
 
@@ -1379,6 +1797,13 @@
         ? 'Touches multiples : chaque doigt écrit'
         : 'Une seule touche : tu peux poser ta main sur l’écran';
       $('[data-multi-state]').textContent = tools.multi ? 'Oui' : 'Non';
+      // Eraser: "Précise" / "Trait entier" (only shown with the eraser)
+      const precise = tools.eraser.mode !== 'stroke';
+      $('[data-erase-group]').hidden = tools.tool !== 'eraser';
+      $('[data-erase-state]').textContent = precise ? 'Précise' : 'Trait entier';
+      $('[data-erase-mode]').title = precise
+        ? 'Gomme précise : efface seulement là où tu passes (touche pour effacer des traits entiers)'
+        : 'Gomme trait entier : efface tout le trait touché (touche pour la gomme précise)';
     }
 
     /* "Fond": the pattern (data-bg on the paper) and the color of the paper
@@ -1509,6 +1934,13 @@
         if (tools.tool === 'move') useTool(tools.lastDraw || 'pen');
         tools.size = Number(b.dataset.size);
         tools[tools.tool].size = tools.size;
+      } else if (b.hasAttribute('data-erase-mode')) {
+        tools.eraser.mode = tools.eraser.mode === 'stroke' ? 'part' : 'stroke';
+        if (BM.toast) {
+          BM.toast(tools.eraser.mode === 'stroke'
+            ? 'Gomme : efface le trait entier.'
+            : 'Gomme précise : efface seulement là où tu passes.', { duration: 2200 });
+        }
       } else if (b.hasAttribute('data-zoom-reset')) {
         resetView();
         return;

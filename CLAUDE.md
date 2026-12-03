@@ -349,6 +349,22 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   Ctrl + wheel / trackpad pinch zooms on a computer, the wheel moves when zoomed. "150 %" pill in
   the corner = back to 100 %. A new test opens at 100 %. Canvas transform + CSS vars --z/--px/--py
   (background squares follow).
+  SMOOTH INK, "LIKE NOTES ON THE iPAD" (owner asked 2026-12-03: "smoother, high Hz, 10x better"):
+  - Every coalesced move is used; `inkPoint()` softens the stylus pressure (EMA), gives finger /
+    mouse a SPEED pressure (slow 0.56 → fast 0.42) and a soft smoothing for a finger when slow.
+    A move < 1.2 units is not saved but drawn as `d.tail` (the line always reaches the tip).
+  - PREDICTION (`predictTail`): getPredictedEvents or the speed of the last 40 ms, 14 ms ahead,
+    max 12 units, only on the live layer, gone 45 ms after the pen stops (`d.predStop`).
+  - Live canvas asks `desynchronized: true` (low latency on Chrome; ignored elsewhere).
+  - HOLD = TRAIT DROIT + PERFECT SHAPES (`recognize`): an almost-straight open line → straight;
+    a closed drawing → circle / ellipse / rectangle (`squareUp`, level if ≤ 10°) / triangle /
+    4-sided shape; anything else (words, curves) stays as drawn. Shapes are saved with
+    `k: 'poly'` (drawn point to point, sharp corners, one thickness); moving after the snap
+    scales the shape (`reshape`).
+  - GOMME PRÉCISE (default, `bm-board-tools.eraser.mode` 'part' | 'stroke', pill next to the
+    sizes, only with the eraser): `cutStroke` samples the DRAWN curve (`densify`) and keeps the
+    pieces outside the eraser. Both modes test the line segments (a 2-point line is erasable in
+    its middle), skip far strokes by their box, and redraw once per frame (`redrawSoon`).
   TABLET QoL (owner: "she is on a tablet most of the time", 2026-11-30):
   - Each tool REMEMBERS its own color + size (`bm-board-tools` = { tool, color, size, multi,
     pen:{color,size}, hl:{color,size}, eraser:{size}, lastDraw }; old saves are migrated).
