@@ -1,5 +1,5 @@
 /* =============================================================
-   BRIG MAËLLE · "Notes et moyennes" page script
+   BRIG MAËLLE · "Examens et moyennes" page script
    1. Setup
    2. Math: averages, bulletin (rounded to the tenth), trend
    3. View 1: period, general average, filters, branch cards
@@ -369,7 +369,7 @@
     branchView.style.setProperty('--hue', b.hue);
     $('[data-gv-title]').textContent = b.name;
     $('[data-gv-off]').hidden = b.counts !== false;
-    document.title = `${b.name} · Notes et moyennes · Brig Maëlle`;
+    document.title = `${b.name} · Examens et moyennes · Brig Maëlle`;
 
     // The 3 boxes: they also choose the period of the tabs
     const s = D.branchStats(data, b.id);
@@ -1329,7 +1329,7 @@
       window.scrollTo({ top: 0, behavior: 'auto' });
       $('[data-gv-title]').focus({ preventScroll: true });
     } else {
-      document.title = 'Notes et moyennes · Brig Maëlle';
+      document.title = 'Examens et moyennes · Brig Maëlle';
       renderHub();
       // Back from a branch: land where the card was, not at the top
       if (wasBranch) window.scrollTo({ top: hubY, behavior: 'instant' });

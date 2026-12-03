@@ -1207,7 +1207,7 @@ kbd {
 }
 
 
-/* Main button of a page ("Test" in Agenda, "Note" in Notes et moyennes): slim, one line */
+/* Main button of a page ("Test" in Agenda, "Note" in Examens et moyennes): slim, one line */
 .btn-test {
   display: inline-flex;
   align-items: center;
@@ -1253,7 +1253,7 @@ kbd {
   font-weight: 600;
 }
 
-/* Form window (<dialog>) used by Agenda and Notes et moyennes */
+/* Form window (<dialog>) used by Agenda and Examens et moyennes */
 .test-dialog {
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
@@ -1409,7 +1409,7 @@ kbd {
 }
 
 
-/* TABS (Révision, Notes et moyennes): one row, the chosen one is filled */
+/* TABS (Révision, Examens et moyennes): one row, the chosen one is filled */
 .tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

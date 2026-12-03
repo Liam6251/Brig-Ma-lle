@@ -2,7 +2,7 @@
 
 A revision and school hub website (interface in French). One home page, one section per subject.
 
-Status: all pages are built: home, "Notes et moyennes", "Révision", "Minuteurs", "Agenda"
+Status: all pages are built: home, "Examens et moyennes", "Révision", "Minuteurs", "Agenda"
 and "Réglages" (3 color palettes, theme, text size, animations, backup...). Revision sheets are written in
 `js/revisions.js`.
 

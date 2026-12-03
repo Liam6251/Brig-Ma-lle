@@ -403,16 +403,16 @@
   function buildEntries() {
     var entries = [
       { group: 'Pages', title: 'Accueil', sub: 'La page de départ', icon: 'sparkle', href: 'index.html' },
-      { group: 'Pages', title: 'Notes et moyennes', sub: 'Tes branches et tes notes', icon: 'chart', href: 'notes.html' },
+      { group: 'Pages', title: 'Examens et moyennes', sub: 'Tes branches et tes notes', icon: 'chart', href: 'notes.html' },
       { group: 'Pages', title: 'Révision', sub: 'Tes tests, tes notes et tes photos', icon: 'book', href: 'revision.html' },
       { group: 'Pages', title: 'Mes notes', sub: 'Tes brouillons et tes notes de cours', icon: 'book', href: 'revision.html#notes' },
       { group: 'Actions', title: 'Prendre une note', sub: 'Mes notes · brouillon, à classer plus tard', icon: 'plus', href: 'revision.html#nouvelle-note' },
       { group: 'Pages', title: 'Minuteurs', sub: 'Lance une session de révision', icon: 'timer', href: 'minuteurs.html' },
       { group: 'Pages', title: 'Agenda', sub: 'Tes tests au mois ou à la semaine', icon: 'calendar', href: 'agenda.html' },
       { group: 'Pages', title: 'Réglages', sub: 'Couleurs, thème, texte, données…', icon: 'gear', href: 'reglages.html' },
-      { group: 'Actions', title: 'Ajouter une note', sub: 'Notes et moyennes', icon: 'plus', href: 'notes.html#nouvelle-note' },
+      { group: 'Actions', title: 'Ajouter une note', sub: 'Examens et moyennes', icon: 'plus', href: 'notes.html#nouvelle-note' },
       { group: 'Actions', title: 'Ajouter un test', sub: 'Agenda', icon: 'plus', href: 'agenda.html#nouveau-' },
-      { group: 'Actions', title: 'Ajouter une branche', sub: 'Notes et moyennes', icon: 'plus', href: 'notes.html#nouvelle-branche' },
+      { group: 'Actions', title: 'Ajouter une branche', sub: 'Examens et moyennes', icon: 'plus', href: 'notes.html#nouvelle-branche' },
       { group: 'Actions', title: 'Changer de thème (clair / sombre)', sub: 'Touche T', icon: 'sparkle', run: toggleTheme },
       { group: 'Actions', title: 'Sauvegarder mes données', sub: 'Télécharger un fichier de sauvegarde', icon: 'gear', href: 'reglages.html#donnees' },
       { group: 'Actions', title: 'Revenir à une copie d’hier', sub: 'Copies automatiques (7 jours)', icon: 'gear', href: 'reglages.html#donnees' },
@@ -437,7 +437,7 @@
     var byId = {};
     branches.forEach(function (b) {
       byId[b.id] = b;
-      entries.push({ group: 'Branches', title: b.name, sub: 'Notes et moyennes', letter: b.name.charAt(0).toUpperCase(), hue: b.hue, href: 'notes.html#branche-' + b.id });
+      entries.push({ group: 'Branches', title: b.name, sub: 'Examens et moyennes', letter: b.name.charAt(0).toUpperCase(), hue: b.hue, href: 'notes.html#branche-' + b.id });
       entries.push({ group: 'Branches', title: 'Réviser ' + b.name, sub: 'Révision', letter: b.name.charAt(0).toUpperCase(), hue: b.hue, href: 'revision.html#branche-' + b.id });
     });
     (Array.isArray(data.tests) ? data.tests : []).slice().sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); })

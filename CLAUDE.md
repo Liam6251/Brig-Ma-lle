@@ -23,13 +23,15 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Interface language: French (menus, buttons, labels). Subject content can be in any language.
 - Subjects are called "branches" (Swiss word). Do not invent branches: she adds her own.
 - Sections, in this order, numbered 1–4 (keys 1–4 open them):
-  1 Notes et moyennes, 2 Révision, 3 Minuteurs, 4 Agenda.
-  ("Mes branches" was REMOVED by the owner: everything about branches is in Notes et moyennes.)
+  1 Examens et moyennes, 2 Révision, 3 Minuteurs, 4 Agenda.
+  (Section 1 was "Notes et moyennes" until the owner renamed it on 2026-12-03; the file stays
+  `notes.html`, the code stays `grades.*`.)
+  ("Mes branches" was REMOVED by the owner: everything about branches is in Examens et moyennes.)
   The logo + "Brig Maëlle" at the top of the menu links to the home page.
   Plus a "Réglages" page (`reglages.html`), linked at the bottom of the menu and by the gear
   in the top bar (key ","). Not numbered.
 - Status:
-  - ALL PAGES BUILT: home (`index.html`), 1 Notes et moyennes (`notes.html`), 2 Révision
+  - ALL PAGES BUILT: home (`index.html`), 1 Examens et moyennes (`notes.html`), 2 Révision
     (`revision.html`), 3 Minuteurs (`minuteurs.html`), 4 Agenda (`agenda.html`).
     `data-soon` (in common.js) stays available for future pages.
 
@@ -191,12 +193,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - General average = average of the branch averages, only for branches whose switch
   "Compte dans la moyenne" is on (each branch counts the same). She can switch branches off.
 - Numbers are shown with a comma: 4,75.
-- EVERYTHING about branches and grades is in "Notes et moyennes" (owner asked):
+- EVERYTHING about branches and grades is in "Examens et moyennes" (owner asked):
   add / rename / recolor / "compte dans la moyenne" / delete branches, the 3 boxes (general average,
   best branch, branch to work on), the comparison bar chart, the grades.
   The old "Mes branches" page was deleted.
 
-## Notes et moyennes (decided)
+## Examens et moyennes (decided)
 - Design inspired by a grades screen the owner liked (NOT a copy): filter pills with counts
   (Toutes / Insuffisantes < 4 / À surveiller 4–4,49 / Sans note), one card per branch with a colored
   folder TAB on top, glow in the branch color, ring (full = 6), pills: "bulletin" (average rounded
@@ -430,7 +432,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   contact shadow on the floor (no blur filter); with a mouse they tilt towards the pointer (max ~12°,
   js/home.js) and the text floats in front (translateZ). Small gap between triangles (--gap) leaves
   room for the thickness.
-- `notes.html` + `css/grades.css` + `js/grades.js`: section 1 "Notes et moyennes" (grades, not her written notes).
+- `notes.html` + `css/grades.css` + `js/grades.js`: section 1 "Examens et moyennes" (grades, not her written notes).
 - `revision.html` + `css/revision.css` + `js/revision.js`: section 2 "Révision" (+ `js/board.js`).
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: section 3 "Minuteurs".
 - `agenda.html` + `css/agenda.css` + `js/agenda.js`: section 4 "Agenda".
