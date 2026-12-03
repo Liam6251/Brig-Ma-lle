@@ -3262,3 +3262,85 @@ body.board-open .topbar {
 .notebook.is-drawing .note-text.has-ink::after {
   top: calc(max(var(--nb-pics-bottom, 0px), var(--nb-ink-bottom, 0px)) + 85vh);
 }
+
+/* ---------- "Réglages du tableau" (gear in the board toolbar, js/board.js OPTS) ----------
+   A small window with one switch per feature, grouped (Écriture, Gestes, Gomme, Confort). */
+.board__pop--opts {
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.board.is-focus .board__pop--opts {
+  max-height: calc(100vh - var(--bar-h, 60px) - 48px);
+  max-height: calc(100dvh - var(--bar-h, 60px) - 48px);
+}
+
+.board__opts {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.board__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;                    /* easy to hit with a finger */
+  padding: 6px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.board__opt:hover {
+  background: var(--line);
+}
+
+.board__opt-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.board__opt-text strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.board__opt-text small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.board__opt-reset {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 650 13px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.board__opt-reset:hover {
+  color: var(--text);
+}
+
+/* "Cacher les outils en écrivant": in full screen the bar fades while she writes */
+.board.is-focus.opt-hidebar.is-inking .board__bar,
+.board.is-focus.opt-hidebar.is-inking .board__toggle,
+.board.is-focus.opt-hidebar.is-inking .board__pages {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* "Barre de défilement" switched off */
+.board.no-scrolltab .scrolltab {
+  display: none;
+}

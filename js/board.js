@@ -93,6 +93,35 @@
   const FINGER_P_FAST = 0.42;            // … of a fast one
   const FAST_SPEED = 1.8;                // board units per ms = "fast"
   const ERASE_STEP = 2;                  // precise eraser: the line is checked every 2 board units
+  const HIRES = 1.5;                     // "Haute résolution": the canvases get 1.5× more pixels per side
+  const TAPER = 18;                      // "Bouts fins": the line gets thin over its first / last 18 units
+
+  /* "RÉGLAGES DU TABLEAU" (owner asked 2026-12-03: "a small settings area where she can
+     toggle a lot of the features on and off"): the gear in the toolbar opens a small
+     window with one switch per feature. Saved in bm-board-tools.opts (her account
+     syncs it). special = not in opts but somewhere else of "tools" (older buttons). */
+  const OPTS = [
+    { group: 'Écriture', key: 'predict', on: true, label: 'Encre en avance', hint: 'Le trait colle à la pointe : il devine où va le stylo' },
+    { group: 'Écriture', key: 'instant', on: true, label: 'Réaction immédiate', hint: 'Dessine dès que le stylo bouge, sans attendre l’image suivante' },
+    { group: 'Écriture', key: 'hires', on: true, label: 'Haute résolution', hint: 'Traits plus nets et plus lisses (plus de pixels)' },
+    { group: 'Écriture', key: 'pressure', on: true, label: 'Pression du stylet', hint: 'Appuyer plus fort = trait plus épais' },
+    { group: 'Écriture', key: 'speedWidth', on: true, label: 'Épaisseur selon la vitesse', hint: 'Doigt ou souris : lent = un peu plus épais, rapide = plus fin' },
+    { group: 'Écriture', key: 'smooth', on: true, label: 'Lissage du doigt', hint: 'Adoucit les petits tremblements du doigt' },
+    { group: 'Écriture', key: 'taper', on: false, label: 'Bouts fins (plume)', hint: 'Les traits s’affinent au début et à la fin' },
+    { group: 'Gestes', key: 'straight', on: true, label: 'Ligne droite', hint: 'Reste immobile à la fin d’un trait = ligne bien droite' },
+    { group: 'Gestes', key: 'shapes', on: true, label: 'Formes parfaites', hint: 'Reste immobile après un cercle, un rectangle, un triangle' },
+    { group: 'Gestes', key: 'tapUndo', on: true, label: 'Taper à 2 doigts = annuler', hint: 'Une petite tape avec 2 doigts annule le dernier trait' },
+    { group: 'Gestes', key: 'pinch', on: true, label: 'Zoom à 2 doigts', hint: 'Pincer pour zoomer (sinon 2 doigts font seulement défiler)' },
+    { group: 'Gestes', key: 'multi', special: true, label: 'Touches multiples', hint: 'Chaque doigt écrit (sinon tu peux poser ta main)' },
+    { group: 'Gomme', key: 'precise', special: true, label: 'Gomme précise', hint: 'Efface seulement là où tu passes (sinon le trait entier)' },
+    { group: 'Gomme', key: 'eraserBack', on: false, label: 'Gomme temporaire', hint: 'Après avoir gommé, retour tout seul au stylo' },
+    { group: 'Gomme', key: 'penButton', on: true, label: 'Gomme du stylet', hint: 'Le bout gomme (ou le bouton) du stylet efface' },
+    { group: 'Gomme', key: 'cursor', on: true, label: 'Cercle de la gomme', hint: 'Montre ce que la gomme va effacer' },
+    { group: 'Confort', key: 'hideBar', on: false, label: 'Cacher les outils en écrivant', hint: 'Plein écran : la barre s’efface pendant que tu écris' },
+    { group: 'Confort', key: 'wake', on: true, label: 'Écran toujours allumé', hint: 'Plein écran : l’écran ne s’éteint pas tout seul' },
+    { group: 'Confort', key: 'scrollTab', on: true, label: 'Barre de défilement', hint: 'La petite barre à droite pour descendre vite' },
+    { group: 'Confort', key: 'vibrate', on: true, label: 'Vibration', hint: 'Petite vibration quand un trait devient droit ou une forme' }
+  ];
   // Pattern of the paper ("Fond" button). "Uni" = no squares, no lines.
   const BACKGROUNDS = [
     { key: 'grid', name: 'Carreaux' },
@@ -256,6 +285,14 @@
     // Eraser: 'part' = PRECISE (erases only where it passes, like Notes on the iPad),
     // 'stroke' = the whole line it touches (how it worked before)
     if (tools.eraser.mode !== 'stroke') tools.eraser.mode = 'part';
+    // Her choices of the "Réglages du tableau" window (gear in the toolbar)
+    const readOpts = (saved) => {
+      const o = {};
+      OPTS.forEach((x) => { if (!x.special) o[x.key] = saved && typeof saved[x.key] === 'boolean' ? saved[x.key] : x.on; });
+      return o;
+    };
+    tools.opts = readOpts(tools.opts);
+    const opt = (k) => tools.opts[k] !== false;
     // The last "Fond" she chose: new notes start with it
     const okBg = (b) => BACKGROUNDS.some((x) => x.key === b);
     const okPaper = (p) => PAPERS.some((x) => x.key === p);
@@ -343,6 +380,22 @@
           </button>
         </div>
         <div class="board__group board__group--end">
+          <!-- "Réglages du tableau": one switch per feature (OPTS at the top) -->
+          <div class="board__paperpick" data-opts-group>
+            <button class="tool tool--icon" type="button" data-opts-btn aria-haspopup="true" aria-expanded="false" title="Réglages du tableau" aria-label="Réglages du tableau">${icon('gear')}</button>
+            <div class="board__pop board__pop--opts" data-opts-pop role="group" aria-label="Réglages du tableau" hidden>
+              ${[...new Set(OPTS.map((o) => o.group))].map((g) => `
+                <p class="board__pop-title">${g}</p>
+                <div class="board__opts">
+                  ${OPTS.filter((o) => o.group === g).map((o) => `
+                    <label class="board__opt">
+                      <span class="board__opt-text"><strong>${o.label}</strong><small>${o.hint}</small></span>
+                      <span class="switch"><input type="checkbox" data-opt="${o.key}"><span class="switch__ui" aria-hidden="true"></span></span>
+                    </label>`).join('')}
+                </div>`).join('')}
+              <button class="board__opt-reset" type="button" data-opts-reset>Remettre par défaut</button>
+            </div>
+          </div>
           <!-- "Fond": pattern (carreaux, lignes, points, uni) + color of the paper -->
           <div class="board__paperpick" data-paper-group>
             <button class="tool" type="button" data-paper-btn aria-haspopup="true" aria-expanded="false" title="Fond de la page (couleur, carreaux…)">
@@ -525,7 +578,10 @@
       s = rect.width / W;
       // Sharp on retina screens, but never more pixels than the iPad accepts
       // (a long page drawn at full sharpness could make the canvas blank)
-      const dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(MAX_CANVAS_PX / (rect.width * rect.height))));
+      // "Haute résolution": more pixels than the screen (smoother edges, like a
+      // drawing app). Not on the ink layer of "Écrire" (it can be very tall).
+      const want = (window.devicePixelRatio || 1) * (opt('hires') && !OVERLAY ? HIRES : 1);
+      const dpr = Math.max(0.5, Math.min(want, 4, Math.sqrt(MAX_CANVAS_PX / (rect.width * rect.height))));
       [main, live].forEach((c) => {
         c.width = Math.round(rect.width * dpr);
         c.height = Math.round(rect.height * dpr);
@@ -648,11 +704,21 @@
          freezes after an undo, the eraser or a highlight. (The thickness is
          rounded to 0.2 units: the eye cannot see the difference.) */
       const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      // "Bouts fins" (Réglages du tableau): thinner over the first / last TAPER units
+      let taper = null;
+      if (opt('taper') && pts.length > 2) {
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const total = cum[cum.length - 1];
+        const T = Math.min(TAPER, total / 3);
+        if (T > 1) taper = (i) => 0.45 + 0.55 * Math.min(1, Math.min(cum[i], total - cum[i]) / T);
+      }
       let start = pts[0];
       let curW = -1;
       for (let i = 1; i < pts.length; i++) {
         const end = i < pts.length - 1 ? mid(pts[i], pts[i + 1]) : pts[i];
-        const w = Math.round(width((pts[i - 1][2] + pts[i][2]) / 2) * 5) / 5;
+        const f = taper ? (taper(i - 1) + taper(i)) / 2 : 1;
+        const w = Math.round(width((pts[i - 1][2] + pts[i][2]) / 2) * f * 10) / 10;
         if (w !== curW) {
           if (curW >= 0) ctx.stroke();
           curW = w;
@@ -748,7 +814,7 @@
 
     // Eraser: a thin circle shows what will be erased (mouse / stylus hover, or while erasing)
     function drawCursor() {
-      if (!cursorPt || tools.tool !== 'eraser' || !rect || !rect.width) return;
+      if (!cursorPt || tools.tool !== 'eraser' || !rect || !rect.width || !opt('cursor')) return;
       const r = ERASER[tools.size] || ERASER[2];
       const px = 1 / (s * view.z);                    // 1 screen pixel, in board units
       liveCtx.save();
@@ -782,6 +848,7 @@
       d.holdAt = pt;
       if (d.straight || d.path < 30) return;          // too short: a dot or a small letter
       if (d.stroke.tool === 'move') return;           // "Déplacer" draws nothing
+      if (!opt('straight') && !opt('shapes')) return; // both switched off (Réglages du tableau)
       const due = performance.now() + HOLD_MS;
       d.hold = setTimeout(() => {
         if (drawing.get(id) !== d) return;
@@ -801,7 +868,7 @@
         } else {
           snapStraight(d);
         }
-        if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* ignore */ } }
+        if (opt('vibrate') && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* ignore */ } }
         scheduleLive();
       }, HOLD_MS);
     }
@@ -844,7 +911,7 @@
 
       // OPEN drawing: a straight line? (every point close to the line start → end)
       if (gap > 0.28 * diag || diag < 40) {
-        if (gap < 20) return null;
+        if (gap < 20 || !opt('straight')) return null;
         let dev = 0;
         pts.forEach((q) => { dev = Math.max(dev, segDist(q, a, b)); });
         if (dev > Math.max(9, 0.12 * gap) || len > gap * 1.3) return null;
@@ -852,6 +919,7 @@
       }
 
       // CLOSED drawing. 1) How well does an ellipse fit? (0 = perfectly)
+      if (!opt('shapes')) return null;
       const cx = (x0 + x1) / 2;
       const cy = (y0 + y1) / 2;
       const rx = Math.max(w / 2, 1);
@@ -1282,7 +1350,7 @@
       // The board point under the fingers stays under the fingers (move + zoom together)
       const ax = (mb[0] - rect.left - view.x) / view.z;
       const ay = (mb[1] - rect.top - view.y) / view.z;
-      const ratio = dist(after[0], after[1]) / Math.max(20, dist(before[0], before[1]));
+      const ratio = opt('pinch') ? dist(after[0], after[1]) / Math.max(20, dist(before[0], before[1])) : 1;
       view.z = Math.min(ZOOM_MAX, Math.max(1, view.z * ratio));
       view.x = ma[0] - rect.left - ax * view.z;
       view.y = ma[1] - rect.top - ay * view.z;
@@ -1290,7 +1358,7 @@
     }
 
     // The eraser end of a stylus (or its eraser button) erases, whatever the tool
-    const penEraser = (e) => e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) === 32);
+    const penEraser = (e) => opt('penButton') && e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) === 32);
 
     live.addEventListener('pointerdown', (e) => {
       if (e.button > 0 && !penEraser(e)) return;          // right click
@@ -1450,7 +1518,8 @@
           gesture.midY = my;
           return;
         }
-        view.z = Math.min(ZOOM_MAX, Math.max(1, gesture.startZ * (dist(A, B) / gesture.startDist)));
+        // ("Zoom à 2 doigts" off in Réglages du tableau: 2 fingers only move the page)
+        if (opt('pinch')) view.z = Math.min(ZOOM_MAX, Math.max(1, gesture.startZ * (dist(A, B) / gesture.startDist)));
         view.x = (A[0] + B[0]) / 2 - rect.left - gesture.anchor[0] * view.z;
         view.y = (A[1] + B[1]) / 2 - rect.top - gesture.anchor[1] * view.z;
         showView();
@@ -1477,11 +1546,42 @@
         panWith(d, e);
         return;
       }
+      // A line already fed by "Réaction immédiate" (pointerrawupdate below): its points are in
+      if (d && d.rawFed && id !== eraserId) return;
+      feed(id, d, e);
+      scheduleLive();
+    });
+
+    /* RÉACTION IMMÉDIATE (Réglages du tableau, Chrome / Edge / Android):
+       "pointerrawupdate" arrives as soon as the pen moves (up to 240 times a
+       second or more), not once per screen image like pointermove. With the
+       low-latency live canvas the line is drawn right away = no delay.
+       Only plain lines go this way; zoom / palm / photos still use pointermove. */
+    let lastInstant = 0;
+    const lowLatency = (() => { try { return !!(liveCtx.getContextAttributes && liveCtx.getContextAttributes().desynchronized); } catch (e) { return false; } })();
+    if ('onpointerrawupdate' in live) {
+      live.addEventListener('pointerrawupdate', (e) => {
+        if (!opt('instant')) return;
+        const id = e.pointerId;
+        const d = drawing.get(id);
+        if (!d || blocked.has(id) || d.stroke.tool === 'move' || id === eraserId) return;
+        d.rawFed = true;
+        feed(id, d, e);
+        // Draw now (at most every 4 ms: a 1000 Hz mouse must not redraw 1000 times)
+        const now = performance.now();
+        if (lowLatency && now - lastInstant >= 4) { lastInstant = now; drawLiveNow(); } else scheduleLive();
+      });
+    }
+
+    // The moves of one pointer (all the small ones in between too) → the line / the eraser
+    function feed(id, d, e) {
       syncPos();                                          // the board may have moved on screen (scroll, bar)
       // getCoalescedEvents = ALL the small moves between two frames (a stylus gives
       // up to 240 per second): every one of them is part of the line
       let events = [e];
       try { if (e.getCoalescedEvents) { const c = e.getCoalescedEvents(); if (c && c.length) events = c; } } catch (err) { /* ignore */ }
+      // HIGH RESOLUTION: zoomed in, points closer together are kept (same detail on screen)
+      const minStep = 1.2 / Math.max(1, view.z);
       let lastPt = null;
       events.forEach((ev) => {
         if (id === eraserId) {
@@ -1497,7 +1597,7 @@
         if (d.straight) { reshape(d, pt); return; }
         const last = d.stroke.pts[d.stroke.pts.length - 1];
         const step = Math.hypot(pt[0] - last[0], pt[1] - last[1]);
-        if (step >= 1.2) { d.stroke.pts.push(pt); d.path += step; d.tail = null; }
+        if (step >= minStep) { d.stroke.pts.push(pt); d.path += step; d.tail = null; }
         // A tiny move is not saved as a point, but the line on screen still reaches
         // the pen tip exactly (no little "steps" when she writes slowly)
         else d.tail = pt;
@@ -1506,7 +1606,7 @@
         // Moved since the timer started: start it again (she is not still)
         if (!d.straight && (!d.holdAt || dist(lastPt, d.holdAt) > HOLD_MOVE)) armHold(id, d, lastPt);
         // The small guessed piece ahead of the pen (only drawn, never saved)
-        d.predict = predictTail(d, e);
+        d.predict = opt('predict') ? predictTail(d, e) : null;
         clearTimeout(d.predStop);
         if (d.predict) {
           // She stops moving = no more moves arrive: the guess must not stay on screen
@@ -1515,8 +1615,7 @@
           }, 45);
         }
       }
-      scheduleLive();
-    });
+    }
 
     /* PRESSURE + SMOOTHING of one point of the line (see SMOOTH INK at the top).
        d = the line being drawn: it keeps what we need between two points
@@ -1526,7 +1625,8 @@
       const pt = pointFrom(ev);
       const t = ev.timeStamp || performance.now();
       const raw = [pt[0], pt[1], t];
-      const stylus = ev.pointerType === 'pen' && ev.pressure > 0;
+      // ("Pression du stylet" off = the stylus is treated like a finger: even line)
+      const stylus = ev.pointerType === 'pen' && ev.pressure > 0 && opt('pressure');
       const last = d.raw;
       // Speed (board units per ms), softened (moves 2 ms apart or more only)
       if (last && t - last[2] >= 2) {
@@ -1542,11 +1642,11 @@
       // finger / mouse: from the speed (slow = a bit thicker, fast = thinner)
       const target = stylus
         ? ev.pressure
-        : FINGER_P_SLOW - (FINGER_P_SLOW - FINGER_P_FAST) * Math.min(1, (d.v || 0) / FAST_SPEED);
+        : opt('speedWidth') ? FINGER_P_SLOW - (FINGER_P_SLOW - FINGER_P_FAST) * Math.min(1, (d.v || 0) / FAST_SPEED) : 0.5;
       d.p = d.p == null ? target : d.p + (target - d.p) * (stylus ? 0.45 : 0.25);
       pt[2] = Math.round(Math.min(1, Math.max(0.05, d.p)) * 100) / 100;
       // A finger trembles a little: soft smoothing when slow, none when fast
-      if (ev.pointerType === 'touch') {
+      if (ev.pointerType === 'touch' && opt('smooth')) {
         if (d.sm) {
           const k = 0.5 + 0.5 * Math.min(1, (d.v || 0) / 0.6);
           pt[0] = Math.round((d.sm[0] + (pt[0] - d.sm[0]) * k) * 10) / 10;
@@ -1628,7 +1728,7 @@
         const together = Math.abs(pending.b.t0 - pending.a.t0) < 180;
         const fast = now - Math.min(pending.a.t0, pending.b.t0) < TAP_MS;
         const still = dist(pending.a.start, pending.a.now) < TAP_MOVE && dist(pending.b.start, pending.b.now) < TAP_MOVE;
-        if (together && fast && still) {
+        if (opt('tapUndo') && together && fast && still) {
           pending = null;
           blocked.add(other.id);
           tapWait = { id: other.id, until: now + 250 };
@@ -1649,6 +1749,14 @@
         if (e.pointerType === 'touch') cursorPt = null;  // a finger: the circle goes with it
         drawLiveNow();
         if (erasedAny) changed(); else undoStack.pop();   // nothing erased: forget the copy
+        // "Gomme temporaire" (Réglages du tableau): back to the pen / highlighter by itself
+        if (opt('eraserBack') && tools.tool === 'eraser' && !e.stale) {
+          useTool(tools.lastDraw || 'pen');
+          cursorPt = null;
+          drawLiveNow();
+          saveTools();
+          updateBar();
+        }
         return;
       }
       const d = drawing.get(id);
@@ -1667,7 +1775,7 @@
         if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 1.2) d.stroke.pts.push([pt[0], pt[1], last[2]]);
       }
       // Fewer points, same look: the note stays small (fast to save and to sync)
-      if (!d.straight && d.stroke.pts.length > 3) d.stroke.pts = simplify(d.stroke.pts, 0.35);
+      if (!d.straight && d.stroke.pts.length > 3) d.stroke.pts = simplify(d.stroke.pts, 0.35 / Math.max(1, view.z));
       remember();
       page().strokes.push(d.stroke);
       growPage(d.stroke);
@@ -1766,8 +1874,15 @@
     /* "Is the board being touched?" for js/cloud.js: a soft reload (new data
        from another device) must NOT happen while she writes or moves a photo.
        These listeners are added AFTER the ones above, so they run after them. */
+    let inkingOff = 0;
     function updateBusy() {
       window.__bmBoardBusy = !!(drawing.size || imgDrag || eraserId !== null || pending || gesture);
+      // "Cacher les outils en écrivant" (full screen): the bar fades while she writes,
+      // and comes back a moment after she lifts the pen
+      const inking = drawing.size > 0 || eraserId !== null;
+      clearTimeout(inkingOff);
+      if (inking) root.classList.add('is-inking');
+      else inkingOff = setTimeout(() => root.classList.remove('is-inking'), 700);
     }
     ['pointerdown', 'pointerup', 'pointercancel'].forEach((type) => live.addEventListener(type, updateBusy));
     // No right-click menu / magnifier on the board
@@ -1800,6 +1915,13 @@
       // Eraser: "Précise" / "Trait entier" (only shown with the eraser)
       const precise = tools.eraser.mode !== 'stroke';
       $('[data-erase-group]').hidden = tools.tool !== 'eraser';
+      // Réglages du tableau: every switch shows her choice
+      $$('[data-opt]').forEach((inp) => {
+        const k = inp.dataset.opt;
+        inp.checked = k === 'multi' ? !!tools.multi : k === 'precise' ? precise : opt(k);
+      });
+      root.classList.toggle('opt-hidebar', opt('hideBar'));
+      root.classList.toggle('no-scrolltab', !opt('scrollTab'));
       $('[data-erase-state]').textContent = precise ? 'Précise' : 'Trait entier';
       $('[data-erase-mode]').title = precise
         ? 'Gomme précise : efface seulement là où tu passes (touche pour effacer des traits entiers)'
@@ -1830,12 +1952,84 @@
     }
 
     function setPopOpen(open) {
+      if (open) setOptsOpen(false);
       const pop = $('[data-paper-pop]');
       const btn = $('[data-paper-btn]');
       if (!pop || !btn) return;
       pop.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
     }
+    // The "Réglages du tableau" window (gear)
+    function setOptsOpen(open) {
+      const pop = $('[data-opts-pop]');
+      const btn = $('[data-opts-btn]');
+      if (!pop || !btn) return;
+      if (open) setPopOpen(false);
+      pop.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    }
+    document.addEventListener('pointerdown', (e) => {
+      const pop = $('[data-opts-pop]');
+      if (!pop || pop.hidden) return;
+      if (e.target.closest && e.target.closest('[data-opts-group]')) return;
+      setOptsOpen(false);
+    }, true);
+
+    // A switch changed: save it, apply it at once
+    function onOptChange(e) {
+      const inp = e.target.closest && e.target.closest('[data-opt]');
+      if (!inp || !(root.contains(inp) || barEl.contains(inp))) return;
+      const k = inp.dataset.opt;
+      if (k === 'multi') tools.multi = inp.checked;
+      else if (k === 'precise') tools.eraser.mode = inp.checked ? 'part' : 'stroke';
+      else tools.opts[k] = inp.checked;
+      optsChanged(k);
+    }
+    root.addEventListener('change', onOptChange);
+    if (barEl.parentNode !== root) barEl.addEventListener('change', onOptChange);
+
+    function optsChanged(k) {
+      saveTools();
+      if (!k || k === 'hires') resize();                    // more / fewer pixels
+      if (!k || k === 'taper') redraw();                    // the lines look different
+      if (!k || k === 'wake') keepAwake(root.classList.contains('is-focus'));
+      if (!k || k === 'cursor') drawLiveNow();
+      updateBar();
+      // The other board of the page ("Dessiner" in Écrire) follows
+      try { window.dispatchEvent(new CustomEvent('bm-board-opts', { detail: { from: root } })); } catch (err) { /* ignore */ }
+    }
+    window.addEventListener('bm-board-opts', (e) => {
+      if (e.detail && e.detail.from === root) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(TOOLS_KEY)) || {};
+        tools.opts = readOpts(saved.opts);
+        if (typeof saved.multi === 'boolean') tools.multi = saved.multi;
+        if (saved.eraser && saved.eraser.mode) tools.eraser.mode = saved.eraser.mode === 'stroke' ? 'stroke' : 'part';
+      } catch (err) { return; }
+      if (rect && rect.width) resize();
+      updateBar();
+    });
+
+    /* "Écran toujours allumé": in full screen the screen does not go dark by itself
+       (Wake Lock, Safari 16.4+ / Chrome). Given back when she leaves full screen. */
+    let wakeLock = null;
+    function keepAwake(on) {
+      on = on && opt('wake') && !!(navigator.wakeLock && navigator.wakeLock.request);
+      if (!on) {
+        if (wakeLock) { try { wakeLock.release(); } catch (err) { /* ignore */ } wakeLock = null; }
+        return;
+      }
+      if (wakeLock || document.visibilityState !== 'visible') return;
+      navigator.wakeLock.request('screen').then((l) => {
+        wakeLock = l;
+        l.addEventListener('release', () => { if (wakeLock === l) wakeLock = null; });
+      }).catch(() => { /* not allowed (battery saver…): never mind */ });
+    }
+    // Coming back to the tab: the system gave the lock back, ask again
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && root.classList.contains('is-focus')) keepAwake(true);
+    });
+
     // A tap anywhere else closes the "Fond" window
     document.addEventListener('pointerdown', (e) => {
       const pop = $('[data-paper-pop]');
@@ -1878,6 +2072,7 @@
       btn.innerHTML = icon(on ? 'shrink' : 'expand');
       view = { z: 1, x: 0, y: 0 };                         // the new size starts at 100 %, top of the page
       setBarHidden(on && !!tools.barHidden);
+      keepAwake(on);
     }
 
     function setBarHidden(hidden) {
@@ -1899,7 +2094,17 @@
     function onBarClick(e) {
       const b = e.target.closest('button');
       if (!b || !(root.contains(b) || barEl.contains(b))) return;
-      if (b.hasAttribute('data-paper-btn')) {
+      if (b.hasAttribute('data-opts-btn')) {
+        setOptsOpen($('[data-opts-pop]').hidden);
+        return;
+      } else if (b.hasAttribute('data-opts-reset')) {
+        tools.opts = readOpts(null);
+        tools.multi = false;
+        tools.eraser.mode = 'part';
+        optsChanged();
+        if (BM.toast) BM.toast('Réglages du tableau remis par défaut.', { duration: 2200 });
+        return;
+      } else if (b.hasAttribute('data-paper-btn')) {
         setPopOpen($('[data-paper-pop]').hidden);
         return;
       } else if (b.dataset.bgV || b.dataset.paperV) {
@@ -2032,6 +2237,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented) return;   // already handled (Ctrl+Z on an "Annuler" message: do not undo twice)
       if (e.key === 'Escape' && !$('[data-paper-pop]').hidden) { setPopOpen(false); return; }
+      if (e.key === 'Escape' && !$('[data-opts-pop]').hidden) { setOptsOpen(false); return; }
       if (!root.offsetParent && !root.classList.contains('is-focus')) return;
       if (OVERLAY && !root.classList.contains('is-drawing')) return;   // "Dessiner" is off: the keys are for the text
       const tag = (e.target.tagName || '').toLowerCase();

@@ -365,6 +365,19 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
     sizes, only with the eraser): `cutStroke` samples the DRAWN curve (`densify`) and keeps the
     pieces outside the eraser. Both modes test the line segments (a 2-point line is erasable in
     its middle), skip far strokes by their box, and redraw once per frame (`redrawSoon`).
+  RÉGLAGES DU TABLEAU (owner asked 2026-12-03: "a small settings area to toggle the features"):
+  gear button in the board bar (also in the "Dessiner" ink bar) → `.board__pop--opts` window with
+  switches, list = `OPTS` at the top of js/board.js (group, key, default, label, hint), saved in
+  `bm-board-tools.opts` (read with `opt(key)`). Écriture: Encre en avance (prediction), Réaction
+  immédiate (`pointerrawupdate` + draw at once on the low-latency canvas, Chrome), Haute
+  résolution (canvases ×1.5 pixels, not the overlay), Pression du stylet, Épaisseur selon la
+  vitesse, Lissage du doigt, Bouts fins (taper, off). Gestes: Ligne droite, Formes parfaites,
+  2-finger tap undo, Zoom à 2 doigts, Touches multiples (= tools.multi). Gomme: précise (=
+  eraser.mode), Gomme temporaire (back to the pen after erasing, off), Gomme du stylet, Cercle.
+  Confort: Cacher les outils en écrivant (full screen, `.is-inking`, off), Écran toujours allumé
+  (Wake Lock in full screen), Barre de défilement, Vibration. "Remettre par défaut". The 2 boards
+  of the page stay in step (`bm-board-opts` window event). ADD NEW BOARD OPTIONS TO `OPTS`.
+  Zoomed in, points are kept closer (step 1.2 / zoom) and simplify uses 0.35 / zoom.
   TABLET QoL (owner: "she is on a tablet most of the time", 2026-11-30):
   - Each tool REMEMBERS its own color + size (`bm-board-tools` = { tool, color, size, multi,
     pen:{color,size}, hl:{color,size}, eraser:{size}, lastDraw }; old saves are migrated).
