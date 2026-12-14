@@ -252,7 +252,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 
 ## Agenda (decided)
 - 3 TABS at the top (owner asked 2026-12-14): "Tests" (as before), "Devoirs" (homework), "Autres"
-  (rendez-vous, tâches, sport…). Tab = what the big button adds, what the calendar shows big, the
+  (simple things to do: rendez-vous, tâches… NO branch, owner asked 2026-12-14). Tab = what the big button adds, what the calendar shows big, the
   right list. Number on each tab (tests coming / devoirs to do, red if late / autres in 7 days).
   Last tab in `bm-agenda-tab` (device); address `#tests` `#devoirs` `#autres` (replaceState).
 - Saved in bm-data (synced, backups, copies): `homework: [{ id, branchId ('' = none), title, details,
@@ -268,7 +268,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   passés" (+ "Effacer les … faits" with Annuler). Devoirs: bar "Cette semaine : 3 faits sur 5".
   Autres: theme filter pills (updated in place). The day panel shows EVERY kind of that day.
 - Themes: 7 ready-made with a hue (Rendez-vous, Tâche, Sport, Musique, Famille, Amis, Anniversaire)
-  + her own typed themes (hue from the name). Branch optional ("Aucune" pill). New devoir defaults
+  + her own typed themes (hue from the name). Devoirs: branch optional ("Aucune" pill); Autres: no
+  branch field at all (old saved branchId ignored, saved as ''). New devoir defaults
   to tomorrow (or the chosen later day). Quick dates under every date field.
 - Calendar QoL: click the title = month picker (12 months + count); "Tout afficher" (`bm-agenda-all`,
   device) shows all kinds big, otherwise other kinds = tiny faint dots; legend + tip; swipe the grid

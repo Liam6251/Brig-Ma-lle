@@ -413,7 +413,7 @@
     </form>
   </dialog>
 
-  <!-- FORM 3: add or change an "AUTRE" (rendez-vous, tâche, sport...) -->
+  <!-- FORM 3: add or change an "AUTRE": a simple thing to do (no branch, owner asked) -->
   <dialog class="test-dialog" data-dialog="task" aria-labelledby="task-dialog-title">
     <form class="test-form" data-form="task" novalidate>
       <div class="test-form__head">
@@ -436,11 +436,6 @@
         <label for="task-details">Détails <span class="optional">(facultatif)</span></label>
         <textarea class="input input--area" id="task-details" name="details" rows="2" maxlength="400" placeholder="Ex. : adresse, à quoi penser…"></textarea>
       </div>
-
-      <fieldset class="field">
-        <legend>Branche <span class="optional">(facultatif)</span></legend>
-        <div class="branch-pick" data-branch-pick></div>
-      </fieldset>
 
       <div class="field-row">
         <div class="field">

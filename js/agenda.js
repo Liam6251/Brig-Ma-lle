@@ -3,8 +3,8 @@
    3 TABS at the top of the page:
      Tests   = her tests (as before; they also go to Révision)
      Devoirs = her homework: what, for which day, ticked when done
-     Autres  = rendez-vous, tâches, sport... with a THEME, a branch if she wants,
-               a time if she wants, and it can come back every week / month.
+     Autres  = simple things to do (rendez-vous, tâches...) with a THEME, a time if she
+               wants, and it can come back every week / month. NO branch (owner asked).
    1. Setup
    2. Dates
    3. The things of the agenda (one list for tests, devoirs and autres)
@@ -46,7 +46,7 @@
     },
     task: {
       hash: 'autres', add: 'Ajouter une tâche', day: 'Ajouter ce jour', side: 'À venir',
-      sub: 'Rendez-vous, tâches, sport… avec ou sans branche.',
+      sub: 'Tes tâches à faire, rendez-vous et petits rappels.',
       empty: 'Rien de prévu. Ajoute un rendez-vous ou une tâche.'
     }
   };
@@ -203,7 +203,7 @@
     const rep = isRepeat(t);
     return {
       kind: 'task', id: t.id, key, obj: t, title: t.title, theme: themeOf(t), hue: themeHue(themeOf(t)),
-      branch: branchById(t.branchId), time: t.time || '', repeat: rep,
+      branch: null, time: t.time || '', repeat: rep,   // no branch in Autres (owner asked)
       done: rep ? (t.doneDates || []).includes(key) : !!t.done
     };
   }
@@ -469,7 +469,6 @@
       }
       if (it.kind === 'test' && it.obj.inRevision !== false) pills.push(`<span class="pill pill--plain">${icon('book')}Révision</span>`);
       if (it.kind === 'task' && it.repeat) pills.push(`<span class="pill pill--plain">${icon('repeat')}${REPEAT_NAMES[it.obj.repeat]}</span>`);
-      if (it.kind === 'task' && it.branch) pills.push(`<span class="pill pill--branch" style="--hue: ${it.branch.hue}">${markSvg}${esc(it.branch.name)}</span>`);
     }
     const more = !o.compact && (it.obj.details || it.obj.description);
 
@@ -990,7 +989,6 @@
     refreshThemePick();
     $('#task-title').value = task ? task.title : '';
     $('#task-details').value = task ? task.details || '' : '';
-    q('task', '[data-branch-pick]').innerHTML = branchPickHtml(task ? task.branchId : (branchById(opts.branchId) ? opts.branchId : ''), true);
     setDate('task-date', task ? task.date : (opts.date || selected));
     $('#task-time').value = task ? task.time || '' : '';
     $('#task-until').value = task ? task.until || '' : '';
@@ -1017,8 +1015,6 @@
 
   q('task', '[data-form="task"]').addEventListener('submit', (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const picked = form.querySelector('input[name="branch"]:checked');
     const title = $('#task-title').value.trim();
     const date = $('#task-date').value;
     const until = repeat === 'none' ? '' : $('#task-until').value;
@@ -1033,7 +1029,7 @@
       theme: capital(theme),
       title,
       details: $('#task-details').value.trim(),
-      branchId: picked ? picked.value : '',
+      branchId: '',
       date,
       time: /^\d{2}:\d{2}$/.test($('#task-time').value) ? $('#task-time').value : '',
       repeat,
