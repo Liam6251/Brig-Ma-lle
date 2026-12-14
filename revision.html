@@ -49,6 +49,7 @@
   <script src="js/cloud.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/notes-db.js" defer></script>
+  <script src="js/objectifs.js" defer></script>
   <script src="js/note-images.js" defer></script>
   <script src="js/board.js" defer></script>
   <script src="js/note-page-images.js" defer></script>
@@ -338,6 +339,12 @@
             </div>
           </div>
           <p class="fiche-head__desc" data-item-desc></p>
+          <!-- The test's OBJECTIFS (written in the Agenda): text + photos (js/objectifs.js) -->
+          <section class="goals-box" data-item-goals hidden aria-label="Objectifs du test">
+            <h2 class="goals-box__title"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Objectifs</h2>
+            <p class="goals-box__text" data-item-goals-text></p>
+            <ul class="goal-thumbs" data-item-goals-thumbs></ul>
+          </section>
           <dl class="fiche-meta">
             <div class="fiche-meta__item">
               <dt><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Date du test</dt>

@@ -469,6 +469,10 @@
         const late = it.kind === 'task' && n < 0;
         pills.push(`<span class="pill pill--${late ? 'late' : n <= 7 && n >= 0 ? 'soon' : n < 0 ? 'past' : 'plain'}">${late ? 'pas encore fait · ' : ''}${relText(it.key)}</span>`);
       }
+      // Objectifs written or photographed (js/objectifs.js)
+      if (it.kind === 'test' && (it.obj.objectives || it.obj.objPhotos)) {
+        pills.push(`<span class="pill pill--plain">${icon('target')}Objectifs${it.obj.objPhotos ? ` · ${it.obj.objPhotos} photo${it.obj.objPhotos > 1 ? 's' : ''}` : ''}</span>`);
+      }
       if (it.kind === 'test' && it.obj.inRevision !== false) pills.push(`<span class="pill pill--plain">${icon('book')}Révision</span>`);
       if (it.kind === 'task' && it.repeat) pills.push(`<span class="pill pill--plain">${icon('repeat')}${REPEAT_NAMES[it.obj.repeat]}</span>`);
     }
@@ -825,13 +829,17 @@
   function openTest(test, options) {
     const opts = options || {};
     data = D.load();
-    editing = { kind: 'test', id: test ? test.id : null, key: null };
+    // A new test gets its id NOW (`goalId`): the objectifs photos are saved under it at once.
+    // If she closes without saving, those photos are thrown away (dialog 'close' below).
+    editing = { kind: 'test', id: test ? test.id : null, key: null, goalId: test ? test.id : D.makeId(), saved: false };
     q('test', '[data-dialog-title]').textContent = test ? 'Modifier le test' : 'Nouveau test';
     const chosen = test ? test.branchId : (branchById(opts.branchId) ? opts.branchId : lastBranch());
     q('test', '[data-branch-pick]').innerHTML = branchPickHtml(chosen, false);
     q('test', '[data-no-branch]').hidden = data.branches.length > 0;
     $('#test-title').value = test ? test.title : '';
     $('#test-desc').value = test ? test.description || '' : '';
+    $('#test-goals').value = test ? test.objectives || '' : '';
+    loadGoals();
     setDate('test-date', test ? test.date : (opts.date || selected));
     $('#test-revision').checked = test ? test.inRevision !== false : true;
     setError('test', '');
@@ -861,12 +869,17 @@
       (!picked ? form.querySelector('input[name="branch"]') : !title ? $('#test-title') : $('#test-date'))?.focus();
       return;
     }
-    const values = { branchId: picked.value, title, description: $('#test-desc').value.trim(), date, inRevision: $('#test-revision').checked };
+    const values = {
+      branchId: picked.value, title, description: $('#test-desc').value.trim(),
+      objectives: $('#test-goals').value.trim(), objPhotos: goals.length,
+      date, inRevision: $('#test-revision').checked
+    };
     data = D.load();   // fresh copy (another page may have changed something)
     const old = editing.id ? data.tests.find((t) => t.id === editing.id) : null;
     if (old) Object.assign(old, values);
-    else data.tests.push(Object.assign({ id: editing.id || D.makeId(), createdAt: Date.now() }, values));
+    else data.tests.push(Object.assign({ id: editing.goalId || D.makeId(), createdAt: Date.now() }, values));
     save();
+    editing.saved = true;   // (keep the objectifs photos)
     store.set('bm-last-branch', values.branchId);
     const wasNew = !editing.id;
     closeDialog('test');
@@ -886,6 +899,100 @@
     deletedToast('Test supprimé.', () => { if (removed) data.tests.push(removed); },
       // Not undone: now her notes and photos of this test are really deleted
       () => { if (BM.notesDB) BM.notesDB.deleteKey(`test:${id}`); });
+  });
+
+  /* 7a-bis. OBJECTIFS OF THE TEST (owner asked 2026-12-14)
+     A text + photos / PDF of the objectifs sheet. The photos are saved at once in
+     IndexedDB (key "obj:test:ID", js/objectifs.js) and synced to her account by
+     js/cloud.js like the "Docs et photos" of Révision. */
+  let goals = [];          // [{ id, name, type, url }] of the open form
+  let goalAsk = null;      // id of the photo asking "Retirer ?"
+  const goalList = q('test', '[data-goal-thumbs]');
+  const goalInput = q('test', '[data-goal-input]');
+
+  function renderGoals() {
+    if (!BM.objectifs) { goalList.closest('.goals-field').querySelector('[data-goal-hint]').hidden = true; return; }
+    goalList.innerHTML = BM.objectifs.thumbsHtml(goals, { edit: true, confirm: goalAsk });
+    q('test', '[data-goal-hint]').hidden = goals.length > 0;
+  }
+
+  function loadGoals() {
+    goals = [];
+    goalAsk = null;
+    renderGoals();
+    const id = editing.goalId;
+    if (!BM.objectifs || !editing.id) return;   // a new test has no photos yet
+    BM.objectifs.list(id).then((list) => {
+      if (editing.goalId !== id) return;          // another form was opened meanwhile
+      goals = list;
+      renderGoals();
+    });
+  }
+
+  // An existing test: its photo count follows at once (the pill on the cards)
+  function goalCountChanged() {
+    if (!editing.id) return;
+    data = D.load();
+    const t = data.tests.find((x) => x.id === editing.id);
+    if (t && t.objPhotos !== goals.length) { t.objPhotos = goals.length; save(); renderAll(); }
+  }
+
+  function addGoalFiles(files) {
+    const list = Array.from(files || []);
+    if (!list.length || !BM.objectifs) return;
+    const id = editing.goalId;
+    const bad = list.filter((f) => !(f.type.startsWith('image/') || f.type === 'application/pdf') || f.size > 25 * 1024 * 1024).length;
+    if (bad) BM.toast(bad > 1 ? `${bad} fichiers refusés (photo ou PDF, 25 Mo max.).` : 'Fichier refusé (photo ou PDF, 25 Mo max.).');
+    if (bad === list.length) return;
+    goalList.classList.add('is-busy');
+    BM.objectifs.add(id, list).then(() => {
+      BM.objectifs.release();            // free the old addresses BEFORE making the new ones
+      return BM.objectifs.list(id);
+    }).then((fresh) => {
+      goalList.classList.remove('is-busy');
+      if (editing.goalId !== id) return;
+      goals = fresh;
+      renderGoals();
+      goalCountChanged();
+    });
+  }
+
+  goalInput.addEventListener('change', () => { addGoalFiles(goalInput.files); goalInput.value = ''; });
+
+  goalList.addEventListener('click', (e) => {
+    const addBtn = e.target.closest('[data-goal-add]');
+    const viewBtn = e.target.closest('[data-goal-view]');
+    const ask = e.target.closest('[data-goal-ask]');
+    const yes = e.target.closest('[data-goal-remove]');
+    if (addBtn) { goalInput.click(); return; }
+    if (ask) { goalAsk = ask.dataset.goalAsk; renderGoals(); return; }
+    if (e.target.closest('[data-goal-keep]')) { goalAsk = null; renderGoals(); return; }
+    if (yes) {
+      const id = yes.dataset.goalRemove;
+      goals = goals.filter((g) => g.id !== id);
+      goalAsk = null;
+      renderGoals();
+      BM.objectifs.remove(id).then(goalCountChanged);
+      return;
+    }
+    if (viewBtn) BM.objectifs.view(goals, Number(viewBtn.dataset.goalView));
+  });
+
+  // Paste a photo (Ctrl V / screenshot) or drop one on the field
+  const goalField = q('test', '.goals-field');
+  q('test', '[data-form="test"]').addEventListener('paste', (e) => {
+    const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length) { e.preventDefault(); addGoalFiles(files); }
+  });
+  goalField.addEventListener('dragover', (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); goalField.classList.add('is-drop'); }
+  });
+  goalField.addEventListener('dragleave', () => goalField.classList.remove('is-drop'));
+  goalField.addEventListener('drop', (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    goalField.classList.remove('is-drop');
+    addGoalFiles(e.dataTransfer.files);
   });
 
   /* 7b. DEVOIR */
@@ -1122,7 +1229,12 @@
     dlg.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]') || (e.target === dlg && downOnBackdrop)) closeDialog(kind);
     });
-    dlg.addEventListener('close', () => { editing = { kind: null, id: null, key: null }; });
+    dlg.addEventListener('close', () => {
+      // A new test closed WITHOUT saving: its objectifs photos go too
+      if (kind === 'test' && !editing.id && !editing.saved && editing.goalId && goals.length && BM.objectifs) BM.objectifs.removeAll(editing.goalId);
+      if (kind === 'test') { goals = []; goalAsk = null; if (BM.objectifs) BM.objectifs.release(); }
+      editing = { kind: null, id: null, key: null };
+    });
   });
 
 

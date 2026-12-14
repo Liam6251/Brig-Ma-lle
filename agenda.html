@@ -49,6 +49,7 @@
   <script src="js/revisions.js" defer></script>
   <script src="js/notifs.js" defer></script>
   <script src="js/notes-db.js" defer></script>
+  <script src="js/objectifs.js" defer></script>
   <script src="js/agenda.js" defer></script>
 </head>
 <body>
@@ -331,6 +332,15 @@
       <div class="field">
         <label for="test-desc">Description <span class="optional">(facultatif)</span></label>
         <textarea class="input input--area" id="test-desc" name="description" rows="3" maxlength="400" placeholder="Ex. : pages 24 à 30, verbes en -er et -ir"></textarea>
+      </div>
+
+      <!-- OBJECTIFS: what she must know (text) + photos of the teacher's sheet (synced) -->
+      <div class="field goals-field">
+        <label for="test-goals"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Objectifs <span class="optional">(facultatif)</span></label>
+        <textarea class="input input--area" id="test-goals" name="objectives" rows="3" maxlength="1500" placeholder="Ex. : savoir conjuguer être et avoir au passé composé, accorder le participe…"></textarea>
+        <ul class="goal-thumbs" data-goal-thumbs></ul>
+        <input type="file" accept="image/*,application/pdf" multiple hidden data-goal-input>
+        <p class="goals-field__hint" data-goal-hint>Prends en photo la feuille d’objectifs : tu la retrouves dans Révision et sur tes autres appareils.</p>
       </div>
 
       <div class="field">

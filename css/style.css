@@ -2808,3 +2808,277 @@ html :is(.gcard, .rev-branch, .fiche-card, .up-card, .today__card, .pal, .stat, 
 .install-steps strong {
   color: var(--text);
 }
+
+
+/* =============================================================
+   OBJECTIFS OF A TEST (js/objectifs.js): small photos in the test
+   form (Agenda) and on the test page (Révision), + the big view.
+   ============================================================= */
+.goals-field label .ic {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  color: hsl(var(--h1) calc(85% * var(--sat, 1)) var(--accent-l));
+}
+
+.goals-field {
+  border-radius: 14px;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* A photo dragged over the field */
+.goals-field.is-drop {
+  background: hsl(var(--h1) calc(70% * var(--sat, 1)) 60% / 0.1);
+  box-shadow: 0 0 0 2px hsl(var(--h1) calc(80% * var(--sat, 1)) 65% / 0.6);
+}
+
+.goals-field__hint {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.goal-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-thumbs:empty {
+  display: none;
+}
+
+.goal-thumbs.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.goal-thumb {
+  position: relative;
+  width: 76px;
+  height: 76px;
+}
+
+.goal-thumb__open,
+.goal-thumb--add > button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel-hi);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.goal-thumb__open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.goal-thumb__file {
+  font: 800 13px/1 var(--font-body);
+  letter-spacing: 0.04em;
+}
+
+/* "+ Ajouter une photo": dashed tile (wide while there is no photo) */
+.goal-thumb--add > button {
+  gap: 4px;
+  border-style: dashed;
+  font: 600 12px/1.2 var(--font-body);
+  text-align: center;
+}
+
+.goal-thumb--add:only-child {
+  width: auto;
+  height: 52px;
+}
+
+.goal-thumb--add:only-child > button {
+  grid-auto-flow: column;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.goal-thumb--add > button:hover {
+  border-color: hsl(var(--h1) calc(80% * var(--sat, 1)) 65% / 0.7);
+  color: var(--text);
+}
+
+.goal-thumb--add .ic {
+  width: 20px;
+  height: 20px;
+}
+
+/* × to remove (form only) */
+.goal-thumb__x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel-solid);
+  color: var(--text);
+  box-shadow: 0 2px 8px var(--shadow);
+  cursor: pointer;
+}
+
+.goal-thumb__x .ic {
+  width: 13px;
+  height: 13px;
+}
+
+/* "Retirer ? Non / Oui" on the photo */
+.goal-thumb__ask {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: hsl(0 0% 0% / 0.72);
+  color: #fff;
+  font: 600 11px/1.1 var(--font-body);
+  text-align: center;
+}
+
+.goal-thumb__ask span {
+  grid-column: 1 / -1;
+}
+
+.goal-thumb__ask button {
+  padding: 5px 0;
+  border: 0;
+  border-radius: 999px;
+  background: hsl(0 0% 100% / 0.18);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.goal-thumb__ask .goal-thumb__yes {
+  background: var(--bad);
+}
+
+/* On the test page (Révision): a soft box under the description */
+.goals-box {
+  max-width: 62ch;
+  margin: 4px 0 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: hsl(var(--hue, var(--h1)) calc(60% * var(--hs, 1)) 60% / 0.08);
+}
+
+.goals-box__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font: 700 14px/1.2 var(--font-body);
+  letter-spacing: 0.02em;
+}
+
+.goals-box__title .ic {
+  width: 16px;
+  height: 16px;
+  color: hsl(var(--hue, var(--h1)) calc(80% * var(--hs, 1)) 68%);
+}
+
+.goals-box__text {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.goals-box .goal-thumb {
+  width: 92px;
+  height: 92px;
+}
+
+/* The big view */
+.goal-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.goal-viewer::backdrop {
+  background: hsl(0 0% 0% / 0.86);
+}
+
+.goal-viewer[open] {
+  display: grid;
+  place-items: center;
+}
+
+.goal-viewer__img {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 96px);
+  border-radius: 12px;
+  object-fit: contain;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+}
+
+.goal-viewer__close,
+.goal-viewer__nav {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: hsl(0 0% 100% / 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+
+.goal-viewer__close { top: max(16px, env(safe-area-inset-top)); right: 16px; }
+.goal-viewer__nav { top: 50%; margin-top: -23px; }
+.goal-viewer__nav--prev { left: 16px; }
+.goal-viewer__nav--next { right: 16px; }
+.goal-viewer__nav[hidden] { display: none; }
+
+.goal-viewer__cap {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: #fff;
+  font: 600 14px/1 var(--font-body);
+  text-align: center;
+}
+
+.goal-viewer .ic {
+  width: 22px;
+  height: 22px;
+}
+
+/* Light theme: the photo tiles keep a visible edge */
+[data-theme="light"] .goal-thumb__open {
+  border-color: hsl(var(--h1) calc(20% * var(--sat, 1)) 50% / 0.25);
+}

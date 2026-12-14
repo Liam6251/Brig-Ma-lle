@@ -290,6 +290,14 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Big "Test" button → form (`<dialog>`): branch, title, description (optional), date,
   switch "Mettre dans Révision" (on by default). Click a test = change / delete it.
 - Tests are saved in `bm-data.tests`. Deleting a test also deletes its notes and photos.
+- OBJECTIFS of a test (owner asked 2026-12-14): field in the test form under the description: text
+  (`test.objectives`, synced with bm-data) + photos / PDF of the objectifs sheet (`js/objectifs.js`,
+  `BM.objectifs`: IndexedDB files key `obj:test:ID`, shrunk to 2000 px, synced by cloud.js part 4b,
+  which now also downloads on the Agenda page). A NEW test gets its id when the form opens
+  (`editing.goalId`): photos are saved at once and thrown away if she closes without saving.
+  `test.objPhotos` = count (pill "Objectifs · 2 photos" on cards). Add: tile, paste, drop. Tap = big view
+  (← →), × = "Retirer ?". Révision test page shows them in `.goals-box` under the description.
+  deleteKey('test:ID') also removes `obj:test:ID` files. CSS at the end of css/style.css.
 - Links: `agenda.html#test-ID` opens that test, `agenda.html#nouveau-BRANCHID` = new test for that branch.
 
 ## Révision (decided)
@@ -506,6 +514,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - `agenda.html` + `css/agenda.css` + `js/agenda.js`: section 4 "Agenda".
 - `js/revisions.js`: the CONTENT of the revision sheets (written by Liam).
 - `js/notes-db.js`: IndexedDB storage for her notes, drawings and files.
+- `js/objectifs.js`: the objectifs photos of a test (`BM.objectifs`), used by Agenda + Révision.
 - `js/board.js`: the handwriting board (+ `css/board-images.css`: its photos).
 - `js/note-images.js`: `BM.noteImages`, stores the pictures placed in notes (files `img:<noteKey>`).
 - `js/note-page-images.js` + `css/note-page-images.css`: the pictures in "Écrire" (`BM.notePics`).

@@ -112,7 +112,8 @@
       tx.objectStore('notes').delete(key);
       const index = tx.objectStore('files').index('key');
       // Same cleanup for both keys: the documents ("test:ID") and the pictures in the notes ("img:test:ID")
-      [key, 'img:' + key].forEach((fileKey) => {
+      // (+ the photos of the test's objectifs: "obj:test:ID", js/objectifs.js)
+      [key, 'img:' + key, 'obj:' + key].forEach((fileKey) => {
         const cursor = index.openKeyCursor(IDBKeyRange.only(fileKey));
         cursor.onsuccess = () => {
           const c = cursor.result;

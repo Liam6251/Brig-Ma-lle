@@ -452,13 +452,14 @@
      The pieces are sent FIRST, the card LAST: another device only sees a file
      once it is complete. Deleted = the card says deleted: true (pieces removed).
      Files bigger than 15 Mo stay on the device where they were added.
-     Downloads happen on the Révision page only (where files are shown), so the
+     Downloads happen on the Révision and Agenda pages only (where files are shown), so the
      other pages never wait for photos. */
   const PART = 700000;                   // bytes per piece (≈ 930 000 characters in base64)
   const MAX_FILE = 15 * 1024 * 1024;     // 15 Mo
   const GONE_KEY = 'bm-files-gone';      // files deleted here while offline: { id: time }
   const filesCol = () => db.collection(`users/${user.uid}/brig_files`);
-  const onRevision = () => /revision/.test(location.pathname) || !!document.querySelector('[data-docs]');
+  // (+ the Agenda: the photos of a test's objectifs are shown in its form)
+  const onRevision = () => /revision|agenda/.test(location.pathname) || !!document.querySelector('[data-docs], [data-goal-thumbs]');
   let rawDeleteFile = null;
   let filesHooked = false;
   const uploading = {};                  // fileId → true (sending) | 'cancel' (deleted while sending)
@@ -493,8 +494,9 @@
     NDB.deleteKey = function (key) {
       const docs = NDB.listFiles(key).catch(() => []);
       const pics = NDB.listFiles('img:' + key).catch(() => []);
-      return Promise.all([docs, pics]).then(([a, b]) => delKey.call(NDB, key).then((r) => {
-        a.concat(b).forEach((f) => removeRemote(f.id));
+      const goals = NDB.listFiles('obj:' + key).catch(() => []);   // photos of the objectifs
+      return Promise.all([docs, pics, goals]).then(([a, b, c]) => delKey.call(NDB, key).then((r) => {
+        a.concat(b, c).forEach((f) => removeRemote(f.id));
         return r;
       }));
     };

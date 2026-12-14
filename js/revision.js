@@ -315,6 +315,7 @@
       $('[data-item-branch]').innerHTML = branch ? `${markSvg}<span>${escapeHtml(branch.name)}</span>` : `${icon('pen')}<span>Brouillon</span>`;
       $('[data-item-title]').textContent = itemTitle(item);
       $('[data-item-desc]').hidden = true;
+      showGoals(null);
       fillNoteHead(item);
       loadNotes(item);
       renderChips();
@@ -339,6 +340,7 @@
     const desc = $('[data-item-desc]');
     desc.textContent = itemDesc(item) || '';
     desc.hidden = !itemDesc(item);
+    showGoals(item.test || null);
 
     const date = D.parseDay(itemDate(item));
     $('[data-item-date]').innerHTML = date
@@ -2381,6 +2383,38 @@
     if (!b) return;
     const to = b.dataset.switch === 'notes' ? '#notes' : (lastBranchId ? `#branche-${lastBranchId}` : '');
     if (BM.vt) BM.vt(() => go(to)); else go(to);
+  });
+
+
+  /* ---------- 6z. THE TEST'S OBJECTIFS (written in the Agenda, js/objectifs.js) ----------
+     Text + photos of the objectifs sheet, under the description of the test. */
+  const goalsBox = $('[data-item-goals]');
+  let goalsShown = [];
+  let goalsFor = null;
+
+  function showGoals(test) {
+    if (!goalsBox) return;
+    goalsFor = test ? test.id : null;
+    goalsShown = [];
+    if (BM.objectifs) BM.objectifs.release();
+    const text = test ? String(test.objectives || '') : '';
+    $('[data-item-goals-text]').textContent = text;
+    $('[data-item-goals-text]').hidden = !text;
+    $('[data-item-goals-thumbs]').innerHTML = '';
+    goalsBox.hidden = !text;
+    if (!test || !BM.objectifs) return;
+    const id = test.id;
+    BM.objectifs.list(id).then((list) => {
+      if (goalsFor !== id) return;
+      goalsShown = list;
+      $('[data-item-goals-thumbs]').innerHTML = BM.objectifs.thumbsHtml(list, {});
+      goalsBox.hidden = !text && !list.length;
+    });
+  }
+
+  if (goalsBox) goalsBox.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-goal-view]');
+    if (b && BM.objectifs) BM.objectifs.view(goalsShown, Number(b.dataset.goalView));
   });
 
 
