@@ -408,10 +408,14 @@
       { group: 'Pages', title: 'Mes notes', sub: 'Tes brouillons et tes notes de cours', icon: 'book', href: 'revision.html#notes' },
       { group: 'Actions', title: 'Prendre une note', sub: 'Mes notes · brouillon, à classer plus tard', icon: 'plus', href: 'revision.html#nouvelle-note' },
       { group: 'Pages', title: 'Minuteurs', sub: 'Lance une session de révision', icon: 'timer', href: 'minuteurs.html' },
-      { group: 'Pages', title: 'Agenda', sub: 'Tes tests au mois ou à la semaine', icon: 'calendar', href: 'agenda.html' },
+      { group: 'Pages', title: 'Agenda', sub: 'Tes tests, devoirs et rendez-vous', icon: 'calendar', href: 'agenda.html#tests' },
+      { group: 'Pages', title: 'Devoirs', sub: 'Agenda · ce que tu dois faire, à cocher', icon: 'calendar', href: 'agenda.html#devoirs' },
+      { group: 'Pages', title: 'Autres : rendez-vous, tâches', sub: 'Agenda · sport, musique, famille…', icon: 'calendar', href: 'agenda.html#autres' },
       { group: 'Pages', title: 'Réglages', sub: 'Couleurs, thème, texte, données…', icon: 'gear', href: 'reglages.html' },
       { group: 'Actions', title: 'Ajouter une note', sub: 'Examens et moyennes', icon: 'plus', href: 'notes.html#nouvelle-note' },
       { group: 'Actions', title: 'Ajouter un test', sub: 'Agenda', icon: 'plus', href: 'agenda.html#nouveau-' },
+      { group: 'Actions', title: 'Ajouter un devoir', sub: 'Agenda · Devoirs', icon: 'plus', href: 'agenda.html#nouveau-devoir' },
+      { group: 'Actions', title: 'Ajouter un rendez-vous ou une tâche', sub: 'Agenda · Autres', icon: 'plus', href: 'agenda.html#nouvelle-tache' },
       { group: 'Actions', title: 'Ajouter une branche', sub: 'Examens et moyennes', icon: 'plus', href: 'notes.html#nouvelle-branche' },
       { group: 'Actions', title: 'Changer de thème (clair / sombre)', sub: 'Touche T', icon: 'sparkle', run: toggleTheme },
       { group: 'Actions', title: 'Sauvegarder mes données', sub: 'Télécharger un fichier de sauvegarde', icon: 'gear', href: 'reglages.html#donnees' },
@@ -450,6 +454,29 @@
           href: t.inRevision !== false ? 'revision.html#test-' + t.id : 'agenda.html#test-' + t.id
         });
       });
+    // Her devoirs not done yet, and her autres (rendez-vous, tâches) to come
+    var now = new Date();
+    var todayKey = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    var shortDay = function (key) {
+      return key ? new Date(key + 'T00:00').toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+    };
+    (Array.isArray(data.homework) ? data.homework : []).filter(function (h) { return !h.done; })
+      .sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); })
+      .forEach(function (h) {
+        var b = byId[h.branchId];
+        entries.push({
+          group: 'Devoirs', title: h.title, sub: (b ? b.name + ' · ' : '') + 'pour le ' + shortDay(h.date), icon: 'calendar',
+          hue: b ? b.hue : undefined, href: 'agenda.html#devoir-' + h.id
+        });
+      });
+    (Array.isArray(data.tasks) ? data.tasks : []).filter(function (t) {
+      return !t.done && ((t.repeat && t.repeat !== 'none') || (t.date || '') >= todayKey);
+    }).forEach(function (t) {
+      entries.push({
+        group: 'Agenda', title: t.title, sub: (t.theme || 'Autre') + ' · ' + shortDay(t.date) + (t.time ? ' ' + t.time : ''),
+        icon: 'calendar', href: 'agenda.html#tache-' + t.id
+      });
+    });
     return entries;
   }
 

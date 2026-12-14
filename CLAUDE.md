@@ -251,6 +251,34 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Saved in localStorage `bm-timer`: `{ goal, minutes, branchId, testId, sessions: [{id, branchId, testId, start, minutes}], run }`.
 
 ## Agenda (decided)
+- 3 TABS at the top (owner asked 2026-12-14): "Tests" (as before), "Devoirs" (homework), "Autres"
+  (rendez-vous, tâches, sport…). Tab = what the big button adds, what the calendar shows big, the
+  right list. Number on each tab (tests coming / devoirs to do, red if late / autres in 7 days).
+  Last tab in `bm-agenda-tab` (device); address `#tests` `#devoirs` `#autres` (replaceState).
+- Saved in bm-data (synced, backups, copies): `homework: [{ id, branchId ('' = none), title, details,
+  date (due), done, doneAt }]`, `tasks: [{ id, theme, title, details, branchId (optional), date,
+  time ('' or 'HH:MM'), repeat 'none'|'week'|'2weeks'|'month', until, done, doneDates [], skip [] }]`.
+  `D.load()` keeps every list (and unknown keys): never drop them when saving.
+- All 3 kinds are "items" in js/agenda.js part 3 (`itemsOn`, ref `kind:id(:day)`). Repeating autres
+  are expanded on the fly (`occursOn`; month on the 31st → last day of short months); ticking one
+  occurrence = doneDates, deleting "Ce jour seulement" = skip.
+- Devoirs/autres have a round "fait" box (ticks at once, list re-sorts 0.7 s later in a View
+  Transition; all devoirs of a day done → "Bravo" toast). Right list grouped En retard / Aujourd'hui /
+  Demain / 7 prochains jours / Plus tard, "Afficher plus", folded "Devoirs faits" / "Faits" / "Tests
+  passés" (+ "Effacer les … faits" with Annuler). Devoirs: bar "Cette semaine : 3 faits sur 5".
+  Autres: theme filter pills (updated in place). The day panel shows EVERY kind of that day.
+- Themes: 7 ready-made with a hue (Rendez-vous, Tâche, Sport, Musique, Famille, Amis, Anniversaire)
+  + her own typed themes (hue from the name). Branch optional ("Aucune" pill). New devoir defaults
+  to tomorrow (or the chosen later day). Quick dates under every date field.
+- Calendar QoL: click the title = month picker (12 months + count); "Tout afficher" (`bm-agenda-all`,
+  device) shows all kinds big, otherwise other kinds = tiny faint dots; legend + tip; swipe the grid
+  (touch / pen) = next / previous; drag a chip / card onto a day (mouse) = move it (Annuler);
+  "Semaine 51" in the week title; week view becomes one day per row under 900 px; N = new thing of
+  the tab; ← → on the tabs = change tab. "Aujourd’hui" rests when today is shown and chosen.
+- Links: `#devoir-ID`, `#tache-ID`, `#nouveau-devoir(-BRANCHID)`, `#nouvelle-tache` (+ the old ones).
+  Search (Ctrl K) lists devoirs to do and autres to come; notifs.js: "Devoir pour demain", "Demain à
+  14:30 : Dentiste"; home orbit: "Test demain · 2 devoirs". Deleting a BRANCH keeps its devoirs /
+  autres (branch removed, put back by Annuler). Réglages counts + "Vérifier" know both lists.
 - Month view and week view (choice saved in `bm-agenda-view`). Weeks start on Monday.
 - Big "Test" button → form (`<dialog>`): branch, title, description (optional), date,
   switch "Mettre dans Révision" (on by default). Click a test = change / delete it.
@@ -571,7 +599,6 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - Flashcards (flip, mark "known" / "to review", saved progress)
 - Quizzes (multiple choice and type-the-answer, with a score)
 - Revision notes (summary pages with search and a table of contents)
-- Agenda: homework ("devoirs"), not only tests
 
 ## Design rules
 - Dark mode by default, with a light mode toggle.

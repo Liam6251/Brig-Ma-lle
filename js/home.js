@@ -166,10 +166,15 @@
     var minutes = (timer.sessions || []).filter(function (x) { return x.start >= start.getTime(); })
       .reduce(function (sum, x) { return sum + x.minutes; }, 0);
     info('timer', minutes + ' / ' + (Number(timer.goal) || 60) + ' min aujourd’hui');
-    // Agenda: when is the next test
+    // Agenda: when is the next test + the devoirs to do for today / tomorrow (or late)
+    var tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    var hwSoon = (data.homework || []).filter(function (h) { return !h.done && h.date && h.date <= D.dayKey(tomorrow); }).length;
+    var hwText = hwSoon ? hwSoon + ' devoir' + (hwSoon > 1 ? 's' : '') : '';
+    if (hwText && !coming.length) info('agenda', hwText + ' à faire');
     if (coming.length) {
       var rel = D.relativeDay(D.parseDay(coming[0].date));
-      info('agenda', 'Test ' + rel.text);
+      info('agenda', 'Test ' + rel.text + (hwText ? ' · ' + hwText : ''));
       // A test today or tomorrow: Agenda and Révision pulse softly (look at me!)
       if (rel.days <= 1) {
         orbit.querySelectorAll('.orb[href="agenda.html"], .orb[href="revision.html"]').forEach(function (orb) {

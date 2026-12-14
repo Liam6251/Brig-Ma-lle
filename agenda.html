@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Agenda · Brig Maëlle</title>
-  <meta name="description" content="Ton agenda : tes tests au mois ou à la semaine.">
+  <meta name="description" content="Ton agenda : tes tests, tes devoirs et tout le reste, au mois ou à la semaine.">
   <meta name="theme-color" content="#160a13">
   <!-- Installable app: icon + full screen on the home screen (manifest.webmanifest, sw.js) -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -93,6 +93,11 @@
     <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M3 17c3-1 4-4 6-4s1.5 3 4 3 3-6 5.5-6S21 14 21 14"/><path d="M3 21h18" opacity=".5"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <!-- Agenda: devoirs, autres, repeat, menu arrow -->
+    <symbol id="i-check-square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.2 2.8 2.8L16.5 9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2.5 3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="m7 21.5-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <!-- small rounded triangle = the color mark of a branch -->
     <symbol id="i-tri" viewBox="0 0 24 24"><polygon points="12,5 20.5,19 3.5,19" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
     <!-- shell icons: search, settings -->
@@ -176,8 +181,9 @@
   </aside>
 
   <!-- MAIN CONTENT
-       Calendar by month or by week (drawn by js/agenda.js).
-       The big "Test" button opens the form (a <dialog>). -->
+       3 TABS at the top: Tests / Devoirs / Autres (rendez-vous, tâches...).
+       Calendar by month or by week (drawn by js/agenda.js), the chosen day,
+       and a list that follows the tab. The big button adds a thing of the tab. -->
   <main id="main" class="main">
     <div class="topbar">
       <a class="back-link" href="index.html"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Accueil</a>
@@ -196,63 +202,115 @@
     </div>
 
     <div class="content">
+      <!-- THE 3 TABS (the pill slides to the chosen one, js/common.js) -->
+      <div class="tabs ag-tabs" role="tablist" aria-label="Que veux-tu voir ?">
+        <button class="tab" type="button" role="tab" id="agtab-test" aria-controls="ag-body" data-tab="test" aria-selected="true">
+          <svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>Tests</span><span class="tab__count" data-tab-count="test"></span>
+        </button>
+        <button class="tab" type="button" role="tab" id="agtab-hw" aria-controls="ag-body" data-tab="hw" aria-selected="false">
+          <svg class="ic" aria-hidden="true"><use href="#i-check-square"/></svg><span>Devoirs</span><span class="tab__count" data-tab-count="hw"></span>
+        </button>
+        <button class="tab" type="button" role="tab" id="agtab-task" aria-controls="ag-body" data-tab="task" aria-selected="false">
+          <svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Autres</span><span class="tab__count" data-tab-count="task"></span>
+        </button>
+      </div>
+
       <header class="page-head agenda-head">
         <div>
           <p class="page-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Agenda</p>
-          <h1 class="page-title">Chaque test. À sa place.</h1>
-          <p class="page-sub">Tes tests au mois ou à la semaine, prêts à réviser.</p>
+          <h1 class="page-title">Toute ta semaine. À sa place.</h1>
+          <p class="page-sub" data-tab-sub>Tes tests au mois ou à la semaine, prêts à réviser.</p>
         </div>
-        <!-- THE BIG "TEST" BUTTON -->
-        <button class="btn-test" type="button" data-new-test>
+        <!-- THE BIG BUTTON: adds a test, a devoir or a tâche (follows the tab) -->
+        <button class="btn-test" type="button" data-new-item>
           <span class="btn-test__plus"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>
-          <span class="btn-test__text">Test<small>Ajouter un test</small></span>
+          <span class="btn-test__text">Ajouter<small data-add-label>Ajouter un test</small></span>
         </button>
       </header>
 
-      <!-- Calendar: toolbar + grid -->
-      <section class="cal panel" aria-labelledby="cal-title">
-        <div class="cal__bar">
-          <div class="cal__nav">
-            <button class="icon-btn cal__arrow" type="button" data-prev aria-label="Précédent"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
-            <h2 class="cal__title" id="cal-title" data-cal-title aria-live="polite"></h2>
-            <button class="icon-btn cal__arrow" type="button" data-next aria-label="Suivant"><svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
-          </div>
-          <div class="cal__tools">
-            <button class="btn btn--ghost btn--sm" type="button" data-today>Aujourd’hui</button>
-            <div class="seg" role="radiogroup" aria-label="Affichage">
-              <button class="seg__btn" type="button" role="radio" data-view-btn="month" aria-checked="true">Mois</button>
-              <button class="seg__btn" type="button" role="radio" data-view-btn="week" aria-checked="false">Semaine</button>
+      <div id="ag-body" class="ag-body" role="tabpanel" aria-labelledby="agtab-test" data-tab-panel>
+        <!-- Calendar: toolbar + grid -->
+        <section class="cal panel" aria-labelledby="cal-title">
+          <div class="cal__bar">
+            <div class="cal__nav">
+              <button class="icon-btn cal__arrow" type="button" data-prev aria-label="Précédent"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
+              <!-- Click the title: jump to any month -->
+              <div class="cal__jumpwrap">
+                <button class="cal__title" id="cal-title" type="button" data-jump aria-haspopup="true" aria-expanded="false" title="Choisir un mois">
+                  <span data-cal-title aria-live="polite"></span><svg class="ic" aria-hidden="true"><use href="#i-chev-down"/></svg>
+                </button>
+                <div class="cal-jump" data-jump-pop hidden>
+                  <div class="cal-jump__year">
+                    <button class="icon-btn" type="button" data-jump-year="-1" aria-label="Année précédente"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
+                    <b data-jump-year-label></b>
+                    <button class="icon-btn" type="button" data-jump-year="1" aria-label="Année suivante"><svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+                  </div>
+                  <div class="cal-jump__months" data-jump-months></div>
+                </div>
+              </div>
+              <button class="icon-btn cal__arrow" type="button" data-next aria-label="Suivant"><svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+            </div>
+            <div class="cal__tools">
+              <button class="btn btn--ghost btn--sm" type="button" data-today>Aujourd’hui</button>
+              <button class="cal__all" type="button" data-show-all aria-pressed="false" title="Voir aussi les tests, devoirs et autres dans le calendrier">
+                <span class="cal__all-dot" aria-hidden="true"></span>Tout afficher
+              </button>
+              <div class="seg" role="radiogroup" aria-label="Affichage">
+                <button class="seg__btn" type="button" role="radio" data-view-btn="month" aria-checked="true">Mois</button>
+                <button class="seg__btn" type="button" role="radio" data-view-btn="week" aria-checked="false">Semaine</button>
+              </div>
             </div>
           </div>
+          <div class="cal__grid" data-grid></div>
+          <p class="cal__legend" data-legend>
+            <span><i class="lg lg--test"></i>Test</span>
+            <span><i class="lg lg--hw"></i>Devoir</span>
+            <span><i class="lg lg--task"></i>Autre</span>
+            <span class="cal__tip" data-cal-tip></span>
+          </p>
+        </section>
+
+        <!-- The chosen day + the list of the tab -->
+        <div class="agenda-lists">
+          <section class="panel day-panel" aria-labelledby="day-title">
+            <div class="section-head">
+              <h2 class="section-title" id="day-title"><span data-day-title></span> <small class="day-rel" data-day-rel></small></h2>
+              <button class="btn btn--ghost btn--sm" type="button" data-new-day><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span data-new-day-label>Test ce jour</span></button>
+            </div>
+            <ul class="ag-list" data-day-list></ul>
+            <p class="muted-line" data-day-empty>Rien ce jour-là.</p>
+          </section>
+
+          <section class="panel side-panel" aria-labelledby="next-title">
+            <div class="section-head">
+              <h2 class="section-title" id="next-title" data-side-title>À venir</h2>
+              <span class="side-panel__extra" data-side-extra></span>
+            </div>
+            <!-- "Autres": filter by theme (Rendez-vous, Sport...) -->
+            <div class="filters ag-filters" role="radiogroup" aria-label="Thème" data-filters hidden></div>
+            <!-- "Devoirs": how many are done this week -->
+            <div class="hw-progress" data-hw-progress hidden>
+              <div class="hw-progress__bar"><span data-hw-bar></span></div>
+              <p data-hw-progress-text></p>
+            </div>
+            <ul class="ag-list" data-side-list></ul>
+            <p class="muted-line" data-side-empty></p>
+            <button class="btn btn--ghost btn--sm ag-more" type="button" data-more hidden></button>
+            <!-- "Devoirs": the ones already done (folded) -->
+            <details class="ag-done" data-done-box hidden>
+              <summary><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-done-title>Faits</span><svg class="ic ag-done__chev" aria-hidden="true"><use href="#i-chev-down"/></svg></summary>
+              <ul class="ag-list" data-done-list></ul>
+              <button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-clear-done><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Effacer les devoirs faits</button>
+            </details>
+          </section>
         </div>
-        <div class="cal__grid" data-grid></div>
-      </section>
-
-      <!-- The chosen day + what's coming -->
-      <div class="agenda-lists">
-        <section class="panel day-panel" aria-labelledby="day-title">
-          <div class="section-head">
-            <h2 class="section-title" id="day-title" data-day-title></h2>
-            <button class="btn btn--ghost btn--sm" type="button" data-new-test-day><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Test ce jour</button>
-          </div>
-          <ul class="test-list" data-day-list></ul>
-          <p class="muted-line" data-day-empty>Rien ce jour-là.</p>
-        </section>
-
-        <section class="panel" aria-labelledby="next-title">
-          <div class="section-head">
-            <h2 class="section-title" id="next-title">À venir</h2>
-          </div>
-          <ul class="test-list" data-next-list></ul>
-          <p class="muted-line" data-next-empty>Aucun test prévu. Appuie sur « Test » pour en ajouter un.</p>
-        </section>
       </div>
     </div>
   </main>
 
-  <!-- THE FORM: add or change a test -->
-  <dialog class="test-dialog" data-dialog aria-labelledby="dialog-title">
-    <form class="test-form" data-form novalidate>
+  <!-- FORM 1: add or change a TEST -->
+  <dialog class="test-dialog" data-dialog="test" aria-labelledby="dialog-title">
+    <form class="test-form" data-form="test" novalidate>
       <div class="test-form__head">
         <h2 class="test-form__title" id="dialog-title" data-dialog-title>Nouveau test</h2>
         <button class="icon-btn" type="button" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -277,6 +335,7 @@
       <div class="field">
         <label for="test-date">Date</label>
         <input class="input" id="test-date" name="date" type="date">
+        <div class="quick-dates" data-quick-dates="test-date"></div>
       </div>
 
       <label class="switch switch--big">
@@ -298,6 +357,129 @@
       <div class="test-form__actions test-form__confirm" data-confirm hidden>
         <p>Supprimer ce test, tes notes et tes photos&nbsp;?</p>
         <button class="btn btn--ghost" type="button" data-confirm-no>Non</button>
+        <button class="btn btn--danger" type="button" data-confirm-yes>Oui, supprimer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- FORM 2: add or change a DEVOIR (homework) -->
+  <dialog class="test-dialog" data-dialog="hw" aria-labelledby="hw-dialog-title">
+    <form class="test-form" data-form="hw" novalidate>
+      <div class="test-form__head">
+        <h2 class="test-form__title" id="hw-dialog-title" data-dialog-title>Nouveau devoir</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+
+      <fieldset class="field">
+        <legend>Branche <span class="optional">(facultatif)</span></legend>
+        <div class="branch-pick" data-branch-pick></div>
+      </fieldset>
+
+      <div class="field">
+        <label for="hw-title">À faire</label>
+        <input class="input" id="hw-title" name="title" maxlength="100" autocomplete="off" placeholder="Ex. : Exercices 4 à 7, page 52">
+      </div>
+
+      <div class="field">
+        <label for="hw-details">Détails <span class="optional">(facultatif)</span></label>
+        <textarea class="input input--area" id="hw-details" name="details" rows="2" maxlength="400" placeholder="Ex. : sur une feuille, à rendre au prof"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="hw-date">Pour le</label>
+        <input class="input" id="hw-date" name="date" type="date">
+        <div class="quick-dates" data-quick-dates="hw-date"></div>
+      </div>
+
+      <label class="switch switch--big" data-hw-done-row hidden>
+        <input type="checkbox" id="hw-done" name="done">
+        <span class="switch__ui" aria-hidden="true"></span>
+        <span><strong>Fait</strong><small>Le devoir passe dans « Faits ».</small></span>
+      </label>
+
+      <p class="form-error" data-error aria-live="polite"></p>
+
+      <div class="test-form__actions" data-actions>
+        <button class="btn btn--ghost btn--danger-text" type="button" data-delete hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+        <span class="spacer"></span>
+        <button class="btn btn--ghost" type="button" data-close>Annuler</button>
+        <button class="btn btn--primary" type="submit">Enregistrer</button>
+      </div>
+      <div class="test-form__actions test-form__confirm" data-confirm hidden>
+        <p>Supprimer ce devoir&nbsp;?</p>
+        <button class="btn btn--ghost" type="button" data-confirm-no>Non</button>
+        <button class="btn btn--danger" type="button" data-confirm-yes>Oui, supprimer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- FORM 3: add or change an "AUTRE" (rendez-vous, tâche, sport...) -->
+  <dialog class="test-dialog" data-dialog="task" aria-labelledby="task-dialog-title">
+    <form class="test-form" data-form="task" novalidate>
+      <div class="test-form__head">
+        <h2 class="test-form__title" id="task-dialog-title" data-dialog-title>Nouvelle tâche</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+
+      <div class="field">
+        <label for="task-theme">Thème</label>
+        <div class="theme-pick" data-theme-pick></div>
+        <input class="input" id="task-theme" name="theme" maxlength="30" autocomplete="off" placeholder="Ou écris ton thème : Piano, Scouts…">
+      </div>
+
+      <div class="field">
+        <label for="task-title">Ce que je dois faire</label>
+        <input class="input" id="task-title" name="title" maxlength="100" autocomplete="off" placeholder="Ex. : Dentiste, apporter la carte">
+      </div>
+
+      <div class="field">
+        <label for="task-details">Détails <span class="optional">(facultatif)</span></label>
+        <textarea class="input input--area" id="task-details" name="details" rows="2" maxlength="400" placeholder="Ex. : adresse, à quoi penser…"></textarea>
+      </div>
+
+      <fieldset class="field">
+        <legend>Branche <span class="optional">(facultatif)</span></legend>
+        <div class="branch-pick" data-branch-pick></div>
+      </fieldset>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="task-date" data-task-date-label>Date</label>
+          <input class="input" id="task-date" name="date" type="date">
+        </div>
+        <div class="field field--time">
+          <label for="task-time">Heure <span class="optional">(facultatif)</span></label>
+          <input class="input" id="task-time" name="time" type="time">
+        </div>
+      </div>
+      <div class="quick-dates" data-quick-dates="task-date"></div>
+
+      <fieldset class="field">
+        <legend>Répéter</legend>
+        <div class="seg seg--wrap" role="radiogroup" aria-label="Répéter" data-repeat-pick>
+          <button class="seg__btn" type="button" role="radio" data-repeat="none" aria-checked="true">Jamais</button>
+          <button class="seg__btn" type="button" role="radio" data-repeat="week" aria-checked="false">Chaque semaine</button>
+          <button class="seg__btn" type="button" role="radio" data-repeat="2weeks" aria-checked="false">Toutes les 2 sem.</button>
+          <button class="seg__btn" type="button" role="radio" data-repeat="month" aria-checked="false">Chaque mois</button>
+        </div>
+        <div class="field until-row" data-until-row hidden>
+          <label for="task-until">Jusqu’au <span class="optional">(facultatif)</span></label>
+          <input class="input" id="task-until" name="until" type="date">
+        </div>
+      </fieldset>
+
+      <p class="form-error" data-error aria-live="polite"></p>
+
+      <div class="test-form__actions" data-actions>
+        <button class="btn btn--ghost btn--danger-text" type="button" data-delete hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+        <span class="spacer"></span>
+        <button class="btn btn--ghost" type="button" data-close>Annuler</button>
+        <button class="btn btn--primary" type="submit">Enregistrer</button>
+      </div>
+      <div class="test-form__actions test-form__confirm" data-confirm hidden>
+        <p data-confirm-text>Supprimer cette tâche&nbsp;?</p>
+        <button class="btn btn--ghost" type="button" data-confirm-no>Non</button>
+        <button class="btn btn--ghost" type="button" data-confirm-one hidden>Ce jour seulement</button>
         <button class="btn btn--danger" type="button" data-confirm-yes>Oui, supprimer</button>
       </div>
     </form>

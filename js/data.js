@@ -10,8 +10,15 @@
      branches: [ { id: "k3x9", name: "Français", hue: 350, counts: true } ],
      grades:   [ { id: "p2m1", branchId: "k3x9", semester: 1, value: 5.5, weight: 1 } ],
      tests:    [ { id: "t8q2", branchId: "k3x9", title: "Le passé composé",
-                   description: "", date: "2026-12-10", inRevision: true } ]
+                   description: "", date: "2026-12-10", inRevision: true } ],
+     homework: [ { id: "h1a2", branchId: "k3x9" (or "" = no branch), title: "Ex. 4 à 7 p. 52",
+                   details: "", date: "2026-12-11" (= due day), done: false, doneAt: 0 } ],
+     tasks:    [ { id: "a9z8", theme: "Rendez-vous", title: "Dentiste", details: "",
+                   branchId: "" (optional), date: "2026-12-12", time: "14:30" (or ""),
+                   repeat: "none" | "week" | "2weeks" | "month", until: "" (last day),
+                   done: false, doneDates: [] (repeating: the days ticked), skip: [] (days removed) } ]
    }
+   - homework and tasks come from the Agenda (tabs "Devoirs" and "Autres").
    - tests come from the Agenda. inRevision = true → it shows in Révision.
    (Her written notes, drawings and photos are bigger: they live in
     js/notes-db.js, in another browser storage called IndexedDB.)
@@ -26,7 +33,7 @@
   const BM = (window.BM = window.BM || {});
 
   function emptyData() {
-    return { version: 1, branches: [], grades: [], tests: [] };
+    return { version: 1, branches: [], grades: [], tests: [], homework: [], tasks: [] };
   }
 
   // Read the saved data. If nothing is saved (or it's broken), start empty.
@@ -34,12 +41,17 @@
     try {
       const saved = JSON.parse(window.localStorage.getItem(KEY));
       if (!saved) return emptyData();
-      return {
+      // Every list is kept (and anything else saved by a newer version of the site),
+      // because every page saves the WHOLE object back.
+      const list = (k) => (Array.isArray(saved[k]) ? saved[k] : []);
+      return Object.assign({}, saved, {
         version: 1,
-        branches: Array.isArray(saved.branches) ? saved.branches : [],
-        grades: Array.isArray(saved.grades) ? saved.grades : [],
-        tests: Array.isArray(saved.tests) ? saved.tests : []
-      };
+        branches: list('branches'),
+        grades: list('grades'),
+        tests: list('tests'),
+        homework: list('homework'),
+        tasks: list('tasks')
+      });
     } catch (e) {
       return emptyData();
     }

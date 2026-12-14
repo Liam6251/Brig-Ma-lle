@@ -118,6 +118,8 @@
       plural(n(data.branches), 'branche'),
       plural(n(data.grades), 'note'),
       plural(n(data.tests), 'test'),
+      plural(n(data.homework), 'devoir'),
+      plural(n(data.tasks), 'tâche'),
       plural(n(timer.sessions), 'session')
     ].join(' · ');
   }
@@ -262,6 +264,8 @@
     const n = (l) => (Array.isArray(l) ? l.length : 0);
     const p = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
     const parts = [p(n(d.branches), 'branche'), p(n(d.grades), 'note'), p(n(d.tests), 'test')];
+    if (n(d.homework)) parts.push(p(n(d.homework), 'devoir'));
+    if (n(d.tasks)) parts.push(p(n(d.tasks), 'tâche'));
     if (notes && notes.length) parts.push(`${notes.length} page${notes.length > 1 ? 's' : ''} de notes`);
     const date = when ? new Date(when).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     return `${date ? `Sauvegarde du ${date} : ` : ''}${parts.join(' · ')}`;
@@ -418,10 +422,17 @@
     ['branches', 'grades', 'tests'].forEach((k) => {
       if (!Array.isArray(fixed[k])) { fixed[k] = []; problems.push(`La liste « ${k} » manquait.`); }
     });
+    // Devoirs and autres (Agenda) came later: missing = simply empty, not a problem
+    ['homework', 'tasks'].forEach((k) => {
+      if (!Array.isArray(fixed[k])) {
+        if (fixed[k] !== undefined) problems.push(`La liste « ${k} » était abîmée.`);
+        fixed[k] = [];
+      }
+    });
     const seen = new Set();
     const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     // Same id twice → a new id for the copy
-    ['branches', 'grades', 'tests'].forEach((k) => {
+    ['branches', 'grades', 'tests', 'homework', 'tasks'].forEach((k) => {
       fixed[k].forEach((x) => {
         if (!x.id || seen.has(x.id)) { x.id = newId(); problems.push('Un élément avait le même code qu’un autre.'); }
         seen.add(x.id);
@@ -452,6 +463,16 @@
       if (!ids.has(t.branchId)) { t.branchId = rescueId(); problems.push('Un test n’avait plus de branche.'); }
       if (!D.parseDay(t.date)) { t.date = D.dayKey(new Date()); problems.push(`Le test « ${t.title || '?'} » n’avait pas de date.`); }
       if (!t.title) { t.title = 'Test'; problems.push('Un test n’avait pas de titre.'); }
+    });
+    // Devoirs / autres: a lost branch is only removed (they don't need one)
+    fixed.homework.concat(fixed.tasks).forEach((x) => {
+      if (x.branchId && !ids.has(x.branchId)) { x.branchId = ''; problems.push(`« ${x.title || '?'} » (agenda) n’avait plus de branche.`); }
+      if (!D.parseDay(x.date)) { x.date = D.dayKey(new Date()); problems.push(`« ${x.title || '?'} » (agenda) n’avait pas de date.`); }
+      if (!x.title || !String(x.title).trim()) { x.title = 'Sans titre'; problems.push('Un élément de l’agenda n’avait pas de titre.'); }
+    });
+    fixed.tasks.forEach((t) => {
+      if (t.repeat && !['none', 'week', '2weeks', 'month'].includes(t.repeat)) { t.repeat = 'none'; problems.push(`« ${t.title} » avait une répétition inconnue.`); }
+      ['doneDates', 'skip'].forEach((k) => { if (t[k] !== undefined && !Array.isArray(t[k])) { t[k] = []; problems.push(`« ${t.title} » avait une liste abîmée.`); } });
     });
     return { problems, fixed };
   }

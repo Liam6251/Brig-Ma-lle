@@ -399,12 +399,8 @@
 
 
 /* ---------- SMALLER SCREENS ---------- */
-@container (max-width: 760px) {
-  .agenda-lists {
-    grid-template-columns: 1fr;
-  }
-
-  /* Week: one day per line */
+/* Week: one day per line (7 columns are too narrow for the cards) */
+@container (max-width: 900px) {
   .week {
     grid-template-columns: 1fr;
   }
@@ -436,6 +432,18 @@
     margin-top: 0;
     margin-left: auto;
   }
+
+  .wday .ag-card {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+@container (max-width: 760px) {
+  .agenda-lists {
+    grid-template-columns: 1fr;
+  }
+
 }
 
 @container (max-width: 640px) {
@@ -461,4 +469,989 @@
   .cal__bar {
     justify-content: center;
   }
+}
+
+
+/* =============================================================
+   NEW AGENDA (2026-12-14): 3 tabs Tests / Devoirs / Autres,
+   ticks "fait", jump to a month, quick dates, themes, drag & swipe.
+   All colors come from the palette (--h1 / --h2) or the item's --hue
+   (branch or theme), written with --sat / --hs so "Noir et blanc" works.
+   ============================================================= */
+
+/* ---------- A. THE 3 TABS (top of the page) ---------- */
+.ag-tabs {
+  width: min(100%, 620px);
+}
+
+.ag-tabs .tab {
+  min-height: 50px;
+  font-size: 15.5px;
+}
+
+.ag-tabs .tab__count {
+  background: var(--line);
+  color: var(--text);
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.ag-tabs .tab[aria-selected="true"] .tab__count {
+  background: rgb(255 255 255 / 0.25);
+  color: #fff;
+}
+
+/* Devoirs late: the number turns red */
+.ag-tabs .tab__count.is-late {
+  background: var(--bad);
+  color: #fff;
+}
+
+/* Calendar + lists of the tab, spaced like the page blocks */
+.ag-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+/* Things without a branch take the palette color */
+.no-branch {
+  --hue: var(--h1);
+  --hs: var(--sat, 1);
+}
+
+
+/* ---------- B. CALENDAR BAR: title menu, "Tout afficher", legend ---------- */
+.cal__jumpwrap {
+  position: relative;
+}
+
+.cal__title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cal__title:hover {
+  background: var(--line);
+}
+
+.cal__title .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: transform 0.35s var(--ease-apple);
+}
+
+.cal__title[aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
+
+/* The month menu (12 months of a year) */
+.cal-jump {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 30;
+  width: 290px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--panel-solid);
+  box-shadow: 0 24px 60px var(--shadow);
+  transform: translateX(-50%);
+  transform-origin: top center;
+  animation: jump-in 0.35s var(--ease-apple);
+}
+
+@keyframes jump-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.96); }
+}
+
+.cal-jump__year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font: 650 1.05rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-jump__months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.cal-jump__m {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--text);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cal-jump__m small {
+  color: var(--hot);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.cal-jump__m:hover {
+  border-color: var(--line-strong);
+}
+
+.cal-jump__m.is-today {
+  border-color: var(--hot);
+}
+
+.cal-jump__m.is-current {
+  background: var(--brand-grad);
+  color: #fff;
+}
+
+.cal-jump__m.is-current small {
+  color: #fff;
+}
+
+/* "Tout afficher": a small on / off pill */
+.cal__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cal__all-dot {
+  position: relative;
+  width: 26px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 0.3s ease;
+}
+
+.cal__all-dot::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.35s var(--ease-spring, var(--ease-apple));
+}
+
+.cal__all[aria-pressed="true"] {
+  border-color: var(--hot);
+  color: var(--text);
+}
+
+.cal__all[aria-pressed="true"] .cal__all-dot {
+  background: var(--brand-grad);
+}
+
+.cal__all[aria-pressed="true"] .cal__all-dot::after {
+  transform: translateX(10px);
+}
+
+[data-today]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Legend under the calendar + a tip */
+.cal__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cal__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal__tip {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.lg {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--muted);
+}
+
+.lg--test {
+  clip-path: polygon(50% 5%, 100% 95%, 0 95%);
+}
+
+.lg--hw {
+  border-radius: 3px;
+}
+
+.lg--task {
+  border-radius: 50%;
+}
+
+
+/* ---------- C. CALENDAR CELLS ---------- */
+.cal__grid {
+  touch-action: pan-y;               /* a sideways swipe = next / previous month */
+}
+
+/* The month / week slides in from the side it comes from */
+.cal__grid[data-dir="next"] :is(.month, .week) { animation: cal-next 0.5s var(--ease-apple); }
+.cal__grid[data-dir="prev"] :is(.month, .week) { animation: cal-prev 0.5s var(--ease-apple); }
+
+@keyframes cal-next {
+  from { opacity: 0; transform: translateX(28px); }
+}
+
+@keyframes cal-prev {
+  from { opacity: 0; transform: translateX(-28px); }
+}
+
+.day__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.day.is-before:not(.is-other) .day__num {
+  color: var(--muted);
+}
+
+/* Things of the other tabs: tiny faint dots next to the number */
+.day__also {
+  display: flex;
+  gap: 3px;
+  padding-right: 4px;
+}
+
+.dot {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.dot--test {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.dot--hw {
+  border-radius: 2px;
+}
+
+.dot.is-faint {
+  opacity: 0.45;
+}
+
+.dot.is-done {
+  opacity: 0.3;
+}
+
+.day__more {
+  align-self: flex-start;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.day__more:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+/* Chips of devoirs (little box) and autres (time or dot) */
+.chip-test__box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  border-radius: 4px;
+}
+
+.chip-test__box .ic {
+  width: 10px;
+  height: 10px;
+  stroke-width: 3.2;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.25s ease, transform 0.35s var(--ease-spring, var(--ease-apple));
+}
+
+.chip-test.is-done .chip-test__box {
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  color: var(--bg);
+}
+
+.chip-test.is-done .chip-test__box .ic {
+  opacity: 1;
+  transform: none;
+}
+
+.chip-test.is-done span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.chip-test__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.chip-test__time {
+  flex: none;
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  font-style: normal;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A devoir not done after its day: red edge */
+.chip-test.is-late {
+  box-shadow: inset 2px 0 0 var(--bad);
+}
+
+/* Drag to another day (mouse) */
+.chip-test[draggable="true"],
+.test-card[draggable="true"] {
+  -webkit-user-drag: element;
+}
+
+.is-dragging {
+  opacity: 0.4;
+}
+
+.cal__grid.is-dragging :is(.day, .wday) {
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cal__grid :is(.day, .wday).is-drop {
+  border-color: var(--hot);
+  background: hsl(var(--h1) calc(80% * var(--sat, 1)) 55% / 0.12);
+}
+
+/* Week view: things of the other tabs, small and faint */
+.wday__also {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0.6;
+}
+
+.wday.is-weekend {
+  background: transparent;
+}
+
+.wday.is-before .wday__num {
+  color: var(--muted);
+}
+
+.wday .ag-card .test-card {
+  padding: 8px;
+}
+
+/* Small week cards: the "fait" box sits on top, the text gets the whole width */
+.ag-card.is-compact:is(.ag-card--hw, .ag-card--task) > .test-card {
+  padding: 36px 8px 8px;
+}
+
+.ag-card.is-compact .ag-check {
+  top: 8px;
+  left: 8px;
+  width: 22px;
+  height: 22px;
+  transform: none;
+}
+
+.ag-card.is-compact .ag-check .ic {
+  width: 13px;
+  height: 13px;
+}
+
+.wday .test-card__title {
+  font-size: 0.95rem;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+
+/* ---------- D. CARDS WITH A "FAIT" BOX ---------- */
+.ag-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-list:empty {
+  display: none;
+}
+
+/* "Aujourd’hui", "Demain", "En retard"... */
+.ag-group {
+  margin-top: 6px;
+  padding-left: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ag-group:first-child {
+  margin-top: 0;
+}
+
+.ag-group.is-late {
+  color: var(--bad);
+}
+
+.ag-card {
+  position: relative;
+  min-width: 0;
+}
+
+.ag-card:is(.ag-card--hw, .ag-card--task) > .test-card {
+  padding-left: 54px;
+}
+
+.ag-card.is-compact > .test-card {
+  width: 100%;
+}
+
+/* The round "fait" box */
+.ag-check {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  border-radius: 50%;
+  background: none;
+  color: var(--bg);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.35s var(--ease-apple);
+}
+
+.ag-check::before {                   /* bigger touch area (44 px) */
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.ag-check .ic {
+  width: 17px;
+  height: 17px;
+  stroke-width: 3;
+  opacity: 0;
+  transform: scale(0.3) rotate(-20deg);
+  transition: opacity 0.25s ease, transform 0.45s var(--ease-spring, var(--ease-apple));
+}
+
+.ag-check:hover {
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
+}
+
+.ag-check[aria-checked="true"] {
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.ag-check[aria-checked="true"] .ic {
+  opacity: 1;
+  transform: none;
+}
+
+/* Done: the card goes quiet, the title is crossed out */
+.ag-card.is-done > .test-card {
+  opacity: 0.6;
+}
+
+.ag-card.is-done .test-card__title {
+  text-decoration: line-through;
+  text-decoration-color: hsl(var(--hue) calc(60% * var(--hs, 1)) var(--mark-l));
+}
+
+.ag-card.is-late > .test-card {
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+}
+
+/* Small dot of the theme (autres) and icon of a devoir without branch */
+.ag-card__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.test-card__branch .ic {
+  width: 13px;
+  height: 13px;
+  color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.ag-card--task .test-card__branch {
+  color: hsl(var(--hue) calc(70% * var(--hs, 1)) var(--mark-l));
+}
+
+/* Details text: one or two lines, then "…" */
+.test-card__details {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pill--ok {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+.pill--late {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  color: var(--bad);
+}
+
+.pill--branch {
+  border-color: transparent;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.16);
+}
+
+.pill--branch .mark {
+  width: 11px;
+  height: 11px;
+}
+
+
+/* ---------- E. THE RIGHT LIST: filters, progress, "Afficher plus", done ---------- */
+.side-panel .section-head {
+  align-items: baseline;
+}
+
+.side-panel__extra {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.day-rel {
+  margin-left: 6px;
+  color: var(--hot);
+  font-size: 0.78em;
+  font-weight: 650;
+}
+
+.ag-filters {
+  margin-bottom: 12px;
+}
+
+/* Filter pills (same look as in Examens et moyennes: css/grades.css) */
+.ag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ag-filters .filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ag-filters .filter:hover {
+  border-color: var(--hot);
+}
+
+.ag-filters .filter__count {
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--text);
+}
+
+.ag-filters .filter[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.ag-filters .filter[aria-checked="true"] .filter__count {
+  background: rgb(0 0 0 / 0.12);
+  color: inherit;
+}
+
+.ag-filters .filter {
+  min-height: 36px;
+  padding: 0 6px 0 12px;
+  font-size: 13.5px;
+}
+
+.ag-filters .filter__count {
+  min-width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.filter__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.hw-progress {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.hw-progress__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.hw-progress__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-grad);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.8s var(--ease-apple);
+}
+
+.hw-progress.is-full .hw-progress__bar span {
+  background: var(--ok);
+}
+
+.hw-progress p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.hw-progress.is-full p {
+  color: var(--ok);
+}
+
+.ag-more {
+  margin-top: 10px;
+}
+
+.ag-done {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ag-done summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  color: var(--muted);
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ag-done summary::-webkit-details-marker {
+  display: none;
+}
+
+.ag-done summary .ic {
+  width: 17px;
+  height: 17px;
+}
+
+.ag-done__chev {
+  margin-left: auto;
+  transition: transform 0.35s var(--ease-apple);
+}
+
+.ag-done[open] .ag-done__chev {
+  transform: rotate(180deg);
+}
+
+.ag-done[open] > .ag-list {
+  animation: pane-in 0.45s var(--ease-apple);
+}
+
+.ag-done > .btn {
+  margin-top: 12px;
+}
+
+
+/* ---------- F. FORMS: quick dates, themes, date + time, repeat ---------- */
+.quick-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.qd {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.qd:hover {
+  border-color: var(--hot);
+  color: var(--text);
+}
+
+.qd[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.qd-hint {
+  flex-basis: 100%;
+  color: var(--hot);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.qd-hint:empty {
+  display: none;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* The quick dates of "Autres" sit right under the date + time row */
+.field-row + .quick-dates {
+  margin-top: -8px;
+}
+
+.theme-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px 0 11px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tpick i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+}
+
+.tpick[aria-pressed="true"] {
+  border-color: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  background: hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.18);
+}
+
+.bpick--none .bpick__ui {
+  padding: 0 16px;
+  color: var(--muted);
+}
+
+.bpick--none input:checked + .bpick__ui {
+  border-color: var(--text);
+  background: var(--line);
+  color: var(--text);
+}
+
+.seg--wrap {
+  flex-wrap: wrap;
+  border-radius: 22px;
+}
+
+.seg--wrap .seg__btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.until-row {
+  margin-top: 10px;
+}
+
+/* The task window has more fields: it scrolls inside */
+.test-dialog[data-dialog="task"] {
+  overflow-y: auto;
+}
+
+
+/* ---------- G. SMALL SCREENS ---------- */
+/* Week in rows: the "fait" box goes back to the left of the small card */
+@container (max-width: 900px) {
+  .ag-card.is-compact:is(.ag-card--hw, .ag-card--task) > .test-card {
+    padding: 8px 12px 8px 42px;
+  }
+
+  .ag-card.is-compact .ag-check {
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+  }
+
+  .wday__also {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .wday__also .chip-test {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+@container (max-width: 760px) {
+  .wday__also {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .cal__tip {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+
+@container (max-width: 640px) {
+  .ag-tabs {
+    width: 100%;
+  }
+
+  .ag-tabs .tab {
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 14.5px;
+  }
+
+  .day__top {
+    flex-direction: column;
+  }
+
+  .day__also {
+    display: none;
+  }
+
+  .cal__title {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 1.02rem;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 420px) {
+  .ag-tabs .tab .ic {
+    display: none;
+  }
+
+  .cal__all {
+    padding: 0 10px 0 8px;
+  }
+}
+
+/* Animations "Réduites": nothing slides */
+[data-motion="reduced"] .cal__grid :is(.month, .week),
+[data-motion="reduced"] .cal-jump {
+  animation: none;
 }

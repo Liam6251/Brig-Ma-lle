@@ -9,6 +9,8 @@
        time shown). Click → the sheet (or her test it is linked to).
      - "Test demain / aujourd'hui / dans 2 jours" : her tests from the
        Agenda, from 2 days before. Says if Liam's revision is ready.
+     - "Devoir pour demain / aujourd'hui" : her devoirs not done yet.
+     - "Demain à 14:30 : Dentiste" : her autres (rendez-vous, tâches...).
 
    What was read / removed is saved in localStorage "bm-notifs":
      { known: { sheetId: time first seen }, read: { notifId: time }, gone: { notifId: time } }
@@ -112,6 +114,60 @@
       });
     });
 
+    // 3. Devoirs not done, due today or tomorrow (Agenda → Devoirs)
+    (data.homework || []).forEach((h) => {
+      const day = D.parseDay(h.date);
+      if (!day || h.done) return;
+      const diff = Math.round((day - today) / 86400000);
+      if (diff < 0 || diff > 1) return;
+      const branch = data.branches.find((b) => b.id === h.branchId);
+      const from = new Date(day);
+      from.setDate(from.getDate() - diff);
+      from.setHours(7, 0, 0, 0);
+      list.push({
+        id: `hw:${h.id}:${h.date}:${diff}`,
+        kind: 'hw',
+        hue: branch ? branch.hue : 'var(--h1)',
+        time: Math.min(Date.now(), from.getTime()),
+        title: `Devoir pour ${diff === 0 ? 'aujourd’hui' : 'demain'} : ${h.title}`,
+        text: branch ? branch.name : 'Devoir',
+        href: `agenda.html#devoir-${h.id}`
+      });
+    });
+
+    // 4. Autres (rendez-vous, tâches...) today or tomorrow, also the repeating ones
+    const dayKey = (d) => D.dayKey(d);
+    const occurs = (t, key) => {
+      if (!t.date || key < t.date || (t.skip || []).includes(key)) return false;
+      if (key === t.date) return true;
+      if (!t.repeat || t.repeat === 'none' || (t.until && key > t.until)) return false;
+      const a = D.parseDay(t.date);
+      const b = D.parseDay(key);
+      if (t.repeat === 'month') return b.getDate() === Math.min(a.getDate(), new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate());
+      return Math.round((b - a) / 86400000) % (t.repeat === '2weeks' ? 14 : 7) === 0;
+    };
+    [0, 1].forEach((diff) => {
+      const day = new Date(today);
+      day.setDate(day.getDate() + diff);
+      const key = dayKey(day);
+      (data.tasks || []).forEach((t) => {
+        if (!occurs(t, key)) return;
+        const repeat = t.repeat && t.repeat !== 'none';
+        if (repeat ? (t.doneDates || []).includes(key) : t.done) return;
+        const from = new Date(today);
+        from.setHours(7, 0, 0, 0);
+        list.push({
+          id: `task:${t.id}:${key}:${diff}`,
+          kind: 'task',
+          hue: 'var(--h2)',
+          time: Math.min(Date.now(), from.getTime()),
+          title: `${diff === 0 ? 'Aujourd’hui' : 'Demain'}${t.time ? ' à ' + t.time : ''} : ${t.title}`,
+          text: (t.theme && String(t.theme).trim()) || 'Autre',
+          href: `agenda.html#tache-${t.id}`
+        });
+      });
+    });
+
     if (changed) save(s);
     return list
       .filter((n) => !s.gone[n.id])
@@ -152,7 +208,9 @@
 
   const icons = {
     rev: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5h-6A1.5 1.5 0 0 1 2 17z"/><path d="M22 4.5A1.5 1.5 0 0 0 20.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h6A1.5 1.5 0 0 0 22 17z"/></svg>',
-    test: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>'
+    test: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>',
+    hw: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.2 2.8 2.8L16.5 9"/></svg>',
+    task: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
   };
 
   function render(list) {

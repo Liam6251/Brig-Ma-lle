@@ -1048,6 +1048,9 @@
     const place = data.branches.findIndex((b) => b.id === id);
     const oldGrades = data.grades.filter((g) => g.branchId === id);
     const oldTests = (data.tests || []).filter((t) => t.branchId === id);
+    // Her devoirs and autres (Agenda) are KEPT: they only lose their branch
+    const unlinked = (data.homework || []).concat(data.tasks || []).filter((x) => x.branchId === id);
+    unlinked.forEach((x) => { x.branchId = ''; });
     data.branches = data.branches.filter((b) => b.id !== id);
     data.grades = data.grades.filter((g) => g.branchId !== id);
     data.tests = (data.tests || []).filter((t) => t.branchId !== id);
@@ -1062,6 +1065,8 @@
         data.branches.splice(Math.max(0, place), 0, branch);   // back at the same place
         data.grades = data.grades.concat(oldGrades);
         data.tests = (data.tests || []).concat(oldTests);
+        const ids = new Set(unlinked.map((x) => x.id));
+        (data.homework || []).concat(data.tasks || []).forEach((x) => { if (ids.has(x.id) && !x.branchId) x.branchId = id; });
         save();
         render();
         BM.toast(`« ${branch.name} » est revenue.`);
