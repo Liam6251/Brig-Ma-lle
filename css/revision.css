@@ -3344,3 +3344,50 @@ body.board-open .topbar {
 .board.no-scrolltab .scrolltab {
   display: none;
 }
+
+/* ---------- Board: RÈGLE (straight lines) + the 2 kinds of eraser ---------- */
+
+/* Eraser kind: two pills side by side ("Zone" = only where she passes, "Trait entier").
+   Always shown; dimmed while another tool is chosen (a tap on one picks the eraser too). */
+.board__erase {
+  gap: 2px;
+  padding: 3px;
+  margin-right: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.erase-opt {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.erase-opt[aria-checked="true"] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+
+.board__erase.is-idle .erase-opt {
+  opacity: 0.55;
+}
+
+.board__erase.is-idle .erase-opt:hover {
+  opacity: 1;
+}
+
+/* The ruler button rests (looks a bit pale) while the eraser / "Déplacer" is chosen */
+.tool--ruler.is-idle:not([aria-pressed="true"]) {
+  opacity: 0.7;
+}

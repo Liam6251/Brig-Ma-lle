@@ -76,7 +76,8 @@
     { key: 'purple', name: 'Violet' },
     { key: 'yellow', name: 'Jaune' }
   ];
-  const HOLD_MS = 550;                   // still this long at the end of a line = straight line
+  const RULER_P = 0.5;                   // ruler: one even thickness all along the line
+  const HOLD_MS = 550;                  // still this long at the end of a line = straight line
   const HOLD_MOVE = 5;                   // moving less than this (board units) = "still"
   const TAP_MS = 320;                    // 2 fingers down + up within this time = a tap (undo)
   const TAP_MOVE = 12;                   // px: a tap barely moves
@@ -168,6 +169,8 @@
   const ICON_BACK = svg('<rect x="4" y="4" width="12" height="12" rx="2"/><path d="M20 8v10a2 2 0 0 1-2 2H8"/>');
   const ICON_DUP = svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/><path d="M14 11v6M11 14h6"/>');
   const ICON_ROTATE = svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>');
+  // The ruler (toolbar button "Règle"): a slanted ruler with its tick marks
+  const ICON_RULER = svg('<path d="m14.5 3.5 6 6L9 21l-6-6z"/><path d="m7.5 12.5 2 2M10.5 9.5l2 2M13.5 6.5l2 2"/>');
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
@@ -296,6 +299,8 @@
     // Eraser: 'part' = PRECISE (erases only where it passes, like Notes on the iPad),
     // 'stroke' = the whole line it touches (how it worked before)
     if (tools.eraser.mode !== 'stroke') tools.eraser.mode = 'part';
+    // Ruler on = the pen / highlighter draw perfectly straight lines (saved with the tools)
+    tools.ruler = tools.ruler === true;
     // Her choices of the "Réglages du tableau" window (gear in the toolbar)
     const readOpts = (saved) => {
       const o = {};
@@ -369,6 +374,8 @@
           ${toolBtn('hl', 'Surligneur', 'marker')}
           ${toolBtn('eraser', 'Gomme', 'eraser')}
           ${toolBtn('move', 'Déplacer', 'hand')}
+          <!-- RÈGLE: on = every line of the pen / highlighter is perfectly straight (key R) -->
+          <button class="tool tool--ruler" type="button" data-ruler aria-pressed="false" title="Règle : tes traits sont tout droits (R)">${ICON_RULER}<span class="tool__label">Règle</span></button>
           <button class="tool" type="button" data-img-add title="Ajouter une image" aria-label="Ajouter une image">${icon('image')}<span class="tool__label">Image</span></button>
         </div>
         <div class="board__group board__colors" role="radiogroup" aria-label="Couleur">
@@ -377,9 +384,11 @@
         <div class="board__group" role="radiogroup" aria-label="Épaisseur">
           ${[1, 2, 3].map((n) => `<button class="size-dot" type="button" role="radio" data-size="${n}" aria-checked="false" aria-label="Épaisseur ${n}" title="Épaisseur ${n}"><span style="--d: ${4 + n * 4}px"></span></button>`).join('')}
         </div>
-        <!-- Only with the eraser: precise (erases where it passes) or the whole line -->
-        <div class="board__group" data-erase-group hidden>
-          <button class="tool" type="button" data-erase-mode><span class="tool__state" data-erase-state>Précise</span></button>
+        <!-- The 2 kinds of eraser, always there: "Zone" erases only where she passes,
+             "Trait entier" erases the whole line she touches. Picking one chooses the eraser too. -->
+        <div class="board__group board__erase" data-erase-group role="radiogroup" aria-label="Type de gomme">
+          <button class="erase-opt" type="button" role="radio" data-erase-mode="part" aria-checked="false" title="Gomme précise : efface seulement là où tu passes">Zone</button>
+          <button class="erase-opt" type="button" role="radio" data-erase-mode="stroke" aria-checked="false" title="Gomme trait entier : efface tout le trait que tu touches">Trait entier</button>
         </div>
         <div class="board__group">
           <button class="tool tool--icon" type="button" data-undo title="Annuler (Ctrl+Z)" aria-label="Annuler">${icon('undo')}</button>
@@ -1247,6 +1256,7 @@
       end[0] = pt[0];
       end[1] = pt[1];
       snapStraight(d);
+      if (d.ruler) d.path = dist(d.stroke.pts[0], end);   // (how far the ruler line went: palm / zoom checks)
     }
 
     /* WHAT DID SHE DRAW? pts = the points of the line (board units).
@@ -1394,6 +1404,14 @@
       const angle = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI);
       if (angle < 6 || angle > 174) b[1] = a[1];
       else if (Math.abs(angle - 90) < 6) b[0] = a[0];
+      else if (d.ruler) {
+        // With the ruler, a diagonal close to 45° becomes exactly 45°
+        if (Math.min(Math.abs(angle - 45), Math.abs(angle - 135)) < 3) {
+          const k = Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.SQRT2;
+          b[0] = round1(a[0] + Math.sign(b[0] - a[0]) * k);
+          b[1] = round1(a[1] + Math.sign(b[1] - a[1]) * k);
+        }
+      }
     }
 
 
@@ -1807,6 +1825,15 @@
       } else {
         const d = { stroke: null, path: 0, touch, screen: [e.clientX, e.clientY], t0: now };
         d.stroke = newStroke([inkPoint(d, e)]);           // (its pressure: see inkPoint)
+        // RÈGLE: the line has only 2 points (start, end) from the first touch. It is
+        // "straight" like after a hold: the end follows the pen (see reshape).
+        if (tools.ruler && (tools.tool === 'pen' || tools.tool === 'hl')) {
+          const a = d.stroke.pts[0];
+          a[2] = RULER_P;
+          d.stroke.pts.push([a[0], a[1], RULER_P]);
+          d.straight = true;
+          d.ruler = true;
+        }
         drawing.set(id, d);
         armHold(id, d, pt);
         scheduleLive();
@@ -2151,6 +2178,12 @@
       } else if (d.tail) {
         endPt = d.tail;
       }
+      // RÈGLE: the end of the ruler line is the place where she lifted; a tap with no
+      // movement is a simple dot (not a line of zero length)
+      if (d.ruler) {
+        if (endPt) reshape(d, endPt);
+        if (dist(d.stroke.pts[0], d.stroke.pts[1]) < 1.5) d.stroke.pts = [d.stroke.pts[0]];
+      }
       if (endPt && !d.straight) {
         const last = d.stroke.pts[d.stroke.pts.length - 1];
         if (Math.hypot(endPt[0] - last[0], endPt[1] - last[1]) >= LIFT_MIN) d.stroke.pts.push([endPt[0], endPt[1], last[2]]);
@@ -2324,7 +2357,14 @@
       $('[data-multi-state]').textContent = tools.multi ? 'Oui' : 'Non';
       // Eraser: "Précise" / "Trait entier" (only shown with the eraser)
       const precise = tools.eraser.mode !== 'stroke';
-      $('[data-erase-group]').hidden = tools.tool !== 'eraser';
+      // The 2 eraser kinds are always shown; they look "off" while another tool is chosen
+      $('[data-erase-group]').classList.toggle('is-idle', tools.tool !== 'eraser');
+      $$('[data-erase-mode]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.eraseMode === 'part') === precise)));
+      // Règle (only for the pen / highlighter)
+      const rb = $('[data-ruler]');
+      rb.setAttribute('aria-pressed', String(!!tools.ruler));
+      rb.classList.toggle('is-idle', tools.tool === 'eraser' || tools.tool === 'move');
+      paper.dataset.ruler = tools.ruler ? 'on' : 'off';
       // Réglages du tableau: every switch shows her choice
       $$('[data-opt]').forEach((inp) => {
         const k = inp.dataset.opt;
@@ -2332,10 +2372,6 @@
       });
       root.classList.toggle('opt-hidebar', opt('hideBar'));
       root.classList.toggle('no-scrolltab', !opt('scrollTab'));
-      $('[data-erase-state]').textContent = precise ? 'Précise' : 'Trait entier';
-      $('[data-erase-mode]').title = precise
-        ? 'Gomme précise : efface seulement là où tu passes (touche pour effacer des traits entiers)'
-        : 'Gomme trait entier : efface tout le trait touché (touche pour la gomme précise)';
     }
 
     /* "Fond": the pattern (data-bg on the paper) and the color of the paper
@@ -2415,6 +2451,7 @@
         tools.opts = readOpts(saved.opts);
         if (typeof saved.multi === 'boolean') tools.multi = saved.multi;
         if (saved.eraser && saved.eraser.mode) tools.eraser.mode = saved.eraser.mode === 'stroke' ? 'stroke' : 'part';
+        tools.ruler = saved.ruler === true;
       } catch (err) { return; }
       geoVersion++;                                        // ("Bouts fins" may have changed)
       if (rect && rect.width) resize();
@@ -2512,6 +2549,7 @@
       } else if (b.hasAttribute('data-opts-reset')) {
         tools.opts = readOpts(null);
         tools.multi = false;
+        tools.ruler = false;
         tools.eraser.mode = 'part';
         optsChanged();
         if (BM.toast) BM.toast('Réglages du tableau remis par défaut.', { duration: 2200 });
@@ -2552,12 +2590,23 @@
         tools.size = Number(b.dataset.size);
         tools[tools.tool].size = tools.size;
       } else if (b.hasAttribute('data-erase-mode')) {
-        tools.eraser.mode = tools.eraser.mode === 'stroke' ? 'part' : 'stroke';
+        // Zone (precise) or Trait entier; picking one also chooses the eraser
+        tools.eraser.mode = b.dataset.eraseMode === 'stroke' ? 'stroke' : 'part';
+        if (tools.tool !== 'eraser') useTool('eraser');
+        optsChanged('precise');                            // saves, redraws the bar, tells the other board
+        return;
+      } else if (b.hasAttribute('data-ruler')) {
+        // Règle on / off: lines of the pen and highlighter are straight
+        tools.ruler = !tools.ruler;
+        if (tools.ruler && (tools.tool === 'eraser' || tools.tool === 'move')) useTool(tools.lastDraw || 'pen');
         if (BM.toast) {
-          BM.toast(tools.eraser.mode === 'stroke'
-            ? 'Gomme : efface le trait entier.'
-            : 'Gomme précise : efface seulement là où tu passes.', { duration: 2200 });
+          BM.toast(tools.ruler
+            ? 'Règle : glisse pour tracer un trait tout droit.'
+            : 'Règle éteinte : tu écris à main levée.', { duration: 2000 });
         }
+        if (cursorPt) setCursor(null);
+        optsChanged('ruler');
+        return;
       } else if (b.hasAttribute('data-zoom-reset')) {
         resetView();
         return;
@@ -2667,6 +2716,12 @@
         e.preventDefault();
         e.stopImmediatePropagation();       // Échap only removes the frame (does not close the board)
         deselectImage();
+      }
+      // R = règle (straight lines) on / off
+      else if (!mod && !e.altKey && k === 'r') {
+        e.preventDefault();
+        const rb = $('[data-ruler]');
+        if (rb) rb.click();
       }
       // P = stylo, S = surligneur, G = gomme, M = déplacer (keyboard of a tablet or a computer)
       else if (!mod && !e.altKey && keyTools[k]) {

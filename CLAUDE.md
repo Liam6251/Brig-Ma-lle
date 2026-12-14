@@ -393,6 +393,13 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
     sizes, only with the eraser): `cutStroke` samples the DRAWN curve (`densify`) and keeps the
     pieces outside the eraser. Both modes test the line segments (a 2-point line is erasable in
     its middle), skip far strokes by their box, and redraw once per frame (`redrawSoon`).
+  RÈGLE + CHOIX DE GOMME (owner asked 2026-12-14): button "Règle" (ruler icon, key R) in the first
+  tool group = toggle `tools.ruler` (saved in `bm-board-tools`, shared with the "Dessiner" board via
+  `bm-board-opts`). On: a pen / highlighter line has 2 points from the first touch (`d.ruler` +
+  `d.straight`, so `reshape` makes the end follow the pen), flat / plumb within 6°, 45° within 3°,
+  one even thickness (`RULER_P`), end = the lift point, a tap = a dot. The eraser kind is now TWO
+  PILLS always shown ("Zone" = precise, "Trait entier"; `data-erase-mode="part|stroke"`), dimmed
+  while another tool is chosen; tapping one also picks the eraser.
   RÉGLAGES DU TABLEAU (owner asked 2026-12-03: "a small settings area to toggle the features"):
   gear button in the board bar (also in the "Dessiner" ink bar) → `.board__pop--opts` window with
   switches, list = `OPTS` at the top of js/board.js (group, key, default, label, hint), saved in
