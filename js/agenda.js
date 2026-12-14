@@ -233,8 +233,10 @@
   }
 
   // Kinds drawn big in the calendar (the tab, or all) and the others (tiny dots)
-  const shownKinds = () => (showAll ? ALL_KINDS : { [tab]: true });
-  const otherKinds = () => (showAll ? null : Object.fromEntries(Object.keys(ALL_KINDS).filter((k) => k !== tab).map((k) => [k, true])));
+  // What the tab may show at all: Devoirs never shows the tests (owner asked)
+  const tabKinds = () => (tab === 'hw' ? { hw: true, task: true } : ALL_KINDS);
+  const shownKinds = () => (showAll ? tabKinds() : { [tab]: true });
+  const otherKinds = () => (showAll ? null : Object.fromEntries(Object.keys(tabKinds()).filter((k) => k !== tab).map((k) => [k, true])));
 
   // Branch / theme color. No branch → the palette color (class no-branch, see CSS)
   const hueStyle = (it) => (it.hue === null ? '' : `style="--hue: ${it.hue}"`);
@@ -518,7 +520,7 @@
     $('[data-day-rel]').textContent = Math.abs(n) <= 2 ? capital(relText(selected)) : '';
     $('[data-new-day-label]').textContent = TABS[tab].day;
     // The whole day, every kind (the tab's kind first)
-    const all = itemsOn(selected, ALL_KINDS)
+    const all = itemsOn(selected, tabKinds())
       .sort((a, b) => (a.kind === tab ? 0 : 1) - (b.kind === tab ? 0 : 1) || byOrder(a, b));
     const kinds = new Set(all.map((it) => it.kind));
     let html = '';
@@ -588,6 +590,9 @@
 
     // The list (grouped by day), the first `sideLimit`, then "Afficher plus"
     const shown = items.slice(0, sideLimit);
+    // Autres = sticky notes in a grid (their own look, owner asked)
+    $('[data-side-list]').classList.toggle('ag-list--notes', tab === 'task');
+    $('[data-done-list]').classList.toggle('ag-list--notes', tab === 'task');
     $('[data-side-list]').innerHTML = tab === 'test'
       ? shown.map((it) => `<li>${cardHtml(it, { date: true })}</li>`).join('')
       : groupedHtml(shown);
@@ -648,6 +653,9 @@
     $('[data-tab-sub]').textContent = TABS[tab].sub;
     $('[data-add-label]').textContent = TABS[tab].add;
     document.body.dataset.agTab = tab;
+    // Legend: no "Test" in Devoirs
+    const lgTest = document.querySelector('.lg--test');
+    if (lgTest) lgTest.parentElement.hidden = tab === 'hw';
   }
 
   function renderAll(dir) {

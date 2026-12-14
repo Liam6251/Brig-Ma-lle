@@ -255,6 +255,12 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   (simple things to do: rendez-vous, tâches… NO branch, owner asked 2026-12-14). Tab = what the big button adds, what the calendar shows big, the
   right list. Number on each tab (tests coming / devoirs to do, red if late / autres in 7 days).
   Last tab in `bm-agenda-tab` (device); address `#tests` `#devoirs` `#autres` (replaceState).
+- DEVOIRS NEVER SHOW TESTS (owner asked): `tabKinds()` = devoirs + autres there (calendar, dots, day
+  panel, "Tout afficher", legend). Other tabs see every kind.
+- AUTRES LOOK DIFFERENT (owner: "random things", must stand out): STICKY NOTES (end of css/agenda.css):
+  tinted with the theme hue, folded corner, theme tag, "fait" box top right, in a grid
+  (`.ag-list--notes`, each note a little turned, straight on hover); tab icon `i-note`; calendar
+  chips = mini notes.
 - Saved in bm-data (synced, backups, copies): `homework: [{ id, branchId ('' = none), title, details,
   date (due), done, doneAt }]`, `tasks: [{ id, theme, title, details, branchId (optional), date,
   time ('' or 'HH:MM'), repeat 'none'|'week'|'2weeks'|'month', until, done, doneDates [], skip [] }]`.
