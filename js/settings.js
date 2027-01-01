@@ -20,7 +20,7 @@
   const $$ = (sel) => document.querySelectorAll(sel);
   const AGENDA_KEY = 'bm-agenda-view';
   // Everything the site saves in localStorage (for the backup)
-  const KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals', 'bm-settings', 'bm-agenda-view', 'bm-grades-period', 'bm-board-tools', 'bm-last-branch'];
+  const KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals', 'bm-settings', 'bm-agenda-view', 'bm-grades-period', 'bm-board-tools', 'bm-last-branch', 'bm-vocab'];
 
 
   /* ---------- 1. SHOW THE CURRENT SETTINGS ---------- */

@@ -39,7 +39,7 @@
 
   // What goes to the account (things that only make sense on one device stay out)
   const SYNC_KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals', 'bm-settings', 'bm-agenda-view',
-    'bm-grades-period', 'bm-board-tools', 'bm-last-branch', 'bm-notifs'];
+    'bm-grades-period', 'bm-board-tools', 'bm-last-branch', 'bm-notifs', 'bm-vocab'];
   const META_KEY = 'bm-sync-meta';      // { key: time of the last change on THIS device }
   const LAST_KEY = 'bm-sync-last';      // time of the last good sync (shown in Réglages)
   const PUSH_DELAY = 1500;              // wait 1,5 s after a change (many quick changes = 1 send)
@@ -178,7 +178,8 @@
   function listen() {
     unsubscribe.push(stateDoc().onSnapshot((snap) => {
       const data = snap.exists ? snap.data() : {};
-      applyRemote((data && data.keys) || {}, snap.metadata && snap.metadata.hasPendingWrites);
+      const meta = snap.metadata || {};
+      applyRemote((data && data.keys) || {}, meta.hasPendingWrites, !meta.hasPendingWrites && !meta.fromCache);
     }, () => setState(navigator.onLine === false ? 'offline' : 'error')));
     pullNotes(true);    // the first pull after sign-in / page load is never skipped
     pullFiles(true);
@@ -190,7 +191,8 @@
   }
 
   // What came from the account: for each key, the newest wins
-  function applyRemote(keys, ownEcho) {
+  // (fromServer = a real answer of the account, not our own change or an offline copy)
+  function applyRemote(keys, ownEcho, fromServer) {
     const meta = getMeta();
     const firstTime = !lsGet(LAST_KEY + '-' + user.uid);   // first sync of this account on this device
     let changed = false;
@@ -228,6 +230,9 @@
     markSynced();
     if (needPush) schedulePush(); else if (!ownEcho) setState(navigator.onLine === false ? 'offline' : 'ok');
     if (changed) somethingCameIn();
+    // Her data here is now the newest: a test prepared by Liam can go in her Agenda
+    // (js/revisions.js). Never before this moment: old data would replace the newer one.
+    else if (fromServer && BM.addLiamTests && BM.addLiamTests()) somethingCameIn('Liam a ajouté un test dans ton agenda.');
   }
 
   // Send the keys that are newer here than in the account (only those: "merge")
@@ -259,10 +264,10 @@
   }
 
   // New data from the account: the page shows it (reload when she is not busy)
-  function somethingCameIn() {
+  function somethingCameIn(message) {
     if (pendingReload) return;
     pendingReload = true;
-    if (BM.toast) BM.toast('Mis à jour depuis ton autre appareil.');
+    if (BM.toast) BM.toast(message || 'Mis à jour depuis ton autre appareil.');
     const tryReload = () => {
       const busy = document.querySelector('dialog[open]') ||
         /^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || '') ||

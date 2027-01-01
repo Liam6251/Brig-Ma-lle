@@ -200,7 +200,7 @@
      her branches, grades, tests, timer sessions and goals in "bm-snapshots".
      The 7 last days are kept. Réglages → Données → "Copies automatiques" can
      bring one back (after a mistake). Photos and drawings are not in it. */
-  var SNAP_KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals'];
+  var SNAP_KEYS = ['bm-data', 'bm-timer', 'bm-grade-goals', 'bm-vocab'];
   BM.snapshots = {
     list: function () {
       try { return JSON.parse(store.get('bm-snapshots')) || []; } catch (e) { return []; }

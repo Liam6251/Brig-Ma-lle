@@ -22,6 +22,13 @@
      blocks: [ ... ]                // the content, block by block (see below)
    }
 
+   A VOCABULARY SHEET has no "blocks" but:
+     vocab: 'en-year1'              // a word list (js/vocab-year1.js) → opens the trainer (js/vocab.js)
+     tips: [ ... ]                  // blocks for its page "Astuces"
+   Also possible on every sheet:
+     also: ['English']              // other names of the branch
+     addTest: { title, description }// puts the test in her Agenda on "date" if there is none
+
    THE BLOCKS (each one is a box on the page):
    { type: 'heading',    text: 'Titre d’une partie' }        → a numbered part, listed in "Sommaire"
    { type: 'text',       text: 'Un paragraphe…' }            → normal text
@@ -43,9 +50,153 @@
   const BM = (window.BM = window.BM || {});
 
   /* ---------- THE SHEETS ----------
-     Empty for now: add the sheets here, one after the other. */
-  BM.revisions = [
+     One after the other. */
+
+  // "Astuces" of the English vocabulary (every word comes from the list of the book)
+  const ENGLISH_TIPS = [
+    { type: 'heading', text: 'Réviser ce voc sans y passer la nuit' },
+    { type: 'steps', items: [
+      'Ouvre **Mon plan** et coche seulement les leçons qui sont au test.',
+      'Fais une leçon à la fois, environ **20 mots**. Une courte pause, puis la suivante.',
+      'Commence par **4 choix** ou **Cartes**, puis passe vite à **Écrire** : c’est là que le mot reste.',
+      'Le soir, refais seulement **Mes erreurs**. Le lendemain matin, encore une fois, 5 minutes.',
+      'La veille, fais un **Test blanc**, puis dors : ta mémoire range les mots pendant la nuit.'
+    ] },
+    { type: 'remember', items: [
+      'Relire la liste donne l’impression de savoir. **Se tester**, c’est ce qui fait vraiment retenir.',
+      'Apprends **dans les deux sens** : du français vers l’anglais, et de l’anglais vers le français.',
+      '3 fois 15 minutes dans la journée valent mieux qu’une heure d’un coup.'
+    ] },
+    { type: 'tip', items: [
+      'Dis le mot **à voix haute** avec le bouton du son, puis écris-le sans regarder.',
+      'Un mot ne rentre pas ? Invente une image drôle. « Cave » = une grotte où tu as oublié ta valise.',
+      'Mets une étoile aux mots difficiles : ils se retrouvent tous dans **Favoris**.',
+      'Apprends les mots par groupes (la météo, la maison, le travail) plutôt que dans le désordre.'
+    ] },
+
+    { type: 'heading', text: 'Les faux amis de la liste' },
+    { type: 'text', text: 'Ces mots ressemblent au français, mais ils veulent dire ==autre chose==.' },
+    { type: 'vocab', columns: ['Anglais', 'Veut dire', 'Attention'], rows: [
+      ['sensible', 'raisonnable', '« sensible » = sensitive'],
+      ['attend', 'assister à', '« attendre » = wait'],
+      ['pass (an exam)', 'réussir', '« passer un examen » = take an exam'],
+      ['lecture', 'la conférence', '« la lecture » = reading'],
+      ['argument', 'la dispute', 'argue with = se disputer avec'],
+      ['relative', 'le / la parent(e), la famille', '« les parents » (père et mère) = parents'],
+      ['novel', 'le roman', '« une nouvelle » (histoire) = a short story'],
+      ['experiment', 'l’expérience scientifique', 'work experience = expérience professionnelle'],
+      ['stage', 'la scène', '« faire un stage » = get work experience'],
+      ['bookshop', 'la librairie', 'library = la bibliothèque'],
+      ['cave', 'la grotte', '« la cave » = cellar'],
+      ['grape', 'le raisin', 'raisin = le raisin sec'],
+      ['coin', 'la pièce de monnaie', '« le coin » = corner'],
+      ['trainer', 'la basket', 'train = s’entraîner'],
+      ['rude', 'impoli(e)', '« rude » (difficile) = tough, harsh'],
+      ['sale', 'les soldes', '« sale » = dirty'],
+      ['confident', 'sûr(e) de soi', '« un confident » (à qui on dit ses secrets) = a confidant']
+    ] },
+
+    { type: 'heading', text: 'Do, make, go, play, get, take, have' },
+    { type: 'text', text: 'Apprends toujours **le verbe avec le mot**. Les voici rangés par verbe.' },
+    { type: 'vocab', columns: ['Verbe', 'Avec quoi'], rows: [
+      ['do', 'your homework, the housework, chores, a warm-up, press-ups, karate, yoga, athletics, a degree, an apprenticeship, research into'],
+      ['make', 'the bed, a mistake, a reservation, progress, friends, eye contact'],
+      ['go + -ing', 'cycling, canoeing, climbing, hiking, jogging, ice skating'],
+      ['go', 'home, abroad, to bed, to school, to the gym, for a walk, on a guided tour'],
+      ['play', 'football, rugby, basketball, volleyball, badminton'],
+      ['get', 'up, dressed, engaged, married, a job, a degree, a driving licence, time off'],
+      ['take', 'the bus, risks, orders, part in, an interest in, out the rubbish'],
+      ['have', 'breakfast, a shower, lessons, difficulty, a lot of energy']
+    ] },
+    { type: 'tip', text: 'Pour le sport : **play** = un jeu avec un ballon ou une raquette. **go** = une activité en -ing. **do** = le reste (yoga, karate, athletics).' },
+
+    { type: 'heading', text: 'Petit mot après le verbe, grand changement' },
+    { type: 'vocab', columns: ['Anglais', 'Français'], rows: [
+      ['give up', 'abandonner, arrêter'],
+      ['give away', 'donner (gratuitement)'],
+      ['get on', 'se débrouiller'],
+      ['get along with', 'bien s’entendre avec'],
+      ['take up', 'se mettre à (un loisir)'],
+      ['take on', 'accepter, se charger de'],
+      ['look after', 's’occuper de'],
+      ['look up to', 'admirer'],
+      ['look round', 'se retourner'],
+      ['put off', 'reporter'],
+      ['hang up', 'raccrocher'],
+      ['turn up', 'arriver, se pointer'],
+      ['run out of', 'ne plus avoir de'],
+      ['carry out', 'effectuer'],
+      ['set up', 'créer, fonder']
+    ] },
+
+    { type: 'heading', text: 'Les pièges d’orthographe' },
+    { type: 'list', items: [
+      '**receipt** : le ==p== ne se prononce pas, mais il s’écrit.',
+      '**embarrassed** : deux r et deux s.',
+      '**disappointed** : un s et deux p.',
+      '**successfully** : deux c, deux s, deux l.',
+      '**lightning** (l’éclair) : pas de e au milieu.',
+      '**desert** = le désert, avec un seul s. Avec deux s, **dessert**, ça se mange.',
+      '**jewellery**, **centre**, **theatre**, **programme** : c’est l’anglais britannique, comme dans ton livre.'
+    ] },
+    { type: 'warning', text: '**luggage** et **equipment** n’ont jamais de s : on dit « five pieces of luggage ».' },
+
+    { type: 'heading', text: 'Un mot appris, plusieurs gagnés' },
+    { type: 'list', items: [
+      'La météo : ajoute **-y**. sun → sunny, wind → windy, storm → stormy, fog → foggy, cloud → cloudy.',
+      '**-ed** = ce que je ressens (annoyed, disappointed, worried). **-ing** = ce qui cause l’effet (boring, tiring, interesting).',
+      '**-ly** = souvent « -ment ». complete → completely, sad → sadly, careful → carefully.',
+      '**un-** ou **in-** = le contraire. healthy → unhealthy, convenient → inconvenient.'
+    ] },
+
+    { type: 'heading', text: 'Le jour du test' },
+    { type: 'steps', items: [
+      'Relis tes erreurs et tes favoris, rien de nouveau.',
+      'Commence par les mots que tu sais. Les autres reviennent souvent tout seuls.',
+      'Un mot te manque ? Pense à la leçon où il était, puis écris quelque chose : une case vide ne rapporte rien.',
+      'Garde 2 minutes pour vérifier les lettres doubles et les petits mots (to, of, in, up).'
+    ] }
   ];
+
+  BM.revisions = [
+    {
+      id: 'en-voc-year1',
+      branch: 'Anglais',
+      also: ['English', 'Ang', 'Ang.', 'Angl.'],
+      title: 'Vocabulaire Year 1',
+      description: 'Tout le vocabulaire du livre, en anglais et en français, avec des exercices dans les deux sens.',
+      date: '2027-01-04',
+      vocab: 'en-year1',
+      // No English test on that day in her Agenda? The site adds this one (once, see js/cloud.js)
+      addTest: { title: 'Vocabulaire Year 1', description: 'Ajouté par Liam. La révision est prête dans Révision.' },
+      tips: ENGLISH_TIPS
+    }
+  ];
+
+  /* Is this sheet for the branch with this name? (capitals and accents don't matter,
+     "also" = other names she may have given to the branch) */
+  const plain = (t) => String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  BM.sheetIsFor = (sheet, name) => [sheet.branch].concat(sheet.also || []).some((n) => plain(n) === plain(name));
+
+  /* TESTS ADDED BY LIAM: a sheet with "addTest" puts its test in her Agenda when she has no test
+     of that branch on that day. Only once: the sheet's id is kept in bm-data ("liamTests"), so a
+     test she deletes does not come back. Returns true if something was added. */
+  BM.addLiamTests = () => {
+    const D = BM.data;
+    const data = D.load();
+    const known = Array.isArray(data.liamTests) ? data.liamTests : [];
+    let added = false;
+    BM.revisions.forEach((s) => {
+      if (!s.addTest || known.includes(s.id) || s.date < D.dayKey(new Date())) return;
+      const branch = data.branches.find((b) => BM.sheetIsFor(s, b.name));
+      if (!branch || data.tests.some((t) => t.branchId === branch.id && t.date === s.date)) return;
+      data.tests.push({ id: `liam-${s.id}`, branchId: branch.id, title: s.addTest.title, description: s.addTest.description || '', date: s.date, inRevision: true });
+      known.push(s.id);
+      added = true;
+    });
+    data.liamTests = known;
+    return added && D.save(data);
+  };
 
 
   /* ---------- EXAMPLE SHEET ----------

@@ -491,6 +491,28 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - `BM.revisionExample` = a sheet showing every block (button HIDDEN, owner asked). Keep it as a model.
 - Address: `revision.html#branche-ID` / `#test-ID` / `#fiche-ID` (back button works).
 
+## VOCABULARY TRAINER (owner asked 2027-01-01, for her English test of 2027-01-04)
+- A sheet of js/revisions.js with `vocab: 'en-year1'` (no `blocks`) opens the trainer in "Révision par
+  Liam": `js/vocab.js` (API `BM.vocab.open/close`), `css/vocab.css`, words in `js/vocab-year1.js`
+  (`BM.vocabSets`, from the school PDF "Year 1 Vocabulary List": 739 lines, 719 different words).
+  ONLY English + French (owner: no definitions, no example sentences), and always BOTH WAYS
+  (`dir` 'mix' by default, 'fr' = French → English, 'en' = English → French).
+- 4 pages (white pill bar): "Mon plan" (progress, "Ce qui est au test" = lessons ticked, one card per
+  day until the test, made again each day without what she knows), "Les mots" (units, search, hide a
+  side, favourites), "S'entraîner" (Mélange malin, Cartes, 4 choix, Écrire, Écouter, Paires, Test
+  blanc with a mark = 1 + 5 × points ÷ total), "Astuces" (`tips` = normal blocks).
+- Games are in one `<dialog class="voc-play">` (an open dialog also blocks the sync reload). A wrong word comes
+  back 4 questions later. Answers: capitals, accents, articles and "to" ignored, US spelling OK,
+  synonym or 1–2 wrong letters = a second try, button "Ma réponse était juste".
+- Progress: localStorage `bm-vocab` (synced, in backups and daily copies): level 1 à revoir, 2 en
+  cours, 3 acquis, per word id (= the English word, shared by 2 lessons).
+- NEW LIST: add a file like js/vocab-year1.js (+ script in revision.html + sw.js CORE) and a sheet.
+- `also: [...]` in a sheet = other names of the branch (`BM.sheetIsFor`, used by revision.js + notifs.js).
+- `addTest: { title, description }` = Liam puts the test in her Agenda if she has NO test of that
+  branch on `date` (`BM.addLiamTests`, called by js/cloud.js only after a real answer of the account,
+  never with old data; once per sheet: `bm-data.liamTests`). Signed out: nothing is added, but the
+  dated sheet still shows in "Prochains tests" and in the branch.
+
 ## Shared data (`js/data.js`)
 - Saved in localStorage under `bm-data`:
   `{ version: 1, branches: [{id, name, hue, counts}], grades: [{id, branchId, semester, value, weight}],
@@ -513,6 +535,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - `minuteurs.html` + `css/minuteurs.css` + `js/minuteurs.js`: section 3 "Minuteurs".
 - `agenda.html` + `css/agenda.css` + `js/agenda.js`: section 4 "Agenda".
 - `js/revisions.js`: the CONTENT of the revision sheets (written by Liam).
+- `js/vocab.js` + `css/vocab.css` + `js/vocab-year1.js`: the vocabulary trainer and its words.
 - `js/notes-db.js`: IndexedDB storage for her notes, drawings and files.
 - `js/objectifs.js`: the objectifs photos of a test (`BM.objectifs`), used by Agenda + Révision.
 - `js/board.js`: the handwriting board (+ `css/board-images.css`: its photos).
@@ -612,8 +635,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   test the app in real Chrome. tools/build_artifact.js strips the app tags for the Artifact.
 
 ## Planned features (build later, when asked)
-- Flashcards (flip, mark "known" / "to review", saved progress)
-- Quizzes (multiple choice and type-the-answer, with a score)
+- (Flashcards and quizzes are DONE for vocabulary: see VOCABULARY TRAINER)
 - Revision notes (summary pages with search and a table of contents)
 
 ## Design rules

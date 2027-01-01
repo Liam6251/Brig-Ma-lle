@@ -74,7 +74,7 @@
     const sheets = Array.isArray(BM.revisions) ? BM.revisions : [];
     sheets.forEach((sheet) => {
       if (!sheet || !sheet.id) return;
-      const branch = data.branches.find((b) => normalize(b.name) === normalize(sheet.branch));
+      const branch = data.branches.find((b) => BM.sheetIsFor(sheet, b.name));
       if (!branch) return;                               // no such branch: the sheet is hidden anyway
       if (!s.known[sheet.id]) { s.known[sheet.id] = Date.now(); changed = true; }
       const test = testOfSheet(data, sheet, branch);
@@ -97,7 +97,7 @@
       if (!day || !branch) return;
       const diff = Math.round((day - today) / 86400000);
       if (diff < 0 || diff > DAYS_BEFORE) return;
-      const sheet = sheets.find((sh) => normalize(sh.branch) === normalize(branch.name) && testOfSheet(data, sh, branch) === t);
+      const sheet = sheets.find((sh) => BM.sheetIsFor(sh, branch.name) && testOfSheet(data, sh, branch) === t);
       const when = diff === 0 ? 'aujourd’hui' : diff === 1 ? 'demain' : `dans ${diff} jours`;
       // Shown from the morning of the day it becomes true (2 days before, at 7:00)
       const from = new Date(day);

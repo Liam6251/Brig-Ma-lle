@@ -1,0 +1,1180 @@
+/* =============================================================
+   BRIG MAËLLE · the vocabulary trainer (js/vocab.js), on the Révision page
+   1. Page parts shared by the 4 pages     4. "S’entraîner"
+   2. "Mon plan"                           5. The game window
+   3. "Les mots"                           6. Small screens, reduced motion
+   --hue = the color of the branch (set by js/revision.js).
+   Levels: is-3 = acquis (green), is-2 = en cours (amber), is-1 = à revoir (red).
+   ============================================================= */
+.voc,
+.voc-play {
+  --accent: hsl(var(--hue) calc(80% * var(--hs, 1)) var(--mark-l));
+  --tint: hsl(var(--hue) calc(80% * var(--hs, 1)) 55% / 0.14);
+  --mid: hsl(42 92% 62%);
+}
+
+:root[data-theme="light"] :is(.voc, .voc-play) {
+  --mid: hsl(36 90% 44%);
+}
+
+/* ---------- 1. SHARED PARTS ---------- */
+.voc {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.voc[hidden],
+.voc [hidden],
+.voc-play [hidden] {
+  display: none !important;
+}
+
+.voc-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.voc-nav .seg__btn {
+  justify-content: center;
+  padding: 0 10px;
+}
+
+.voc-nav .seg__btn[aria-selected="true"] {
+  color: var(--bg);
+}
+
+.voc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.voc-page > * {
+  animation: soft-in 0.5s var(--ease-apple) backwards;
+}
+.voc-page > :nth-child(2) { animation-delay: 0.05s; }
+.voc-page > :nth-child(3) { animation-delay: 0.1s; }
+.voc-page > :nth-child(4) { animation-delay: 0.15s; }
+
+.voc h2,
+.voc h3,
+.voc p,
+.voc ul,
+.voc-play h2,
+.voc-play h3,
+.voc-play p,
+.voc-play ul {
+  margin: 0;
+}
+
+.voc-page:not([data-page="tips"]) ul,
+.voc-play ul {
+  padding: 0;
+  list-style: none;
+}
+
+.voc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.voc-actions--mid {
+  justify-content: center;
+}
+
+.voc-seg {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+.voc-seg .seg__btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Progress: one thin bar with 3 colors */
+.voc-bar {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.voc-bar i {
+  display: block;
+  height: 100%;
+}
+
+.voc-bar .is-3,
+.voc-dot.is-3 { background: var(--ok); }
+.voc-bar .is-2,
+.voc-dot.is-2 { background: var(--mid); }
+.voc-bar .is-1,
+.voc-dot.is-1 { background: var(--bad); }
+
+.voc-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 128px;
+  height: 128px;
+  text-align: center;
+}
+
+.voc-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.voc-ring circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 6;
+}
+
+.voc-ring .is-on {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+
+.voc-ring b {
+  font: 700 1.9rem/1 var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.voc-ring small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Small choice buttons (units, filters, lessons) */
+.voc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.voc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.voc-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.voc-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--text);
+}
+
+
+/* ---------- 2. "MON PLAN" ---------- */
+.voc-hero {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 32px);
+}
+
+.voc-hero__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.voc-hero h2 {
+  font: 700 clamp(1.5rem, 3vw, 1.9rem)/1.15 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.voc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.voc-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.voc-legend .is-3::before { background: var(--ok); }
+.voc-legend .is-2::before { background: var(--mid); }
+.voc-legend .is-1::before { background: var(--bad); }
+
+.voc-pick summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.voc-pick summary::-webkit-details-marker {
+  display: none;
+}
+
+.voc-pick summary b {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.voc-pick summary small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.voc-pick[open] summary .btn {
+  gap: 0;
+  font-size: 0;                        /* "Choisir" becomes "Fini" */
+}
+
+.voc-pick[open] summary .btn::after {
+  content: "Fini";
+  font-size: 13px;
+}
+
+.voc-pick__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.voc-pick__unit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voc-tick {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.voc-tick input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--field) center / 14px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.voc-tick input:is(:checked, :indeterminate) {
+  border-color: transparent;
+  background-color: var(--accent);
+}
+
+/* The tick / the dash, drawn in white */
+.voc-tick input:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+.voc-tick input:indeterminate {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+}
+
+.voc-tick input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.voc-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: hsl(42 92% 55% / 0.12);
+  font-size: 15px;
+}
+
+.voc-note .ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--mid);
+}
+
+.voc-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.voc-day {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.voc-day.is-today {
+  border-color: var(--accent);
+}
+
+.voc-day h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font: 650 1.1rem/1.25 var(--font-display);
+}
+
+.voc-day h3 small {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.voc-day p {
+  color: var(--muted);
+}
+
+.voc-task {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 64px 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.voc-task:hover {
+  background: var(--line);
+}
+
+.voc-task > .ic {
+  grid-column: 4;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.voc-task__check {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.voc-task__check .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.voc-task.is-ok .voc-task__check {
+  border-color: transparent;
+  background: var(--ok);
+  color: #06281a;
+}
+
+.voc-task__text b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.voc-task__text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* A long day: 5 lessons, the others on demand */
+.voc-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 50px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.voc-more summary::-webkit-details-marker,
+.voc-more[open] summary {
+  display: none;
+}
+
+.voc-foot {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.voc-link {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+
+/* ---------- 3. "LES MOTS" ---------- */
+.voc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.voc-search {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--field);
+}
+
+.voc-search:focus-within {
+  border-color: var(--accent);
+}
+
+.voc-search .ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.voc-search input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: 500 16px/1 var(--font-body);     /* 16 px: the iPad does not zoom in */
+}
+
+/* The units: one row she can swipe */
+.voc-units {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.voc-chip--unit {
+  flex: none;
+}
+
+.voc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.voc-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.voc-lesson header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.voc-lesson h3 {
+  font: 650 1.2rem/1.25 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.voc-lesson small {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.voc-word {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) minmax(0, 1.15fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 50px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.voc-word:first-child {
+  border-top: 0;
+}
+
+.voc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.voc-word__en {
+  font-weight: 650;
+}
+
+/* A hidden side: a button that shows it */
+button:is(.voc-word__en, .voc-word__fr) {
+  justify-self: start;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--text);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.is-hidden > span {
+  visibility: hidden;
+}
+
+.voc-word__tools {
+  display: flex;
+}
+
+.voc-word__tools .icon-btn,
+.voc-missed .icon-btn {
+  width: 42px;
+  height: 42px;
+}
+
+.voc-star[aria-pressed="true"] {
+  color: var(--mid);
+}
+
+.voc-star[aria-pressed="true"] .ic {
+  fill: currentColor;
+}
+
+
+/* ---------- 4. "S’ENTRAÎNER" ---------- */
+.voc-setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+}
+
+.voc-setup .field {
+  flex: 1 1 100%;
+}
+
+.voc-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.voc-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+
+.voc-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.voc-mode:hover {
+  border-color: var(--accent);
+}
+
+.voc-mode__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.voc-mode__icon .ic {
+  width: 22px;
+  height: 22px;
+}
+
+.voc-mode b {
+  font-size: 1.1rem;
+}
+
+.voc-mode small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* The recommended one is wider and stronger */
+.voc-mode--smart {
+  grid-column: span 2;
+  border-color: var(--accent);
+  background: linear-gradient(135deg, hsl(var(--hue) calc(80% * var(--hs, 1)) 50% / 0.32), var(--panel));
+}
+
+
+/* ---------- 5. THE GAME WINDOW ---------- */
+.voc-play {
+  width: min(720px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 28px;
+  background: var(--panel-solid);
+  color: var(--text);
+  box-shadow: 0 30px 80px var(--shadow);
+}
+
+.voc-play[open] {
+  display: flex;
+  flex-direction: column;
+  animation: dialog-in 0.5s var(--ease-apple);
+}
+
+.voc-play::backdrop {
+  background: rgb(10 4 8 / 0.7);
+}
+
+.voc-play__top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px 10px 12px;
+}
+
+.voc-play__top .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.voc-play__bar {
+  flex: 1;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.voc-play__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease-apple);
+}
+
+.voc-play__count {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.voc-play__body {
+  display: flex;
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px clamp(16px, 5vw, 44px) 28px;
+}
+
+/* One question, in the middle (margin auto: a long one can still scroll) */
+.voc-q {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  margin: auto;
+  text-align: center;
+  animation: soft-in 0.4s var(--ease-apple) backwards;
+}
+
+.voc-q__label {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.voc-q__word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 700 clamp(1.5rem, 5vw, 2.2rem)/1.2 var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Cards: the 2 faces turn in 3D */
+.voc-cardwrap {
+  position: relative;
+  width: 100%;
+}
+
+.voc-card {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 42dvh, 320px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  perspective: 1400px;
+  cursor: pointer;
+}
+
+.voc-card__in {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-apple);
+}
+
+.voc-card.is-flipped .voc-card__in {
+  transform: rotateY(180deg);
+}
+
+.voc-card__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 56px;
+  border: 1px solid var(--line-strong);
+  border-radius: 26px;
+  background: linear-gradient(160deg, var(--tint), transparent 70%), var(--panel-solid);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.voc-card__face--back {
+  border-color: var(--accent);
+  transform: rotateY(180deg);
+}
+
+.voc-card__face small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.voc-card__face b {
+  font: 700 clamp(1.4rem, 5vw, 2.1rem)/1.2 var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.voc-say--big {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 46px;
+  height: 46px;
+}
+
+.voc-judge {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.voc-judge .btn {
+  flex: 1;
+  min-height: 52px;
+  font-size: 15.5px;
+}
+
+.voc-no {
+  background: hsl(355 90% 60% / 0.16);
+  color: var(--text);
+}
+
+.voc-yes {
+  background: var(--ok);
+  color: #06281a;
+}
+
+/* 4 choices */
+.voc-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.voc-option,
+.voc-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.voc-option:not(:disabled):hover,
+.voc-tile:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.voc-option kbd {
+  flex: none;
+}
+
+:is(.voc-option, .voc-tile, .voc-input).is-right {
+  border-color: var(--ok);
+  background: hsl(150 60% 50% / 0.16);
+}
+
+:is(.voc-option, .voc-tile, .voc-input).is-wrong {
+  border-color: var(--bad);
+  background: hsl(355 90% 60% / 0.14);
+}
+
+/* Typing */
+.voc-input {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 18px;
+  font-size: 20px;
+  text-align: center;
+}
+
+/* (the focus ring takes the branch color: the red of the site would look like a mistake) */
+.voc-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--tint);
+}
+
+.voc-input.is-right:focus {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 4px hsl(150 60% 50% / 0.16);
+}
+
+.voc-input.is-wrong:focus {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 4px hsl(355 90% 60% / 0.14);
+}
+
+.voc-feed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  min-height: 30px;
+  font-size: 16px;
+}
+
+.voc-feed > p {
+  font-weight: 700;
+}
+
+.voc-feed.is-right > p { color: var(--ok); }
+.voc-feed.is-wrong > p { color: var(--bad); }
+
+.voc-feed .btn {
+  flex-basis: 100%;
+  min-height: 50px;
+}
+
+.voc-sol b {
+  font-weight: 700;
+}
+
+/* Pairs */
+.voc-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.voc-pairs > div {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+
+.voc-tile {
+  justify-content: center;
+  text-align: center;
+}
+
+.voc-tile.is-on {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
+.voc-tile.is-right {
+  opacity: 0.45;
+  transition: opacity 0.4s ease 0.2s;
+}
+
+/* The end */
+.voc-end h2 {
+  font: 700 1.8rem/1.15 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.voc-end h3 {
+  align-self: flex-start;
+  margin-top: 8px;
+  font-size: 1.1rem;
+}
+
+.voc-missed {
+  width: 100%;
+  text-align: left;
+}
+
+.voc-missed li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.voc-missed small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+
+/* ---------- 6. SMALL SCREENS, REDUCED MOTION ---------- */
+@media (max-width: 640px) {
+  .voc-nav .seg__btn {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 56px;
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
+
+  .voc-nav,
+  .voc-nav .slider {
+    border-radius: 22px;
+  }
+
+  .voc-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .voc-hero .voc-ring {
+    align-self: center;
+  }
+
+  .voc-hero__text {
+    align-items: stretch;
+  }
+
+  .voc-hero .voc-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .voc-seg .seg__btn {
+    padding: 0 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .voc-seg {
+    display: flex;
+    width: 100%;
+  }
+
+  .voc-setup > div {
+    width: 100%;
+  }
+
+  /* One word: English, French under it, buttons on the right */
+  .voc-word {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 8px 0;
+  }
+
+  .voc-word .voc-dot { grid-row: 1 / 3; }
+  .voc-word__en { grid-area: 1 / 2; }
+  .voc-word__fr { grid-area: 2 / 2; }
+  .voc-word__tools { grid-area: 1 / 3 / 3 / 4; }
+
+  /* The game takes the whole screen */
+  .voc-play {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .voc-play__top {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+
+  .voc-play__body {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .voc-options {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .voc-option {
+    min-height: 56px;
+  }
+
+  .voc-option kbd {
+    display: none;
+  }
+
+  .voc-tile {
+    min-height: 60px;
+    padding: 8px 10px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The games: 2 per row */
+  .voc-modes {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .voc-mode {
+    padding: 14px;
+  }
+
+  /* The tables of "Astuces" fit the screen (nothing cut on the right) */
+  .voc .b-table {
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+
+  .voc .b-table :is(th, td) {
+    padding: 8px 10px 8px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .voc .b-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .voc .b-table td:first-child {
+    overflow-wrap: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voc-card__in,
+  .voc-play__bar i {
+    transition: none;
+  }
+}

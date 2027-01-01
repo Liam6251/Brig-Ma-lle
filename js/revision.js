@@ -78,9 +78,8 @@
   function sheetForTest(test) {
     const branch = findBranch(test.branchId);
     if (!branch) return null;
-    const key = normalize(branch.name);
     const title = normalize(test.title);
-    const mine = sheets.filter((s) => normalize(s.branch) === key);
+    const mine = sheets.filter((s) => BM.sheetIsFor(s, branch.name));
     return mine.find((s) => normalize(s.test) === title)
       || mine.find((s) => normalize(s.title) === title)
       || mine.find((s) => s.date && s.date === test.date)
@@ -94,9 +93,8 @@
     const tests = data.tests.filter((t) => t.branchId === branch.id && t.inRevision !== false);
     const items = tests.map((t) => ({ kind: 'test', key: `test:${t.id}`, id: t.id, test: t, sheet: sheetForTest(t), branch }));
     const linked = items.map((i) => i.sheet).filter(Boolean);
-    const branchKey = normalize(branch.name);
     sheets
-      .filter((s) => normalize(s.branch) === branchKey && !linked.includes(s))
+      .filter((s) => BM.sheetIsFor(s, branch.name) && !linked.includes(s))
       .forEach((s) => items.push({ kind: 'fiche', key: `fiche:${s.id}`, id: s.id, test: null, sheet: s, branch }));
     const dateOf = (i) => (i.test ? i.test.date : i.sheet.date) || '9999';
     return items.sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
@@ -116,7 +114,7 @@
     }
     const s = sheets.find((x) => x.id === id);
     if (!s) return null;
-    const branch = data.branches.find((b) => normalize(b.name) === normalize(s.branch)) || null;
+    const branch = data.branches.find((b) => BM.sheetIsFor(s, b.name)) || null;
     return { kind, key: `fiche:${s.id}`, id, test: null, sheet: s, branch };
   }
 
@@ -221,25 +219,26 @@
      soonest first, as big cards in a row she can swipe. */
   function renderUpcoming() {
     const today = D.dayKey(new Date());
-    const list = data.tests
-      .filter((t) => t.inRevision !== false && t.date >= today && findBranch(t.branchId))
-      .sort((a, b) => a.date.localeCompare(b.date))
+    // (+ Liam's dated sheets when she has not put the test in her Agenda)
+    const list = data.branches.flatMap(itemsOf)
+      .filter((i) => itemDate(i) && itemDate(i) >= today)
+      .sort((a, b) => itemDate(a).localeCompare(itemDate(b)))
       .slice(0, 10);
     $('[data-upcoming]').hidden = !list.length;
-    $('[data-upcoming-row]').innerHTML = list.map((t) => {
-      const b = findBranch(t.branchId);
-      const date = D.parseDay(t.date);
+    $('[data-upcoming-row]').innerHTML = list.map((item) => {
+      const b = item.branch;
+      const date = D.parseDay(itemDate(item));
       const rel = D.relativeDay(date);
-      const ready = !!sheetForTest(t);
+      const ready = !!item.sheet;
       return `
         <li>
-          <button class="up-card ${rel.state === 'soon' ? 'is-soon' : ''}" type="button" style="--hue: ${b.hue}" data-open="test-${escapeHtml(t.id)}">
+          <button class="up-card ${rel.state === 'soon' ? 'is-soon' : ''}" type="button" style="--hue: ${b.hue}" data-open="${item.kind}-${escapeHtml(item.id)}">
             <span class="up-card__top">
               <span class="up-card__date"><b>${date.getDate()}</b>${date.toLocaleDateString('fr-CH', { month: 'short' }).replace('.', '')}</span>
               <span class="up-card__when">${rel.text}</span>
             </span>
             <span class="up-card__branch">${escapeHtml(b.name)}</span>
-            <span class="up-card__title">${escapeHtml(t.title)}</span>
+            <span class="up-card__title">${escapeHtml(itemTitle(item))}</span>
             <span class="up-card__foot">${ready ? `${icon('check')}Révision de Liam prête` : `${icon('lock')}Liam prépare…`}</span>
           </button>
         </li>`;
@@ -350,7 +349,7 @@
       ? `<span class="pill pill--ready">${icon('check')}Prête</span>`
       : '<span class="faint">En préparation</span>';
 
-    renderLiam(item.sheet);
+    renderLiam(item);
     loadNotes(item);
     renderChips();
     loadDocs(item);
@@ -369,6 +368,7 @@
   // Leaving a test: save what's waiting, free the photos from memory
   function leaveItem() {
     if (!currentItem) return;
+    if (BM.vocab) BM.vocab.close();
     closeLightbox();   // (the big photo would keep a picture address that is freed just below)
     releaseEditor();
     if (board && board.isFocus()) board.exitFocus();
@@ -456,26 +456,42 @@
     }
   }
 
-  function renderLiam(sheet) {
-    $('[data-liam-locked]').hidden = !!sheet;
-    $('[data-liam-content]').hidden = !sheet;
-    if (!sheet) return;
-
+  // A list of blocks → its HTML + the "Sommaire" (buttons that scroll to each part)
+  function drawBlocks(blocks) {
     let n = 0;
     const headings = [];
-    $('[data-blocks]').innerHTML = (sheet.blocks || []).map((block) => {
+    const html = (blocks || []).map((block) => {
       if (block.type === 'heading') {
         n += 1;
         headings.push(block.text);
       }
       return blockHtml(block, n);
-    }).join('') || '<p class="empty">Cette révision est encore vide.</p>';
-
-    // Sommaire: buttons that scroll to each part
-    $('[data-toc]').hidden = headings.length < 2;
-    $('[data-toc-list]').innerHTML = headings.map((h, i) =>
+    }).join('');
+    const toc = headings.map((h, i) =>
       `<li><button class="toc__link" type="button" data-part="${i + 1}"><span class="toc__num">${i + 1}</span>${rich(h)}</button></li>`
     ).join('');
+    return { html, toc, parts: headings.length };
+  }
+
+  function renderLiam(item) {
+    const sheet = item.sheet;
+    // A vocabulary sheet: the trainer (js/vocab.js) takes the whole place
+    const vocab = !!(sheet && sheet.vocab && BM.vocab && BM.vocab.has(sheet.vocab));
+    $('[data-liam-locked]').hidden = !!sheet;
+    $('[data-liam-content]').hidden = !sheet || vocab;
+    $('[data-voc]').hidden = !vocab;
+    const drawn = drawBlocks(vocab ? [] : sheet && sheet.blocks);
+    $('[data-blocks]').innerHTML = drawn.html || '<p class="empty">Cette révision est encore vide.</p>';
+    $('[data-toc]').hidden = drawn.parts < 2;
+    $('[data-toc-list]').innerHTML = drawn.toc;
+    if (vocab) {
+      const tips = drawBlocks(sheet.tips);
+      BM.vocab.open($('[data-voc]'), {
+        id: sheet.vocab,
+        date: itemDate(item),
+        tips: `<nav class="toc" aria-label="Sommaire"><h2 class="toc__title">${icon('list')}Sommaire</h2><ol class="toc__list">${tips.toc}</ol></nav><div class="blocks">${tips.html}</div>`
+      });
+    }
   }
 
 
@@ -2742,7 +2758,7 @@
       return;
     }
     if (event.key !== 'Escape') return;
-    if (fileDialog.open) return;                               // the window closes by itself
+    if (document.querySelector('dialog[open]')) return;        // a window is open: it closes by itself
     if (nbEscape()) return;                                    // color window / Stabilo mode (part 6b)
     if (nbIsFocus()) { nbSetFocus(false); return; }            // big notes → back to normal
     if (event.target === textEl || event.target === nameEl) return;   // typing: keep the text
