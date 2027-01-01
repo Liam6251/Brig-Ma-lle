@@ -872,6 +872,7 @@
 
 .glist {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* a long title is cut, it never pushes the bin out */
   gap: 6px;
   margin: 0 0 10px;
   padding: 0;
@@ -2175,6 +2176,7 @@
 
 .sim-row {
   grid-template-columns: auto minmax(90px, 160px) auto auto;
+  justify-content: start;              /* "Test / Examen" keeps its own width */
 }
 
 /* Narrow page (a @container like the rest of this page, not a @media: the page can be

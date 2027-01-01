@@ -124,8 +124,11 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - UNDO MESSAGE: 8 s, a bar shows the time left (`.toast__bar`), it waits while the mouse / focus is on it.
   Also after "Remettre à zéro", "Tout effacer" (IndexedDB deleted + reload only if not undone),
   "Mode léger", "Remettre l'apparence", "Tout réparer", "Revenir ici" (copies).
-- "RETOUR / SUIVANT" BUBBLE (owner asked: big, always visible): js/common.js part 8b adds a fixed
-  `.navpill` bottom-left on every page (above the dock on phones; toasts move up when it shows).
+- "RETOUR / SUIVANT" (owner asked: big, always visible): js/common.js part 8b adds `.navpill` bottom-left
+  on every page. Since 2027-01-01 it is IN THE MENU, never on the page (on the iPad it covered buttons:
+  "overlapped stuff"): ≥ 1180 px = bottom of the side menu; 821–1179 = round arrows in the thin menu;
+  ≤ 820 = left of the bottom dock, which shrinks (`--room-back`, `--room-notes` on <body>, classes
+  has-navpill / has-navfwd / has-fab); ≤ 600 = round, arrow only. Same places for `.notes-fab`.
   "← Retour" when there is a step back INSIDE the site, "→" only after going back. Steps are counted:
   `history.state.bmDepth` + sessionStorage `bm-nav-cur` / `bm-nav-max`; history.pushState and
   replaceState are wrapped so every page's own pushState keeps working. Hidden on the full-screen board.
@@ -591,7 +594,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
    file later in a branch or a test, a Notes button, save as many as I want with Fini")
 - js/revision.js part 9 + revision.html (view `data-view="library"`, switch `.rev-switch`
   "Révision / Mes notes", button `.notes-fab` bottom RIGHT = mirror of the "Retour" bubble, badge =
-  drafts, dialog `[data-file-dialog]`). CSS at the end of css/revision.css.
+  drafts, dialog `[data-file-dialog]`; now in the menu, see RETOUR / SUIVANT). CSS at the end of css/revision.css.
 - A note = IndexedDB record key `note:ID` { title, text, board, mode, branchId, testId, createdAt,
   updatedAt } → synced by js/cloud.js like test notes (any key syncs). Draft = no branch, no test.
 - Addresses: `revision.html#notes` (library: search, filters Toutes / Brouillons / Classées, cards
@@ -664,6 +667,18 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
 - The home ORBIT is the big 3D showcase (owner asked). It is "fake" 3D (sizes + shading), no WebGL.
 - 3D stays SUBTLE on cards (owner asked for "a little more 3D"): small mouse tilt, perspective entrances.
   EXCEPTION: the home triangles are clearly 3D (thickness, shadow, bigger tilt), owner asked for it.
+
+## iPAD / SAFARI (audit 2027-01-01, owner: "bugs, overlapped stuff on iPad mostly")
+- SAFARI RUNS `defer` SCRIPTS BEFORE THE CSS IS LOADED (Chrome waits): sizes measured at the start were
+  wrong (menu highlight 236 px too low, 20 px high) and buttons flashed grey / links purple. FIX: the
+  small inline script before </body> on EVERY page (an inline script waits for the CSS, and "defer"
+  scripts come after it). Keep it on every new page. Also: ResizeObserver on the menu and on every
+  pill group (they follow a turned iPad, a loaded font, a bigger text).
+- Keyboard hints (Ctrl K, 1–4, T) are hidden on touch screens (`hover: none` + `pointer: coarse`).
+- Form windows: the buttons (Enregistrer...) stick to the bottom (`.test-form__actions`).
+- TEST IN WEBKIT, not only Chrome: `apt-get install webkit2gtk-driver` (WebKitWebDriver + MiniBrowser
+  --automation under Xvfb) shows the Safari bugs. iPad sizes: 1366×1024 (hers), 1180×820, 1024×768,
+  820×1180, 744×1133.
 
 ## Code rules
 - Plain HTML, CSS and JavaScript with no build step, so it works as-is on GitHub Pages.

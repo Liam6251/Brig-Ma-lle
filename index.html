@@ -390,5 +390,10 @@
 
   <!-- Pop-up message area (read aloud by screen readers) -->
   <div class="toast" data-toast role="status" aria-live="polite"></div>
+
+  <!-- SAFARI (iPad): a small script here makes the browser wait for the CSS files before it runs the
+       scripts of the page (js/*.js, "defer"). Without it Safari runs them too early: they measured
+       a page without style (menu highlight in the wrong place, grey buttons for a moment). -->
+  <script>document.documentElement.classList.add('css-ready');</script>
 </body>
 </html>

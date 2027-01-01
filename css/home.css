@@ -523,12 +523,10 @@
 }
 
 .today__meta {
-  overflow: hidden;
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 /* "dans 4 jours" bubble, next to the branch name (warmer when it's soon) */

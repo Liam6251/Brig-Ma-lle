@@ -378,6 +378,8 @@
     });
     nav.addEventListener('mouseleave', function () { moveIndicator(activeLink); });
     window.addEventListener('resize', function () { moveIndicator(activeLink); });
+    // The menu changed size (font loaded, iPad turned, text size): put it back on its link
+    if ('ResizeObserver' in window) new ResizeObserver(function () { moveIndicator(activeLink); }).observe(nav);
   }
 
 
@@ -614,7 +616,7 @@
     }
   });
   /* ---------- 8b. "RETOUR" / "SUIVANT" BUBBLE ----------
-     A big round button in the bottom-left corner of every page:
+     A big button at the bottom left of every page, IN the menu (never on top of the page):
        ← Retour  = go back one step (the page or the view she saw before)
        →         = go forward again (only after she went back)
      It appears as soon as there is a step to go back to INSIDE the site.
@@ -662,6 +664,7 @@
     navEl.querySelector('[data-nav-back]').disabled = !canBack;
     navEl.querySelector('[data-nav-fwd]').disabled = !canFwd;
     document.body.classList.toggle('has-navpill', canBack || canFwd);
+    document.body.classList.toggle('has-navfwd', canBack && canFwd);   // 2 buttons: the menu keeps more room
   }
   function setStep(d, isNew) {
     navStore.set('bm-nav-cur', d);
@@ -850,6 +853,7 @@
       pill.dataset.fresh = '1';
       group.appendChild(pill);
       group.classList.add('has-slider');
+      if (pillSizes) pillSizes.observe(group);
     }
     if (!chosen || !chosen.offsetWidth) { pill.style.opacity = '0'; return; }
     // A new pill goes straight to its place (no slide the first time)
@@ -864,6 +868,11 @@
       pill.style.transition = '';
     }
   }
+
+  // A group changed size (iPad turned, menu opened, bigger text): its pill follows
+  var pillSizes = 'ResizeObserver' in window ? new ResizeObserver(function (list) {
+    list.forEach(function (e) { placePill(e.target); });
+  }) : null;
 
   var pillFrame = 0;
   function placeAllPills() {

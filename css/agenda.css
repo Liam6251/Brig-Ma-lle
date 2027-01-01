@@ -1359,9 +1359,11 @@
 }
 
 .seg--wrap .seg__btn {
+  flex: 1 1 auto;                      /* fills each line (tablet: all on one line) */
+  justify-content: center;
   min-height: 38px;
-  padding: 0 14px;
-  font-size: 14px;
+  padding: 0 9px;
+  font-size: 13.5px;
 }
 
 .until-row {

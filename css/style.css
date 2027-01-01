@@ -1388,6 +1388,28 @@ kbd {
   gap: 10px;
 }
 
+/* A long form scrolls: its buttons ("Enregistrer"...) always stay in sight at the bottom */
+.test-dialog .test-form > .test-form__actions:not(.test-form__confirm) {
+  --pad: clamp(18px, 4vw, 26px);       /* same as .test-form */
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  padding: 14px var(--pad) 18px;
+  border-top: 1px solid var(--line);
+  background: var(--panel-solid);
+}
+
+/* In a form, a group of choices fills the line (no empty half) */
+.test-dialog .seg:not(.seg--wrap) {
+  display: flex;
+}
+
+.test-dialog .seg:not(.seg--wrap) .seg__btn {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
 .spacer {
   flex: 1;
 }
@@ -1621,25 +1643,30 @@ kbd {
   .toast__bar { display: none; }
 }
 
-/* ---------- "RETOUR" / "SUIVANT" BUBBLE (js/common.js, part 8b) ----------
-   Big, always in the same place (bottom left of the page), above everything.
+/* ---------- "RETOUR" / "SUIVANT" (js/common.js, part 8b) ----------
+   Big and always visible, but never ON the page (it hid words and buttons on the iPad):
+   - computer / iPad sideways: at the bottom of the side menu;
+   - iPad upright / phone: on the left of the bottom menu, which makes room for it.
+   "Notes" (Révision page, .notes-fab in revision.css) uses the same places: above "Retour",
+   or on the right of the bottom menu.
    Hidden when there is nowhere to go. "→" shows only after going back. */
+body {
+  --room-back: 0px;                    /* room kept in the menu for "Retour" */
+  --room-notes: 0px;                   /* ... and for "Notes" */
+}
+
 .navpill {
   position: fixed;
-  left: calc(var(--sidebar-w) + 18px);
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  left: calc(max(14px, env(safe-area-inset-left, 0px)) + 14px);
+  bottom: 28px;
   z-index: 85;
   display: flex;
-  gap: 4px;
-  padding: 5px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--panel-solid);
-  box-shadow: 0 16px 40px -12px var(--shadow), inset 0 1px 0 hsl(0 0% 100% / 0.06);
+  gap: 8px;
+  width: calc(var(--sidebar-w) - 58px);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(16px) scale(0.94);
-  transition: opacity 0.35s ease, transform 0.5s var(--ease-spring);
+  transform: translateY(10px);
+  transition: opacity 0.35s ease, transform 0.5s var(--ease-apple);
 }
 
 .navpill.is-visible {
@@ -1650,12 +1677,13 @@ kbd {
 
 .navpill__btn {
   display: inline-flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 52px;
-  height: 52px;
-  padding: 0 20px 0 16px;
+  min-width: 50px;
+  height: 50px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: var(--brand-grad);
@@ -1666,6 +1694,7 @@ kbd {
 }
 
 .navpill__btn .ic {
+  flex: none;
   width: 22px;
   height: 22px;
   stroke-width: 2.2;
@@ -1677,7 +1706,8 @@ kbd {
 
 /* "→": quieter, and only there when she can go forward */
 .navpill__btn--fwd {
-  width: 52px;
+  flex: none;
+  width: 50px;
   padding: 0;
   background: var(--line);
   color: var(--text);
@@ -1689,46 +1719,140 @@ kbd {
   display: none;
 }
 
-/* Room at the bottom of the page so the bubble never hides the last line */
-body.has-navpill .main {
-  padding-bottom: 104px;
-}
-
-/* Full-screen board: the bubble would be in the way */
+/* Full-screen board: no button in the way */
 body.board-open .navpill {
   opacity: 0;
   pointer-events: none;
 }
 
-/* Tablet: the message goes a bit higher, above the bubble */
-@media (max-width: 1179px) {
-  body.has-navpill .toast {
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+/* Side menu (computer, iPad sideways): room at its bottom */
+@media (min-width: 821px) {
+  body.has-navpill { --room-back: 60px; }
+  body.has-fab { --room-notes: 60px; }
+
+  .side {
+    padding-bottom: calc(16px + var(--room-back) + var(--room-notes));
   }
 }
 
-/* Phone: the bubble sits just above the bottom menu, the messages above it */
-@media (max-width: 820px) {
+/* Thin menu: only the arrows, one above the other */
+@media (min-width: 821px) and (max-width: 1179px) {
   .navpill {
-    left: max(12px, env(safe-area-inset-left, 0px));
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    left: calc(max(14px, env(safe-area-inset-left, 0px)) + 12px);
+    flex-direction: column-reverse;
+    width: 50px;
   }
 
   .navpill__btn {
-    height: 48px;
-    min-width: 48px;
+    flex: none;
+    width: 50px;
+    padding: 0;
+  }
+
+  .navpill__btn span {
+    display: none;
+  }
+
+  body.has-navpill.has-navfwd { --room-back: 118px; }
+}
+
+/* Bottom menu (iPad upright, phone): the buttons stand beside it */
+@media (max-width: 820px) {
+  body.has-navpill { --room-back: 138px; }
+  body.has-navpill.has-navfwd { --room-back: 200px; }
+  body.has-fab { --room-notes: 138px; }
+
+  body .side {
+    left: calc(max(10px, env(safe-area-inset-left, 0px)) + var(--room-back));
+    right: calc(max(10px, env(safe-area-inset-right, 0px)) + var(--room-notes));
+  }
+
+  .navpill {
+    left: max(10px, env(safe-area-inset-left, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+
+  .navpill__btn {
+    flex: none;
+    width: 128px;
+    height: 56px;
   }
 
   .navpill__btn--fwd {
-    width: 48px;
+    width: 54px;
+    background: linear-gradient(var(--line), var(--line)), var(--panel-solid);   /* the page passes under it */
+  }
+}
+
+/* The page fades out under the bottom menu (no half words between the buttons) */
+@media (max-width: 820px) {
+  body::after {
+    content: "";
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15;                       /* above the page, under the menu (20) */
+    height: calc(120px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--bg) 35%, transparent);
+    pointer-events: none;
   }
 
-  body.has-navpill .toast {
-    bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+  body.board-open::after {
+    display: none;
+  }
+}
+
+/* Phone: round buttons, only the arrow (to go forward: the gesture of the phone) */
+@media (max-width: 600px) {
+  body.has-navpill,
+  body.has-navpill.has-navfwd { --room-back: 62px; }
+  body.has-fab { --room-notes: 62px; }
+
+  .navpill__btn {
+    width: 54px;
+    height: 54px;
+    padding: 0;
   }
 
-  body.has-navpill .main {
-    padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  .navpill__btn span,
+  .navpill.can-back .navpill__btn--fwd {
+    display: none;
+  }
+
+  /* The bottom menu is narrower beside them: "Minuteurs" must still fit */
+  body:is(.has-navpill, .has-fab) .nav__link {
+    padding-inline: 0;
+  }
+
+  body:is(.has-navpill, .has-fab) .nav__short {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+
+  /* The greeting of the home page: no date, it fits beside the buttons */
+  .topbar .topbar__date {
+    font-size: 0;
+  }
+
+  .topbar .topbar__date [data-greeting] {
+    font-size: 14px;
+  }
+}
+
+/* iPad / phone without a keyboard: the keyboard hints are useless */
+@media (hover: none) and (pointer: coarse) {
+  .side__hint,
+  .side__search kbd,
+  .side__link kbd,
+  .tool-btn kbd,
+  .nav__num {
+    display: none;
+  }
+
+  .nav__link {
+    grid-template-columns: 34px 1fr;
   }
 }
 
