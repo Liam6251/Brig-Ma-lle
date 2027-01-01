@@ -1160,15 +1160,10 @@ button:is(.voc-word__en, .voc-word__fr) {
 
   .voc .b-table :is(th, td) {
     padding: 8px 10px 8px 0;
-    overflow-wrap: anywhere;
   }
 
   .voc .b-table :is(th, td):last-child {
     padding-right: 0;
-  }
-
-  .voc .b-table td:first-child {
-    overflow-wrap: normal;
   }
 }
 
