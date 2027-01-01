@@ -521,6 +521,8 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   js/vocab-year1.js: for the next test, just change `units` in a new sheet and write its `tips`).
 - Numbers in "Les mots" = HER numbers on the paper list (1–165), counted per line; a line with 2 verbs
   ("clear / lay the table") is 2 words with the same number (6th item `true` in the data) → 168 words.
+- "Les mots" opens on "Tout" when the test has ≤ 3 units (she thought Unit 3 was missing when only Unit 2
+  was open), with a title per unit; each day of "Mon plan" says its unit.
 - The chosen lessons (`pick`) belong to the units of one test (`scope`); progress per word is shared.
 
 ## Shared data (`js/data.js`)

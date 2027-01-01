@@ -399,7 +399,7 @@
           const n = day.l.reduce((s, id) => s + (lessons.find((l) => l.id === id) || { words: [] }).words.length, 0);
           return `
           <section class="panel voc-day ${isToday ? 'is-today' : ''}">
-            <h3>${isToday ? 'Aujourd’hui' : dayName(day.d)}<small>${last ? 'on revoit tout' : n ? plural(n, 'mot') : 'rien de nouveau'}</small></h3>
+            <h3>${isToday ? 'Aujourd’hui' : dayName(day.d)}<small>${last ? 'on revoit tout' : n ? `${dayUnits(day)} · ${plural(n, 'mot')}` : 'rien de nouveau'}</small></h3>
             <ul>
               ${day.l.slice(0, day.l.length > 7 ? 5 : 7).map(row).join('')}
               ${day.l.length > 7 ? `<li><details class="voc-more"><summary>Voir les ${day.l.length - 5} autres leçons</summary><ul>${day.l.slice(5).map(row).join('')}</ul></details></li>` : ''}
@@ -414,6 +414,8 @@
       <p class="voc-foot">Ton avancée se sauvegarde toute seule. <button class="voc-link" type="button" data-v-reset>Recommencer à zéro</button></p>`;
   }
 
+  // "Unit 2" or "Unit 2 et Unit 3": the units of one day of the plan
+  const dayUnits = (day) => [...new Set(day.l.map((id) => (lessons.find((l) => l.id === id) || {}).unit).filter(Boolean))].map(unitShort).join(' et ');
   const unitName = (u) => (u.id === 'intro' ? u.name : `Unit ${u.id.slice(1)} · ${u.name}`);
   const allName = () => (set.units.length > 3 ? 'Toute la liste' : set.units.map(unitShort).join(' et '));
   const unitShort = (u) => (u.id === 'intro' ? 'Intro' : `Unit ${u.id.slice(1)}`);
@@ -445,7 +447,10 @@
 
   /* --- Page "Les mots" --- */
   function wordsHtml() {
-    if (!view.unit) view.unit = pickedLessons()[0].unit.id;
+    // A few units: everything is shown at once (she thought Unit 3 was missing when only the first
+    // unit was open). The whole year (9 units) would be too long: it opens on the first unit.
+    if (!view.unit) view.unit = set.units.length <= 3 ? 'all' : pickedLessons()[0].unit.id;
+    const size = (ls) => ls.reduce((n, l) => n + l.words.length, 0);
     const opt = (group, now, list) => list.map(([v, label]) => `<button class="seg__btn" type="button" role="radio" data-v-${group}="${v}" aria-checked="${v === now}">${label}</button>`).join('');
     return `
       <div class="voc-tools">
@@ -456,7 +461,8 @@
           ${[['all', 'Tous'], ['new', 'Nouveaux'], ['weak', 'À revoir'], ['done', 'Acquis'], ['star', 'Favoris']].map(([v, l]) => `<button class="voc-chip" type="button" data-v-only="${v}" aria-pressed="${v === view.only}">${l}</button>`).join('')}
         </div>
         <div class="voc-chips voc-units" role="group" aria-label="Unités">
-          ${set.units.map((u) => `<button class="voc-chip voc-chip--unit" type="button" data-v-unit="${u.id}" aria-pressed="${u.id === view.unit}"><b>${unitShort(u)}</b>${u.id === 'intro' ? '' : esc(u.name)}</button>`).join('')}
+          <button class="voc-chip voc-chip--unit" type="button" data-v-unit="all" aria-pressed="${view.unit === 'all'}"><b>Tout</b>${size(lessons)} mots</button>
+          ${set.units.map((u) => `<button class="voc-chip voc-chip--unit" type="button" data-v-unit="${u.id}" aria-pressed="${u.id === view.unit}"><b>${unitShort(u)}</b>${u.id === 'intro' ? '' : `${esc(u.name)} · `}${size(u.lessons)} mots</button>`).join('')}
         </div>
       </div>
       <div class="voc-list" data-v-list></div>`;
@@ -479,11 +485,14 @@
     // Searching or filtering looks in ALL the units; else one unit at a time
     const wide = q || view.only !== 'all';
     root.querySelector('.voc-units').hidden = !!wide;
-    const list = lessons.filter((l) => wide || l.unit.id === view.unit);
+    const list = lessons.filter((l) => wide || view.unit === 'all' || l.unit.id === view.unit);
+    let unitNow = null;      // a title where a new unit begins
     box.innerHTML = list.map((l) => {
       const ws = l.words.filter(keep);
       if (!ws.length) return '';
-      return `
+      const title = l.unit !== unitNow && set.units.length > 1 ? `<h2 class="voc-unit">${esc(unitName(l.unit))}</h2>` : '';
+      unitNow = l.unit;
+      return `${title}
         <section class="panel voc-lesson">
           <header><div><h3>${esc(l.name)}</h3><small>Leçon ${l.id}${wide ? ` · ${esc(unitName(l.unit))}` : ''} · n° ${l.words[0].no} à ${l.words[l.words.length - 1].no}</small></div>
             <button class="btn btn--ghost btn--sm" type="button" data-v-lesson="${l.id}">${icon('target')}Réviser</button></header>
