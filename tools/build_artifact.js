@@ -38,6 +38,7 @@ fs.writeFileSync(path.join(out, 'brig-maelle.html'), `${html.trimEnd()}\n${js}`,
 // Other pages
 pages.forEach((name) => {
   const page = inline(read(name));
-  fs.writeFileSync(path.join(out, name), page.html.replace('</body>', `${page.js}</body>`), 'utf8');
+  // (a function, not a text: in a text, replace() would turn the "$$" of our scripts into "$")
+  fs.writeFileSync(path.join(out, name), page.html.replace('</body>', () => `${page.js}</body>`), 'utf8');
 });
 console.log('built:', fs.readdirSync(out).sort().join(', '));
