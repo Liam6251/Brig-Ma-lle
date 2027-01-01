@@ -943,6 +943,7 @@
        Partager → « Sur l'écran d'accueil »), or an "Installer" button where
        the browser allows it (Android, Chrome on a computer).
      - iPad / iPhone in Safari, home page: one small tip, only once.
+     - NEW VERSION ONLINE while the site is open: it reloads by itself (see the end).
      - In the app: back after 30 min or more → the page reloads by itself
        (the newest version, like a fresh start), unless she is busy. */
   var realSite = /github\.io$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -1027,5 +1028,44 @@
         /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
       if (!busy && navigator.onLine !== false) location.reload();
     });
+  }
+
+  /* NEW VERSION ONLINE (Maëlle kept the page open while Liam added a revision: she still saw
+     "Liam prépare ta révision"). We ask GitHub for the date of this page (HEAD = only the
+     headers, a few bytes). The first answer, just after opening, is the version on screen; a
+     newer one later → soft reload, when she is not busy.
+     Asked when she comes back to the site, and every 3 minutes. */
+  if (/github\.io$/.test(location.hostname) && window.fetch) {
+    var pageDate = 0;             // when the version on screen was put online
+    var lastCheck = 0;
+    var updating = false;
+    var checkVersion = function () {
+      if (updating || document.visibilityState !== 'visible' || navigator.onLine === false || Date.now() - lastCheck < 20000) return;
+      lastCheck = Date.now();
+      fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
+        var online = Date.parse(res.headers.get('last-modified') || '');
+        if (!res.ok || !online) return;
+        if (!pageDate) { pageDate = online; return; }
+        if (online <= pageDate) return;
+        // Only one reload for each version (never a loop, even if an old copy comes back)
+        try {
+          if (sessionStorage.getItem('bm-updated-to') === String(online)) return;
+        } catch (e) { return; }
+        updating = true;
+        reloadWhenFree(online);
+      }).catch(function () { /* no Internet: next time */ });
+    };
+    var reloadWhenFree = function (online) {
+      var el = document.activeElement || {};
+      var busy = document.querySelector('dialog[open]') || document.body.classList.contains('board-open') ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable || window.__bmBoardBusy || toastAction;
+      if (busy || document.visibilityState !== 'visible') { setTimeout(function () { reloadWhenFree(online); }, 3000); return; }
+      try { sessionStorage.setItem('bm-updated-to', String(online)); } catch (e) { return; }
+      if (BM.toast) BM.toast('Nouvelle version du site : mise à jour…');
+      setTimeout(function () { location.reload(); }, 900);
+    };
+    checkVersion();
+    setInterval(checkVersion, 3 * 60 * 1000);
+    document.addEventListener('visibilitychange', checkVersion);
   }
 })();

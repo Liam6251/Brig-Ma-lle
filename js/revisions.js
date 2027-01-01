@@ -165,6 +165,7 @@
       also: ['English', 'Ang', 'Ang.', 'Angl.'],
       title: 'Vocabulaire Year 1',
       description: 'Tout le vocabulaire du livre, en anglais et en français, avec des exercices dans les deux sens.',
+      test: 'Examen 2',             // the name of her test in the Agenda
       date: '2027-01-04',
       vocab: 'en-year1',
       // No English test on that day in her Agenda? The site adds this one (once, see js/cloud.js)
@@ -189,7 +190,7 @@
     BM.revisions.forEach((s) => {
       if (!s.addTest || known.includes(s.id) || s.date < D.dayKey(new Date())) return;
       const branch = data.branches.find((b) => BM.sheetIsFor(s, b.name));
-      if (!branch || data.tests.some((t) => t.branchId === branch.id && t.date === s.date)) return;
+      if (!branch || data.tests.some((t) => t.branchId === branch.id && (t.date === s.date || (s.test && plain(t.title) === plain(s.test))))) return;
       data.tests.push({ id: `liam-${s.id}`, branchId: branch.id, title: s.addTest.title, description: s.addTest.description || '', date: s.date, inRevision: true });
       known.push(s.id);
       added = true;

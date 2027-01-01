@@ -512,6 +512,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   branch on `date` (`BM.addLiamTests`, called by js/cloud.js only after a real answer of the account,
   never with old data; once per sheet: `bm-data.liamTests`). Signed out: nothing is added, but the
   dated sheet still shows in "Prochains tests" and in the branch.
+- Her real test is called "Examen 2" (sheet `test`), branch "Anglais", 2027-01-04.
 
 ## Shared data (`js/data.js`)
 - Saved in localStorage under `bm-data`:
@@ -629,6 +630,10 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   « Sur l'écran d'accueil »), "Installer" button with beforeinstallprompt (Android / Chrome),
   "Installée" when standalone; one-time tip on the home page for iPad/iPhone Safari
   (`bm-install-tip`); in the app, back after ≥ 30 min hidden → reload (if not busy).
+- NEW VERSION WHILE OPEN (2027-01-01: she kept the page open and did not see Liam's new revision):
+  end of js/common.js, github.io only: HEAD of the page (at opening = the version on screen, on return, every 3 min);
+  a newer Last-Modified → toast + reload when she is not busy, once per version
+  (`bm-updated-to`, sessionStorage). Nothing to bump by hand: every deploy changes the date.
 - iOS: the installed app has its OWN storage (separate from Safari): she signs in once in it.
 - Icons: `node tools/make_icons.js` (draws the logo triangle, PNG, no library).
 - The Claude Browser pane blocks service workers ("unknown error when fetching the script"):
