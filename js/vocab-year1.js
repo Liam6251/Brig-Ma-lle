@@ -4,10 +4,12 @@
    Only the content: 9 units, each with its lessons, each with its words.
    The trainer that uses it is js/vocab.js.
 
-   ONE WORD = [ english, french, kind, other spellings, synonyms ]
+   ONE WORD = [ english, french, kind, other spellings, synonyms, same line ]
      kind            : n = nom, v = verbe, adj, adv, phrase, pv = verbe à particule, idm = expression
      other spellings : (optional) also counted as right when she types
      synonyms        : (optional) "true, but not the word of the list": she can try again
+     same line       : (optional) true = on the same line of the school list as the word before
+                       ("clear / lay the table" is cut in 2 words, both n° 7)
    Lessons "VB" = Vocabulary Booster (the extra words of the book).
    ============================================================= */
 (function () {
@@ -212,12 +214,12 @@
         ["time for dinner", "à table ! / c’est l’heure du dîner", "phrase"],
         ["clean the cooker", "nettoyer la cuisinière", "phrase"],
         ["clear the table", "débarrasser la table", "phrase"],
-        ["lay the table", "mettre la table", "phrase"],
+        ["lay the table", "mettre la table", "phrase", [], [], true],
         ["decorate a cake", "décorer un gâteau", "phrase"],
         ["do all the housework", "faire tout le ménage", "phrase"],
         ["dust the shelves", "dépoussiérer les étagères", "phrase"],
         ["empty the washing machine", "vider la machine à laver", "phrase"],
-        ["load the washing machine", "remplir la machine à laver", "phrase"],
+        ["load the washing machine", "remplir la machine à laver", "phrase", [], [], true],
         ["fold the clothes", "plier les vêtements", "phrase"],
         ["iron your clothes", "repasser tes vêtements", "phrase"],
         ["make the bed", "faire le lit", "phrase"],
@@ -226,7 +228,7 @@
         ["take out the rubbish", "sortir la poubelle", "phrase"],
         ["tidy your room", "ranger ta chambre", "phrase"],
         ["wash the dishes", "faire la vaisselle", "phrase"],
-        ["dry the dishes", "essuyer la vaisselle", "phrase"],
+        ["dry the dishes", "essuyer la vaisselle", "phrase", [], [], true],
         ["water the plants", "arroser les plantes", "phrase"]
       ] },
       { id: "2.1VB", name: "Routine et ménage", words: [

@@ -14,6 +14,7 @@
      { "en-year1": { w: { wordId: [level, time] },   level 1 = à revoir, 2 = en cours, 3 = acquis
                      star: { wordId: 1 },            favourites
                      pick: ["1.1", ...] or null,     lessons of the test (null = all)
+                     scope: "u2,u3",                 the units of this test (pick belongs to them)
                      dir, n,                         last choices in "S’entraîner"
                      plan: { key, days },            the plan of the day
                      resetAt } }                     older answers are ignored
@@ -50,16 +51,20 @@
   /* ---------- 1. WORDS AND PROGRESS ---------- */
   const plain = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/’/g, "'");
 
-  function prepare(id) {
-    set = BM.vocabSets && BM.vocabSets[id];
-    if (!set) return false;
+  // units = only these units of the list (["u2", "u3"]); nothing = the whole list
+  function prepare(id, units) {
+    const full = BM.vocabSets && BM.vocabSets[id];
+    if (!full) return false;
+    set = units ? Object.assign({}, full, { units: full.units.filter((u) => units.includes(u.id)) }) : full;
     words = []; byId = {}; lessons = [];
+    let no = 0;              // number of the line in the school list (she numbers her words 1, 2, 3...)
     set.units.forEach((unit) => unit.lessons.forEach((l) => {
       const lesson = { id: l.id, name: l.name, unit, words: [] };
-      l.words.forEach(([en, fr, kind, also, syn]) => {
+      l.words.forEach(([en, fr, kind, also, syn, sameLine]) => {
+        if (!sameLine) no += 1;
         // Same English word in 2 lessons = same id, so learning it once counts twice
         const wid = plain(en).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        const w = { id: wid, en, fr, kind, also: also || [], syn: syn || [], lesson };
+        const w = { id: wid, en, fr, kind, also: also || [], syn: syn || [], lesson, no };
         if (!byId[wid]) byId[wid] = w;
         lesson.words.push(w);
         words.push(w);
@@ -78,7 +83,9 @@
     st = Object.assign({ pick: null, dir: 'mix', n: 20, plan: null, resetAt: 0 }, s);
     st.w = s.w && typeof s.w === 'object' ? s.w : {};
     st.star = s.star && typeof s.star === 'object' ? s.star : {};
-    if (st.pick && !lessons.some((l) => st.pick.includes(l.id))) st.pick = null;
+    // Her choice of lessons belongs to ONE test: another list of units starts with everything
+    const scope = set.units.map((u) => u.id).join();
+    if (st.scope !== scope) { st.scope = scope; st.pick = null; st.plan = null; }
   }
 
   function saveState() {
@@ -309,13 +316,25 @@
       d.setDate(d.getDate() + i);
       return { d: D.dayKey(d), l: [] };
     });
-    let sum = 0;
-    todo.forEach((l) => {
-      // the day where the MIDDLE of this lesson falls
-      const i = Math.min(learn - 1, Math.floor(((sum + l.words.length / 2) / total) * learn));
-      days[i].l.push(l.id);
-      sum += l.words.length;
-    });
+    // Where each day stops: the lesson that ends closest to its share of the words
+    // (the end of a whole unit is preferred: "today Unit 2, tomorrow Unit 3")
+    let from = 0;
+    for (let k = 0; k < learn; k++) {
+      let to = todo.length;
+      if (k < learn - 1) {
+        const target = (total * (k + 1)) / learn;
+        let sum = 0;
+        let best = Infinity;
+        todo.forEach((l, i) => {
+          sum += l.words.length;
+          const endOfUnit = !todo[i + 1] || todo[i + 1].unit !== l.unit;
+          const gap = Math.abs(sum - target) - (endOfUnit ? 12 : 0);
+          if (i >= from && gap < best) { best = gap; to = i + 1; }
+        });
+      }
+      days[k].l = todo.slice(from, to).map((l) => l.id);
+      from = Math.max(from, to);
+    }
     st.plan = { key, days };
     saveState();
     return days;
@@ -382,8 +401,8 @@
           <section class="panel voc-day ${isToday ? 'is-today' : ''}">
             <h3>${isToday ? 'Aujourd’hui' : dayName(day.d)}<small>${last ? 'on revoit tout' : n ? plural(n, 'mot') : 'rien de nouveau'}</small></h3>
             <ul>
-              ${day.l.slice(0, 5).map(row).join('')}
-              ${day.l.length > 5 ? `<li><details class="voc-more"><summary>Voir les ${day.l.length - 5} autres leçons</summary><ul>${day.l.slice(5).map(row).join('')}</ul></details></li>` : ''}
+              ${day.l.slice(0, day.l.length > 7 ? 5 : 7).map(row).join('')}
+              ${day.l.length > 7 ? `<li><details class="voc-more"><summary>Voir les ${day.l.length - 5} autres leçons</summary><ul>${day.l.slice(5).map(row).join('')}</ul></details></li>` : ''}
               ${last || (days.length === 1 && !day.l.length) || (isToday && !day.l.length) ? `
                 <li><button class="voc-task" type="button" data-v-start="smart" data-v-from="test"><span class="voc-task__check">${icon('sparkle')}</span><span class="voc-task__text"><b>Révision mélangée</b><small>Tes erreurs d’abord</small></span>${icon('chev-right')}</button></li>
                 <li><button class="voc-task" type="button" data-v-start="test" data-v-from="test"><span class="voc-task__check">${icon('flag')}</span><span class="voc-task__text"><b>Test blanc</b><small>Comme le vrai, avec une note sur 6</small></span>${icon('chev-right')}</button></li>` : ''}
@@ -396,9 +415,11 @@
   }
 
   const unitName = (u) => (u.id === 'intro' ? u.name : `Unit ${u.id.slice(1)} · ${u.name}`);
+  const allName = () => (set.units.length > 3 ? 'Toute la liste' : set.units.map(unitShort).join(' et '));
+  const unitShort = (u) => (u.id === 'intro' ? 'Intro' : `Unit ${u.id.slice(1)}`);
   function pickText() {
     const n = testWords().length;
-    if (!st.pick) return `Toute la liste · ${n} mots`;
+    if (!st.pick) return `${allName()} · ${n} mots`;
     return `${plural(pickedLessons().length, 'leçon')} · ${plural(n, 'mot')}`;
   }
   // The boxes are updated in place (the list does not jump while she chooses)
@@ -412,7 +433,7 @@
     });
     const n = unique(lessons.filter((l) => draft.has(l.id)).flatMap((l) => l.words)).length;
     root.querySelector('[data-v-pick-text]').textContent = !draft.size ? 'Choisis au moins une leçon'
-      : draft.size === lessons.length ? `Toute la liste · ${n} mots` : `${plural(draft.size, 'leçon')} · ${plural(n, 'mot')}`;
+      : draft.size === lessons.length ? `${allName()} · ${n} mots` : `${plural(draft.size, 'leçon')} · ${plural(n, 'mot')}`;
   }
   let draft = new Set();       // the lessons ticked while the box is open (saved when it closes)
   function openPick() { draft = new Set(pickedLessons().map((l) => l.id)); syncPick(); }
@@ -435,7 +456,7 @@
           ${[['all', 'Tous'], ['new', 'Nouveaux'], ['weak', 'À revoir'], ['done', 'Acquis'], ['star', 'Favoris']].map(([v, l]) => `<button class="voc-chip" type="button" data-v-only="${v}" aria-pressed="${v === view.only}">${l}</button>`).join('')}
         </div>
         <div class="voc-chips voc-units" role="group" aria-label="Unités">
-          ${set.units.map((u) => `<button class="voc-chip voc-chip--unit" type="button" data-v-unit="${u.id}" aria-pressed="${u.id === view.unit}"><b>${u.id === 'intro' ? 'Intro' : `Unit ${u.id.slice(1)}`}</b>${u.id === 'intro' ? '' : esc(u.name)}</button>`).join('')}
+          ${set.units.map((u) => `<button class="voc-chip voc-chip--unit" type="button" data-v-unit="${u.id}" aria-pressed="${u.id === view.unit}"><b>${unitShort(u)}</b>${u.id === 'intro' ? '' : esc(u.name)}</button>`).join('')}
         </div>
       </div>
       <div class="voc-list" data-v-list></div>`;
@@ -446,7 +467,7 @@
     const side = (lang) => (view.hide === lang
       ? `<button class="voc-word__${lang} is-hidden" type="button" data-v-show aria-label="Montrer la réponse"><span lang="${lang}">${esc(w[lang])}</span></button>`
       : `<span class="voc-word__${lang}" lang="${lang}">${esc(w[lang])}</span>`);
-    return `<li class="voc-word"><i class="voc-dot is-${level(w)}" title="${LEVELS[level(w)]}"></i>${side('en')}${side('fr')}
+    return `<li class="voc-word"><span class="voc-word__no"><i class="voc-dot is-${level(w)}" title="${LEVELS[level(w)]}"></i>${w.no}</span>${side('en')}${side('fr')}
       <span class="voc-word__tools">${sayBtn(w)}<button class="icon-btn voc-star" type="button" data-v-star="${w.id}" aria-pressed="${on}" aria-label="Favori : ${esc(w.en)}" title="Favori">${icon('star')}</button></span></li>`;
   }
 
@@ -464,7 +485,7 @@
       if (!ws.length) return '';
       return `
         <section class="panel voc-lesson">
-          <header><div><h3>${esc(l.name)}</h3><small>Leçon ${l.id}${wide ? ` · ${esc(unitName(l.unit))}` : ''} · ${plural(ws.length, 'mot')}</small></div>
+          <header><div><h3>${esc(l.name)}</h3><small>Leçon ${l.id}${wide ? ` · ${esc(unitName(l.unit))}` : ''} · n° ${l.words[0].no} à ${l.words[l.words.length - 1].no}</small></div>
             <button class="btn btn--ghost btn--sm" type="button" data-v-lesson="${l.id}">${icon('target')}Réviser</button></header>
           ${bar(count(l.words))}
           <ul>${ws.map(wordRow).join('')}</ul>
@@ -875,12 +896,12 @@
     else if (view.pickOpen) { view.pickOpen = false; smooth(drawPage); }   // closed: the plan is made again
   }
 
-  /* BM.vocab.open(element, { id, date, tips }) draws the trainer in the element.
+  /* BM.vocab.open(element, { id, units, date, tips }) draws the trainer in the element.
      BM.vocab.close() forgets it (she leaves the test). */
   BM.vocab = {
     has: (id) => !!(BM.vocabSets && BM.vocabSets[id]),
     open(el, o) {
-      if (!prepare(o.id)) return false;
+      if (!prepare(o.id, o.units)) return false;
       if (root !== el) {
         el.addEventListener('click', onClick);
         el.addEventListener('change', onChange);

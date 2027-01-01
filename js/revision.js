@@ -488,6 +488,7 @@
       const tips = drawBlocks(sheet.tips);
       BM.vocab.open($('[data-voc]'), {
         id: sheet.vocab,
+        units: sheet.units,
         date: itemDate(item),
         tips: `<nav class="toc" aria-label="Sommaire"><h2 class="toc__title">${icon('list')}Sommaire</h2><ol class="toc__list">${tips.toc}</ol></nav><div class="blocks">${tips.html}</div>`
       });

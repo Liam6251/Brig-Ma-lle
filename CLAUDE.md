@@ -498,7 +498,7 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   ONLY English + French (owner: no definitions, no example sentences), and always BOTH WAYS
   (`dir` 'mix' by default, 'fr' = French → English, 'en' = English → French).
 - 4 pages (white pill bar): "Mon plan" (progress, "Ce qui est au test" = lessons ticked, one card per
-  day until the test, made again each day without what she knows), "Les mots" (units, search, hide a
+  day until the test (cut at the end of a unit when possible), made again each day without what she knows), "Les mots" (units, search, hide a
   side, favourites), "S'entraîner" (Mélange malin, Cartes, 4 choix, Écrire, Écouter, Paires, Test
   blanc with a mark = 1 + 5 × points ÷ total), "Astuces" (`tips` = normal blocks).
 - Games are in one `<dialog class="voc-play">` (an open dialog also blocks the sync reload). A wrong word comes
@@ -512,7 +512,13 @@ A website for revision and school, for Maëlle (a student). One hub: a home page
   branch on `date` (`BM.addLiamTests`, called by js/cloud.js only after a real answer of the account,
   never with old data; once per sheet: `bm-data.liamTests`). Signed out: nothing is added, but the
   dated sheet still shows in "Prochains tests" and in the branch.
-- Her real test is called "Examen 2" (sheet `test`), branch "Anglais", 2027-01-04.
+- Her real test is called "Examen 2" (sheet `test`), branch "Anglais", 2027-01-04. It covers ONLY Units 2
+  and 3 (she marked pages 9–16 of the PDF, 165 lines; the first version had the whole year by mistake).
+  Sheet `units: ['u2', 'u3']` = only these units in the trainer (the full list stays in
+  js/vocab-year1.js: for the next test, just change `units` in a new sheet and write its `tips`).
+- Numbers in "Les mots" = HER numbers on the paper list (1–165), counted per line; a line with 2 verbs
+  ("clear / lay the table") is 2 words with the same number (6th item `true` in the data) → 168 words.
+- The chosen lessons (`pick`) belong to the units of one test (`scope`); progress per word is shared.
 
 ## Shared data (`js/data.js`)
 - Saved in localStorage under `bm-data`:
